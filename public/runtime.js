@@ -129,6 +129,43 @@ function collapsible(frame, name) {
   });
 }
 
+
+/* ---------- Wyszukiwarki i filtry list (ekrany z data-fi) ---------- */
+const nrm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l");
+function flt(frame) {
+  const items = [...frame.querySelectorAll("[data-fi]")];
+  if (!items.length) return;
+  const q = frame.querySelector('input[type="search"]');
+  const sels = [...frame.querySelectorAll("select")].filter((s) => s.options.length > 1);
+  const empty = document.createElement("div");
+  empty.className = "card"; empty.setAttribute("data-fe", "1");
+  empty.style.cssText = "padding:14px;text-align:center;color:#4A5568;font-weight:700;font-size:14px;display:none";
+  empty.textContent = "Brak wyników. Zmień wyszukiwanie lub filtry.";
+  items[items.length - 1].after(empty);
+  const dayNum = (t) => { const m = /(\d{1,2}) (sty|lut|mar|kwi|maj|cze|lip|sie|wrz|paź|lis|gru)/i.exec(t); if (!m) return null; const mo = ["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"].indexOf(m[2].toLowerCase()); return Math.round((new Date(2026, 11, 20) - new Date(mo === 11 ? 2026 : 2026, mo, +m[1])) / 864e5); };
+  const apply = () => {
+    const term = nrm(q ? q.value : "").trim();
+    let shown = 0;
+    items.forEach((it) => {
+      const txt = nrm(it.textContent);
+      let ok = !term || txt.includes(term);
+      sels.forEach((s) => {
+        if (!ok || s.selectedIndex <= 0) return;
+        const lab = s.getAttribute("aria-label"), v = s.value;
+        if (lab === "Typ") { const w = nrm(v) === "pdf" ? "pdf" : "jpg"; ok = txt.includes(w); }
+        else if (lab === "Data") { const d = dayNum(it.textContent); if (/tydzie/i.test(v)) ok = d !== null && d <= 7; else if (/miesi/i.test(v)) ok = d !== null && d <= 31; }
+        else if (lab === "Wysłał") { ok = txt.includes(nrm(v).replace(/\./g, "")); }
+        else ok = txt.includes(nrm(v));
+      });
+      it.style.display = ok ? "" : "none";
+      if (ok) shown++;
+    });
+    empty.style.display = shown ? "none" : "block";
+  };
+  if (q) q.addEventListener("input", apply);
+  sels.forEach((s) => s.addEventListener("change", apply));
+}
+
 export async function show(name) {
   const my = ++token;
   let pg;
@@ -156,6 +193,7 @@ export async function show(name) {
     for (const c of tmp.childNodes) walk(c, vals, frag);
     frame.replaceChildren(frag);
     collapsible(frame, name);
+    flt(frame);
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
       const el = frame.querySelectorAll("input,textarea,select")[idx];
