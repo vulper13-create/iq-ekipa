@@ -91,37 +91,39 @@ export function mount() {
 /* ---------- Zwijanie sekcji (karty) na ekranach Budowa* ---------- */
 function collapsible(frame, name) {
   if (!/^Budowa/.test(name)) return;
+  if (!document.getElementById("iqf-css")) { const s = document.createElement("style"); s.id = "iqf-css"; s.textContent = ".iqf{display:none!important}"; document.head.appendChild(s); }
   let C = {}; try { C = JSON.parse(localStorage.getItem("iqCol") || "{}"); } catch {}
-  const ARR = (up) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg>';
+  const ARR = (up) => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg>';
   frame.querySelectorAll(".body > .card").forEach((card) => {
     let title = card.querySelector(":scope > .t");
+    let photo = false;
     if (!title) {
       const img = card.querySelector(':scope > [role="img"]');
       if (!img) return;
+      photo = true;
       title = document.createElement("div");
-      title.className = "t"; title.textContent = "Zdjęcie wejścia"; title.style.cssText = "padding:12px 52px 10px 12px;font-size:15px";
+      title.className = "t"; title.textContent = "Zdjęcie wejścia";
       card.insertBefore(title, card.firstChild);
     }
     const key = name + ":" + title.textContent.trim();
-    const fold = !!C[key];
-    card.style.position = "relative";
-    title.style.paddingRight = "44px";
-    [...card.children].forEach((c) => { if (c !== title) c.style.display = fold ? "none" : ""; });
-    if (fold) title.style.marginBottom = "0";
+    const paint = (fold, btn) => {
+      [...card.children].forEach((c) => { if (c !== title && c !== btn) c.classList.toggle("iqf", fold); });
+      title.style.cssText = "display:flex;align-items:center;min-height:32px;box-sizing:border-box;font-size:15px;font-weight:800;line-height:1.2;margin:0 0 " + (fold ? 0 : 6) + "px;padding:" + (photo ? "8px 44px 0 12px" : "0 40px 0 0");
+      if (photo) title.style.marginBottom = fold ? "0" : "0";
+      if (photo) title.style.paddingBottom = "8px";
+    };
+    card.style.position = "relative"; card.style.flex = "none";
+    card.style.padding = photo ? "0" : "8px 12px";
     const b = document.createElement("button");
-    b.setAttribute("aria-label", (fold ? "Rozwiń: " : "Zwiń: ") + title.textContent.trim());
-    b.style.cssText = "position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;border-radius:50%;background:#E3E8F2;display:grid;place-items:center;padding:0;cursor:pointer";
-    b.innerHTML = ARR(!fold);
+    const setB = (f) => { b.innerHTML = ARR(!f); b.setAttribute("aria-label", (f ? "Rozwiń: " : "Zwiń: ") + title.textContent.trim()); };
+    b.style.cssText = "position:absolute;right:10px;top:" + (photo ? 10 : 11) + "px;width:28px;height:28px;border:0;border-radius:50%;background:#E3E8F2;display:grid;place-items:center;padding:0;cursor:pointer";
+    paint(!!C[key], b); setB(!!C[key]);
     b.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       let c2 = {}; try { c2 = JSON.parse(localStorage.getItem("iqCol") || "{}"); } catch {}
       if (c2[key]) delete c2[key]; else c2[key] = 1;
       try { localStorage.setItem("iqCol", JSON.stringify(c2)); } catch {}
-      const f = !!c2[key];
-      [...card.children].forEach((c) => { if (c !== title && c !== b) c.style.display = f ? "none" : ""; });
-      title.style.marginBottom = f ? "0" : "";
-      b.innerHTML = ARR(!f);
-      b.setAttribute("aria-label", (f ? "Rozwiń: " : "Zwiń: ") + title.textContent.trim());
+      paint(!!c2[key], b); setB(!!c2[key]);
     });
     card.appendChild(b);
   });
