@@ -84,7 +84,7 @@ export function mount() {
     const a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     const h = a.getAttribute("href");
-    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h)) { ev.preventDefault(); location.hash = "#" + h.split("?")[0]; }
+    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h)) { ev.preventDefault(); try { sessionStorage.setItem("iqFrom", location.hash.replace("#", "")); } catch (e) {} location.hash = "#" + h.split("?")[0]; }
   });
 }
 
