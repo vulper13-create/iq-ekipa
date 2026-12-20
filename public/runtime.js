@@ -110,7 +110,7 @@ function collapsible(frame, name) {
       [...card.children].forEach((c) => { if (c !== title && c !== btn) c.classList.toggle("iqf", fold); });
       title.style.cssText = "display:flex;align-items:center;min-height:32px;box-sizing:border-box;font-size:15px;font-weight:800;line-height:1.2;margin:0 0 " + (fold ? 0 : 6) + "px;padding:" + (photo ? "8px 44px 0 12px" : "0 40px 0 0");
       if (photo) title.style.marginBottom = fold ? "0" : "0";
-      if (photo) title.style.paddingBottom = "8px";
+      if (photo) { title.style.paddingBottom = "8px"; title.style.minHeight = "48px"; }
     };
     card.style.position = "relative"; card.style.flex = "none";
     card.style.padding = photo ? "0" : "8px 12px";
