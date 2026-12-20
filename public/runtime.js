@@ -248,6 +248,18 @@ window.IQ = {
     return s.crew;
   },
   addPerson(name, role) { const c = this.crew(); const ini = this.initials(name); c.push([ini, name, (role || "pracownik").toLowerCase(), ["blue", "green", "orange"][c.length % 3]]); save(); },
+  zakupy() {
+    let S = {}; try { S = JSON.parse(localStorage.getItem("iqZakupy") || "{}"); } catch {}
+    const L = [
+      ["z1", "Kabel YDY 5x16 · 300 m", "Hala Wilanów", "Adam Z.", 12500, "Elektro-Max", "new", "dziś 7:20"],
+      ["z2", "Mufa światłowodowa 24 włókna · 6 szt.", "Światłowód Ursynów", "Bartosz G.", 3840, "FiberTech Systems", "new", "dziś 6:55"],
+      ["z3", "Koryto kablowe 200 mm · 40 m", "Biurowiec Mokotów", "Marcin M.", 2960, "Elektrohurt", "new", "wczoraj"],
+      ["z4", "Wiertła SDS-plus, komplet", "Szkoła", "Krzysztof S.", 480, "Hilti Polska", "new", "wczoraj"],
+      ["z5", "Rura HDPE 40 mm · 10 rolek", "RĘKA", "Jan W.", 6200, "Rury i Kanalizacje", "ok", "18 gru"],
+      ["z6", "Taśma izolacyjna i opaski", "Hala Wilanów", "Tomasz K.", 215, "Elektro-Max", "mag", "17 gru"]];
+    return L.map((x) => ({ id: x[0], name: x[1], site: x[2], who: x[3], amount: x[4], supplier: x[5], when: x[7], st: S[x[0]] || x[6] }));
+  },
+  setZ(id, st) { let S = {}; try { S = JSON.parse(localStorage.getItem("iqZakupy") || "{}"); } catch {} S[id] = st; try { localStorage.setItem("iqZakupy", JSON.stringify(S)); } catch {} },
   pins() {
     let p = null; try { p = JSON.parse(localStorage.getItem("iqPins") || "null"); } catch {}
     if (!p || !Array.isArray(p.g) || !Array.isArray(p.p)) p = { g: ["Czat.dc.html", "CzatBudowy.dc.html", "CzatGrupa.dc.html", "CzatBiuro.dc.html"], p: ["AI", "Marek N.", "Adam Z.", "Paweł K."], v: 2 };
