@@ -24,7 +24,7 @@
 const M=[{"me": false, "al": false, "col": "#6D4AE8", "who": "Marek Nowak, kierownik", "text": "Jutro o 7:00 szkolenie BHP. Obecność obowiązkowa.", "id": 1, "time": "7:10", "vote": {"up": 9, "down": 1}}, {"me": false, "al": false, "col": "#12805A", "who": "Ewa Nowicka, biuro", "text": "Harmonogram na przyszły tydzień jest już w aplikacji.", "id": 2, "time": "7:27"}, {"me": true, "al": false, "col": "#14213D", "who": "", "text": "Dzięki, będę.", "id": 3, "time": "8:44"}, {"me": false, "al": false, "col": "#C2410C", "who": "Dariusz Piotrowski", "text": "Kto ma wolny reflektometr na czwartek?", "id": 4, "time": "8:01"}, {"me": false, "al": false, "col": "#2F6FED", "who": "Michał Dąbrowski", "text": "Mam, oddam w środę wieczorem.", "id": 5, "time": "9:18"}, {"id": 20, "me": false, "al": false, "col": "#12805A", "who": "Ewa Nowicka, biuro", "text": "", "time": "9:20", "file": ["Harmonogram_tydzien.pdf", "238 KB"]}];
 const s=this.state||{},self=this;
 const added=s.added||[],draft=s.draft||"",sel=s.sel||0,reply=s.reply||null,emoji=!!s.emoji,attach=!!s.attach,rec=!!s.rec,playing=s.playing||0,reacts=s.reacts||{};
-const all=M.concat(added);
+const qm=(()=>{try{return (JSON.parse(localStorage.getItem("iqChat")||"{}")["G:Cała firma"]||[]).map((m,i)=>Object.assign({id:900+i,me:true,al:false,col:"#14213D",who:"",time:""},m));}catch(e){return [];}})();const all=M.concat(qm,added);
 const EM=["😀","😂","🙂","😉","😍","😎","🤔","😅","😢","😡","👍","👎","👌","🙏","💪","👏","🔥","✅","❌","⚠️","🔧","⚡","🚧","🚚","🏗️","📷","📍","⏰","☕","🍕","🎉","❤️"];
 const REA=["👍","❤️","😂","😮","🙏","✅"];
 const sOpen=!!s.srch,sqRaw=s.sq||"",sq=sqRaw.toLowerCase(),sf=s.sf||"all",votes=s.votes||{},pv=s.pv||{},poll=false,toast=!!s.toast;

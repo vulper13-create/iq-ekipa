@@ -24,7 +24,7 @@
 const M=[{"id": 1, "me": false, "al": false, "col": "#14213D", "who": "", "text": "Cześć, daj znać, czy jutro będziesz na budowie.", "time": "8:12"}, {"id": 2, "me": true, "al": false, "col": "#14213D", "who": "", "text": "Ok, dam znać.", "time": "8:15"}, {"id": 3, "me": false, "al": false, "col": "#14213D", "who": "", "text": "Ok, do zobaczenia.", "time": "8:20"}];
 const s=this.state||{},self=this;
 const added=s.added||[],draft=s.draft||"",sel=s.sel||0,reply=s.reply||null,emoji=!!s.emoji,attach=!!s.attach,rec=!!s.rec,playing=s.playing||0,reacts=s.reacts||{};
-const all=M.concat(added);
+const qm=(()=>{try{return (JSON.parse(localStorage.getItem("iqChat")||"{}")["Bartosz G."]||[]).map((m,i)=>Object.assign({id:900+i,me:true,al:false,col:"#14213D",who:"",time:""},m));}catch(e){return [];}})();const all=M.concat(qm,added);
 const EM=["😀","😂","🙂","😉","😍","😎","🤔","😅","😢","😡","👍","👎","👌","🙏","💪","👏","🔥","✅","❌","⚠️","🔧","⚡","🚧","🚚","🏗️","📷","📍","⏰","☕","🍕","🎉","❤️"];
 const REA=["👍","❤️","😂","😮","🙏","✅"];
 const sOpen=!!s.srch,sqRaw=s.sq||"",sq=sqRaw.toLowerCase(),sf=s.sf||"all",votes=s.votes||{},pv=s.pv||{},poll=false,toast=!!s.toast;
