@@ -1,0 +1,21 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F1F3F7;color:#14213D}
+#app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:#F1F3F7}
+header{background:#14213D;color:#fff;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}header small{opacity:.7}
+.who{background:none;border:1px solid #ffffff55;color:#fff;border-radius:16px;padding:5px 10px;font-size:13px}
+main{flex:1;overflow:auto;padding:12px}
+nav{display:flex;background:#fff;border-top:1px solid #dde1ea;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:14px;color:#5b6784;border-top:3px solid transparent}
+nav button.on{color:#14213D;font-weight:700;border-top-color:#FFC93C}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px #0001}
+.card h3{margin:0 0 4px;font-size:16px}.meta{font-size:12px;color:#6b7690}
+.btn{background:#14213D;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600}
+.btn.y{background:#FFC93C;color:#14213D}.btn.s{padding:7px 10px;font-size:13px}.btn[disabled]{opacity:.5}
+input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid #c9cfdc;border-radius:10px;background:#fff;margin:6px 0}
+textarea{min-height:90px}.center{margin:auto;padding:24px;width:100%}.err{color:#b3261e;font-size:14px;min-height:20px}
+.msg{max-width:82%;padding:8px 11px;border-radius:12px;margin:6px 0;background:#fff;word-wrap:break-word}
+.msg.me{margin-left:auto;background:#FFE9A8}.msg b{font-size:12px;display:block;color:#5b6784}
+.chatbar{display:flex;gap:8px;padding:8px;background:#fff;border-top:1px solid #dde1ea}.chatbar input{margin:0}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#e3e8f3;margin-right:6px}
+.st-Nowe{background:#FFC93C}.st-W\ toku{background:#a9c4ff}.st-Załatwione{background:#bde8c4}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.fab{position:fixed;right:max(16px,calc(50% - 244px));bottom:80px}
