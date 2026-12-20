@@ -88,6 +88,45 @@ export function mount() {
   });
 }
 
+/* ---------- Zwijanie sekcji (karty) na ekranach Budowa* ---------- */
+function collapsible(frame, name) {
+  if (!/^Budowa/.test(name)) return;
+  let C = {}; try { C = JSON.parse(localStorage.getItem("iqCol") || "{}"); } catch {}
+  const ARR = (up) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14213D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (up ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6") + '"/></svg>';
+  frame.querySelectorAll(".body > .card").forEach((card) => {
+    let title = card.querySelector(":scope > .t");
+    if (!title) {
+      const img = card.querySelector(':scope > [role="img"]');
+      if (!img) return;
+      title = document.createElement("div");
+      title.className = "t"; title.textContent = "Zdjęcie wejścia"; title.style.cssText = "padding:12px 52px 10px 12px;font-size:15px";
+      card.insertBefore(title, card.firstChild);
+    }
+    const key = name + ":" + title.textContent.trim();
+    const fold = !!C[key];
+    card.style.position = "relative";
+    title.style.paddingRight = "44px";
+    [...card.children].forEach((c) => { if (c !== title) c.style.display = fold ? "none" : ""; });
+    if (fold) title.style.marginBottom = "0";
+    const b = document.createElement("button");
+    b.setAttribute("aria-label", (fold ? "Rozwiń: " : "Zwiń: ") + title.textContent.trim());
+    b.style.cssText = "position:absolute;right:8px;top:6px;width:34px;height:34px;border:0;border-radius:50%;background:#E3E8F2;display:grid;place-items:center;padding:0;cursor:pointer";
+    b.innerHTML = ARR(!fold);
+    b.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      let c2 = {}; try { c2 = JSON.parse(localStorage.getItem("iqCol") || "{}"); } catch {}
+      if (c2[key]) delete c2[key]; else c2[key] = 1;
+      try { localStorage.setItem("iqCol", JSON.stringify(c2)); } catch {}
+      const f = !!c2[key];
+      [...card.children].forEach((c) => { if (c !== title && c !== b) c.style.display = f ? "none" : ""; });
+      title.style.marginBottom = f ? "0" : "";
+      b.innerHTML = ARR(!f);
+      b.setAttribute("aria-label", (f ? "Rozwiń: " : "Zwiń: ") + title.textContent.trim());
+    });
+    card.appendChild(b);
+  });
+}
+
 export async function show(name) {
   const my = ++token;
   let pg;
@@ -114,6 +153,7 @@ export async function show(name) {
     const vals = inst.renderVals();
     for (const c of tmp.childNodes) walk(c, vals, frag);
     frame.replaceChildren(frag);
+    collapsible(frame, name);
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
       const el = frame.querySelectorAll("input,textarea,select")[idx];
@@ -206,6 +246,32 @@ window.IQ = {
     return s.crew;
   },
   addPerson(name, role) { const c = this.crew(); const ini = this.initials(name); c.push([ini, name, (role || "pracownik").toLowerCase(), ["blue", "green", "orange"][c.length % 3]]); save(); },
+  pins() {
+    let p = null; try { p = JSON.parse(localStorage.getItem("iqPins") || "null"); } catch {}
+    if (!p || !Array.isArray(p.g) || !Array.isArray(p.p)) p = { g: ["Czat.dc.html", "CzatBudowy.dc.html", "CzatGrupa.dc.html", "CzatBiuro.dc.html"], p: ["Marek N.", "Adam Z.", "Paweł K."] };
+    return p;
+  },
+  savePins(p) { try { localStorage.setItem("iqPins", JSON.stringify(p)); } catch {} },
+  chatUi(self, o, cur) {
+    const IQ = this, MAX = 4;
+    const G = [["Czat.dc.html", "Cała firma", 2], ["CzatBudowy.dc.html", "Hala Wilanów", 1], ["CzatGrupa.dc.html", "Ekipa z Otwocka", 0], ["CzatBiuro.dc.html", "Biuro", 0],
+      ["CzatUrsynow.dc.html", "Światłowód Ursynów", 0], ["CzatMokotow.dc.html", "Biurowiec Mokotów", 0], ["CzatSzkola.dc.html", "Szkoła", 0], ["CzatReka.dc.html", "RĘKA", 0]];
+    const PE = [["DmMarekN.dc.html", "blue", "MN", "Marek N.", "kierownik", 2], ["DmPiotrW.dc.html", "blue", "PW", "Piotr W.", "elektryk", 0], ["DmAdamZ.dc.html", "blue", "AZ", "Adam Z.", "elektryk", 0], ["DmTomaszK.dc.html", "blue", "TK", "Tomasz K.", "elektryk", 0], ["DmPawelK.dc.html", "blue", "PK", "Paweł K.", "elektryk", 0], ["DmLukaszW.dc.html", "blue", "ŁW", "Łukasz W.", "elektryk", 0], ["DmJanW.dc.html", "green", "JW", "Jan W.", "światłowody", 0], ["DmMichalD.dc.html", "green", "MD", "Michał D.", "światłowody", 0], ["DmKrzysztofS.dc.html", "green", "KS", "Krzysztof S.", "spawacz", 0], ["DmRafalJ.dc.html", "green", "RJ", "Rafał J.", "kierowca", 0], ["DmKarolL.dc.html", "green", "KL", "Karol L.", "pomocnik", 0], ["DmMarcinM.dc.html", "orange", "MM", "Marcin M.", "elektryk", 0], ["DmGrzegorzK.dc.html", "orange", "GK", "Grzegorz K.", "pomocnik", 0], ["DmDariuszP.dc.html", "orange", "DP", "Dariusz P.", "elektryk SEP", 0], ["DmBartoszG.dc.html", "orange", "BG", "Bartosz G.", "monter", 0], ["DmEwaN.dc.html", "purple", "EN", "Ewa N.", "biuro", 0]];
+    const P = IQ.pins();
+    const keepOpen = () => { const d = document.querySelector("details.dd"); if (d) d.setAttribute("open", ""); };
+    const upd = (fn, reopen) => { fn(P); IQ.savePins(P); self.state.pinMsg = ""; self.setState({ _p: Date.now() }); if (reopen) keepOpen(); };
+    const gmap = (g) => { const on = P.g.includes(g[0]); return { href: g[0], name: g[1], cls: cur === g[0] ? "cur" : "", un: g[2], hasUn: g[2] > 0, on, fill: on ? "#FFC93C" : "none", stk: on ? "#FFC93C" : "rgba(255,255,255,.6)", lbl: (on ? "Odepnij: " : "Przypnij: ") + g[1],
+      tog: () => upd((p) => { p.g = on ? p.g.filter((x) => x !== g[0]) : p.g.concat(g[0]); }, true) }; };
+    o.pinG = P.g.map((f) => G.find((x) => x[0] === f)).filter(Boolean).map(gmap);
+    o.otherG = G.filter((x) => !P.g.includes(x[0])).map(gmap);
+    const pmap = (e) => { const on = P.p.includes(e[3]); return { href: e[0], cls: e[1], ini: e[2], name: e[3], first: e[3].split(" ")[0], role: e[4], un: e[5], hasUn: e[5] > 0, on, pill: on ? "Przypięty" : "Przypnij", pbg: on ? "#FFC93C" : "#E3E8F2", lbl: (on ? "Odepnij: " : "Przypnij: ") + e[3],
+      tog: () => { if (!on && P.p.length >= MAX) { self.state.pinMsg = "Masz już " + MAX + " przypięte osoby (AI zajmuje piąte miejsce). Odepnij kogoś, żeby przypiąć następną."; self.setState({ _p: Date.now() }); return; } upd((p) => { p.p = on ? p.p.filter((x) => x !== e[3]) : p.p.concat(e[3]); }, false); } }; };
+    const strip = P.p.map((n) => PE.find((x) => x[3] === n)).filter(Boolean);
+    o.stripP = strip.map(pmap);
+    o.stripEmpty = Array.from({ length: Math.max(0, MAX - strip.length) }, () => ({}));
+    o.allPeople = strip.map(pmap).concat(PE.filter((x) => !P.p.includes(x[3])).map(pmap));
+    o.pinCount = strip.length; o.pinMax = MAX; o.pinMsg = self.state.pinMsg || ""; o.hasPinMsg = !!o.pinMsg;
+  },
   go(p) { location.hash = "#" + p; },
   initials(n) { return String(n).split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase(); },
   firstName(n) { return String(n).split(/\s+/)[0]; }
