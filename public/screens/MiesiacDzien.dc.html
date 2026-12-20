@@ -12,12 +12,12 @@ const ndays=new Date(yy,mm+1,0).getDate(),off=(new Date(yy,mm,1).getDay()+6)%7;
 o.monthLabel=MN[mm]+" "+yy;
 const goM=k=>{try{sessionStorage.setItem("iqMo",String(mo+k));}catch(e){}self.setState({_m:Date.now(),menu:false});};
 o.prevM=()=>goM(-1);o.nextM=()=>goM(1);
-o.lgItems=Object.entries(IQ.siteCols()).map(e=>({t:e[0],c:e[1]})).concat([{t:'L4',c:IQ.COL_L4},{t:'Urlop',c:IQ.COL_URLOP},{t:'Dziś',c:'#FFC93C'}]);o.lgOpen=!!self.state.lg;o.lgTog=()=>self.setState({lg:!self.state.lg});
+o.lgItems=Object.entries((IQ.siteCols?IQ.siteCols():{})).map(e=>({t:e[0],c:e[1]})).concat([{t:'L4',c:(IQ.COL_L4||'#F7C9CC')},{t:'Urlop',c:(IQ.COL_URLOP||'#E6DEFB')},{t:'Dziś',c:'#FFC93C'}]);o.lgOpen=!!self.state.lg;o.lgTog=()=>self.setState({lg:!self.state.lg});
 o.cells=[];for(let i=0;i<off;i++)o.cells.push({d:"",a:"",b:"",st:"visibility:hidden;",lab:"pusty",go:()=>{}});
 for(let d=1;d<=ndays;d++){const key=yy+"-"+("0"+(mm+1)).slice(-2)+"-"+("0"+d).slice(-2);const l=s.days[key]||[];const m=l.reduce((a,e)=>a+(e.t-e.f),0);const wd=(off+d-1)%7;
  let a='',b='',st='background:transparent;border-color:transparent;';
- if(m){a=IQ.fmt(m);b=(Math.round(m/60*s.me.rate*(wd===5?1.5:1))+(m>720?45:0))+(m>720?'+':'');const sc=IQ.siteCols();const col=sc[(l[0]&&l[0].s)||'']||'#DCE6FB';st='background:'+col+';border-color:'+col+';';}
- else if(isDec&&d>=28&&d<=30){a='urlop';st='background:'+IQ.COL_URLOP+';border-color:'+IQ.COL_URLOP+';';}
+ if(m){a=IQ.fmt(m);b=(Math.round(m/60*s.me.rate*(wd===5?1.5:1))+(m>720?45:0))+(m>720?'+':'');const sc=(IQ.siteCols?IQ.siteCols():{});const col=sc[(l[0]&&l[0].s)||'']||'#DCE6FB';st='background:'+col+';border-color:'+col+';';}
+ else if(isDec&&d>=28&&d<=30){a='urlop';st='background:'+(IQ.COL_URLOP||'#E6DEFB')+';border-color:'+(IQ.COL_URLOP||'#E6DEFB')+';';}
  else if(isDec&&d>21&&wd<5){a=d===25?'wolne':'plan';st='background:transparent;border-style:dashed;border-color:#C9D2E3;';}
  if(isDec&&d===21)st='background:#FFC93C;border-color:#FFC93C;';
  if(DET&&isDec&&d===sel)st+='border:2px solid #14213D;';
