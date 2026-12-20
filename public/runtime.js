@@ -248,25 +248,33 @@ window.IQ = {
   addPerson(name, role) { const c = this.crew(); const ini = this.initials(name); c.push([ini, name, (role || "pracownik").toLowerCase(), ["blue", "green", "orange"][c.length % 3]]); save(); },
   pins() {
     let p = null; try { p = JSON.parse(localStorage.getItem("iqPins") || "null"); } catch {}
-    if (!p || !Array.isArray(p.g) || !Array.isArray(p.p)) p = { g: ["Czat.dc.html", "CzatBudowy.dc.html", "CzatGrupa.dc.html", "CzatBiuro.dc.html"], p: ["Marek N.", "Adam Z.", "Paweł K."] };
+    if (!p || !Array.isArray(p.g) || !Array.isArray(p.p)) p = { g: ["Czat.dc.html", "CzatBudowy.dc.html", "CzatGrupa.dc.html", "CzatBiuro.dc.html"], p: ["AI", "Marek N.", "Adam Z.", "Paweł K."], v: 2 };
+    if (p.v !== 2) { p.v = 2; if (!p.p.includes("AI")) p.p.unshift("AI"); }
     return p;
   },
   savePins(p) { try { localStorage.setItem("iqPins", JSON.stringify(p)); } catch {} },
   chatUi(self, o, cur) {
-    const IQ = this, MAX = 4;
-    const G = [["Czat.dc.html", "Cała firma", 2], ["CzatBudowy.dc.html", "Hala Wilanów", 1], ["CzatGrupa.dc.html", "Ekipa z Otwocka", 0], ["CzatBiuro.dc.html", "Biuro", 0],
-      ["CzatUrsynow.dc.html", "Światłowód Ursynów", 0], ["CzatMokotow.dc.html", "Biurowiec Mokotów", 0], ["CzatSzkola.dc.html", "Szkoła", 0], ["CzatReka.dc.html", "RĘKA", 0]];
-    const PE = [["DmMarekN.dc.html", "blue", "MN", "Marek N.", "kierownik", 2], ["DmPiotrW.dc.html", "blue", "PW", "Piotr W.", "elektryk", 0], ["DmAdamZ.dc.html", "blue", "AZ", "Adam Z.", "elektryk", 0], ["DmTomaszK.dc.html", "blue", "TK", "Tomasz K.", "elektryk", 0], ["DmPawelK.dc.html", "blue", "PK", "Paweł K.", "elektryk", 0], ["DmLukaszW.dc.html", "blue", "ŁW", "Łukasz W.", "elektryk", 0], ["DmJanW.dc.html", "green", "JW", "Jan W.", "światłowody", 0], ["DmMichalD.dc.html", "green", "MD", "Michał D.", "światłowody", 0], ["DmKrzysztofS.dc.html", "green", "KS", "Krzysztof S.", "spawacz", 0], ["DmRafalJ.dc.html", "green", "RJ", "Rafał J.", "kierowca", 0], ["DmKarolL.dc.html", "green", "KL", "Karol L.", "pomocnik", 0], ["DmMarcinM.dc.html", "orange", "MM", "Marcin M.", "elektryk", 0], ["DmGrzegorzK.dc.html", "orange", "GK", "Grzegorz K.", "pomocnik", 0], ["DmDariuszP.dc.html", "orange", "DP", "Dariusz P.", "elektryk SEP", 0], ["DmBartoszG.dc.html", "orange", "BG", "Bartosz G.", "monter", 0], ["DmEwaN.dc.html", "purple", "EN", "Ewa N.", "biuro", 0]];
+    const IQ = this, MAX = 5, MAXG = 5;
+    const G = [["Czat.dc.html", "Cała firma", 2, "#2F6FED", "#fff"], ["CzatBudowy.dc.html", "Hala Wilanów", 1, "#FFC93C", "#14213D"], ["CzatGrupa.dc.html", "Ekipa z Otwocka", 0, "#6D4AE8", "#fff"], ["CzatBiuro.dc.html", "Biuro", 0, "#12805A", "#fff"],
+      ["CzatUrsynow.dc.html", "Światłowód Ursynów", 0, "#0E7490", "#fff"], ["CzatMokotow.dc.html", "Biurowiec Mokotów", 0, "#C2410C", "#fff"], ["CzatSzkola.dc.html", "Szkoła", 0, "#475569", "#fff"], ["CzatReka.dc.html", "RĘKA", 0, "#9D174D", "#fff"]];
+    const PE = [["Asystent.dc.html", "ai", "AI", "AI", "asystent AI", 0], ["DmMarekN.dc.html", "blue", "MN", "Marek N.", "kierownik", 2], ["DmPiotrW.dc.html", "blue", "PW", "Piotr W.", "elektryk", 0], ["DmAdamZ.dc.html", "blue", "AZ", "Adam Z.", "elektryk", 0], ["DmTomaszK.dc.html", "blue", "TK", "Tomasz K.", "elektryk", 0], ["DmPawelK.dc.html", "blue", "PK", "Paweł K.", "elektryk", 0], ["DmLukaszW.dc.html", "blue", "ŁW", "Łukasz W.", "elektryk", 0], ["DmJanW.dc.html", "green", "JW", "Jan W.", "światłowody", 0], ["DmMichalD.dc.html", "green", "MD", "Michał D.", "światłowody", 0], ["DmKrzysztofS.dc.html", "green", "KS", "Krzysztof S.", "spawacz", 0], ["DmRafalJ.dc.html", "green", "RJ", "Rafał J.", "kierowca", 0], ["DmKarolL.dc.html", "green", "KL", "Karol L.", "pomocnik", 0], ["DmMarcinM.dc.html", "orange", "MM", "Marcin M.", "elektryk", 0], ["DmGrzegorzK.dc.html", "orange", "GK", "Grzegorz K.", "pomocnik", 0], ["DmDariuszP.dc.html", "orange", "DP", "Dariusz P.", "elektryk SEP", 0], ["DmBartoszG.dc.html", "orange", "BG", "Bartosz G.", "monter", 0], ["DmEwaN.dc.html", "purple", "EN", "Ewa N.", "biuro", 0]];
     const P = IQ.pins();
     const keepOpen = () => { const d = document.querySelector("details.dd"); if (d) d.setAttribute("open", ""); };
-    const upd = (fn, reopen) => { fn(P); IQ.savePins(P); self.state.pinMsg = ""; self.setState({ _p: Date.now() }); if (reopen) keepOpen(); };
+    const upd = (fn, reopen) => { fn(P); IQ.savePins(P); self.state.pinMsg = ""; self.state.ddMsg = ""; self.setState({ _p: Date.now() }); if (reopen) keepOpen(); };
     const gmap = (g) => { const on = P.g.includes(g[0]); return { href: g[0], name: g[1], cls: cur === g[0] ? "cur" : "", un: g[2], hasUn: g[2] > 0, on, fill: on ? "#FFC93C" : "none", stk: on ? "#FFC93C" : "rgba(255,255,255,.6)", lbl: (on ? "Odepnij: " : "Przypnij: ") + g[1],
-      tog: () => upd((p) => { p.g = on ? p.g.filter((x) => x !== g[0]) : p.g.concat(g[0]); }, true) }; };
+      tog: () => { if (!on && P.g.length >= MAXG) { self.state.ddMsg = "Masz już " + MAXG + " przypięte czaty. Odepnij któryś, żeby przypiąć następny."; self.setState({ _p: Date.now() }); keepOpen(); return; } upd((p) => { p.g = on ? p.g.filter((x) => x !== g[0]) : p.g.concat(g[0]); }, true); } }; };
     o.pinG = P.g.map((f) => G.find((x) => x[0] === f)).filter(Boolean).map(gmap);
     o.otherG = G.filter((x) => !P.g.includes(x[0])).map(gmap);
-    const pmap = (e) => { const on = P.p.includes(e[3]); return { href: e[0], cls: e[1], ini: e[2], name: e[3], first: e[3].split(" ")[0], role: e[4], un: e[5], hasUn: e[5] > 0, on, pill: on ? "Przypięty" : "Przypnij", pbg: on ? "#FFC93C" : "#E3E8F2", lbl: (on ? "Odepnij: " : "Przypnij: ") + e[3],
-      tog: () => { if (!on && P.p.length >= MAX) { self.state.pinMsg = "Masz już " + MAX + " przypięte osoby (AI zajmuje piąte miejsce). Odepnij kogoś, żeby przypiąć następną."; self.setState({ _p: Date.now() }); return; } upd((p) => { p.p = on ? p.p.filter((x) => x !== e[3]) : p.p.concat(e[3]); }, false); } }; };
-    const strip = P.p.map((n) => PE.find((x) => x[3] === n)).filter(Boolean);
+    o.ddMsg = self.state.ddMsg || ""; o.hasDdMsg = !!o.ddMsg;
+    // zakladki na krawedziach: przypiete czaty grupowe oprocz biezacego
+    const pinned = P.g.map((f) => G.find((x) => x[0] === f)).filter(Boolean).filter((g) => g[0] !== cur);
+    o.homeOn = pinned.some((g) => g[0] === "Czat.dc.html");
+    const right = pinned.filter((g) => g[0] !== "Czat.dc.html");
+    const n = right.length, GAP = 4, AV = 500, H = n ? Math.min(126, Math.floor((AV - (n - 1) * GAP) / n)) : 0, span = n * H + (n - 1) * GAP;
+    o.edgesR = right.map((g, i) => ({ href: g[0], name: g[1], css: "height:" + H + "px;margin-top:" + Math.round(-span / 2 + i * (H + GAP)) + "px;background:" + g[3] + ";color:" + g[4] + ";font-size:11px" }));
+    const pmap = (e) => { const on = P.p.includes(e[3]); const ai = e[1] === "ai"; return { href: e[0], cls: e[1], ini: e[2], name: ai ? "Asystent AI" : e[3], first: ai ? "AI" : e[3].split(" ")[0], role: e[4], un: e[5], hasUn: e[5] > 0, isAi: ai, notAi: !ai, on, pill: on ? "Przypięty" : "Przypnij", pbg: on ? "#FFC93C" : "#E3E8F2", lbl: (on ? "Odepnij: " : "Przypnij: ") + (ai ? "Asystent AI" : e[3]),
+      tog: () => { if (!on && P.p.length >= MAX) { self.state.pinMsg = "Masz już " + MAX + " przypiętych kafli. Odepnij kogoś (także AI), żeby przypiąć następną."; self.setState({ _p: Date.now() }); return; } upd((p) => { p.p = on ? p.p.filter((x) => x !== e[3]) : p.p.concat(e[3]); }, false); } }; };
+    const strip = P.p.map((nm) => PE.find((x) => x[3] === nm)).filter(Boolean);
     o.stripP = strip.map(pmap);
     o.stripEmpty = Array.from({ length: Math.max(0, MAX - strip.length) }, () => ({}));
     o.allPeople = strip.map(pmap).concat(PE.filter((x) => !P.p.includes(x[3])).map(pmap));
