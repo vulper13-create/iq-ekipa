@@ -25,9 +25,10 @@ const EXT={"ChatGPT":["https://chatgpt.com/?q=","ChatGPT"],"Claude":["https://cl
 const send=(text)=>{const t=text.trim();if(!t)return;const a=ANS(t);const ex=EXT[model]||EXT.Claude;self._d="";
  const nm=msgs.concat([{me:true,ai:false,t:t+(ph?"  📷 zdjęcie":""),title:"",steps:[],note:"",acts:false},{me:false,ai:true,title:a.title,t:"",steps:a.steps.map((x,i)=>({n:i+1,t:x})),note:NOTE,acts:true,ext:(ex[0]?ex[0]+encodeURIComponent(t):"https://claude.ai/new?q="+encodeURIComponent(t)),extLabel:"Dopytaj w "+(ex[0]?ex[1]:"zewnętrznym AI")}]);
  self.setState({msgs:nm,draft:"",ph:0,rec:false});};
-const list=[WELCOME].concat(msgs);
+const stored=(()=>{let a=[];try{a=JSON.parse(localStorage.getItem("iqChat")||"{}")["AI"]||[];}catch(e){}const r=[];a.forEach(m=>{const t=(m.text||"").trim()||"Zdjęcie";const an=ANS(t);const ex=EXT[model]||EXT.Claude;r.push({me:true,ai:false,t:t+(m.photo?"  📷 zdjęcie":""),title:"",steps:[],note:"",acts:false});r.push({me:false,ai:true,title:an.title,t:"",steps:an.steps.map((x,i)=>({n:i+1,t:x})),note:NOTE,acts:true,ext:(ex[0]?ex[0]+encodeURIComponent(t):"https://claude.ai/new?q="+encodeURIComponent(t)),extLabel:"Dopytaj w "+(ex[0]?ex[1]:"zewnętrznym AI")});});return r;})();
+const list=[WELCOME].concat(stored,msgs);
 o.msgs=list.map(m=>({al:m.me?"flex-end":"flex-start",me:m.me,ai:m.ai,t:m.t,title:m.title,steps:m.steps,hasNote:!!m.note,note:m.note,acts:m.acts,ext:m.ext||"#",extLabel:m.extLabel||""}));
-o.showChips=msgs.length===0;
+o.showChips=msgs.length===0&&!stored.length;
 const SG=["Brak ciągłości na kablu","Wysokie tłumienie światłowodu","Uziemienie powyżej normy","Wybija różnicówkę","Jaki przekrój kabla dobrać?"];
 o.sugg=SG.map(x=>({label:x,go:()=>send(x)}));
 o.draft=draft;o.setDraft=e=>self.setState({draft:e.target.value});o.rec=rec;o.ph=ph;o.hasPh=ph>0;o.addPh=e=>{if(e.target.files&&e.target.files[0])self.setState({ph:ph+1});};
