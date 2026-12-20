@@ -50,7 +50,7 @@ function viewLogin() {
     catch (e) { err.textContent = e.code === "auth/network-request-failed" ? "Brak internetu." : "Zły kod."; }
   };
   document.getElementById("go").onclick = go;
-  document.getElementById("code").onkeydown = (e) => e.key === "Enter" && go();
+  document.getElementById("code").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
 }
 
 function viewName() {
@@ -133,7 +133,7 @@ function viewChat(main) {
     await addDoc(collection(db, "sites", site, "messages"), { name, text, ts: serverTimestamp() });
   };
   document.getElementById("send").onclick = send;
-  document.getElementById("txt").onkeydown = (e) => e.key === "Enter" && send();
+  document.getElementById("txt").addEventListener("keydown", (e) => { if (e.key === "Enter") send(); });
 }
 
 /* ---------- Zgłoszenia ---------- */
