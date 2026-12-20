@@ -4,6 +4,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { mount, show } from "./runtime.js";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -32,11 +33,35 @@ const stop = () => { unsub.forEach((f) => f()); unsub = []; };
 
 onAuthStateChanged(auth, (u) => { user = u; render(); });
 
+const useCss = (w) => {
+  document.getElementById("css-pilot").disabled = w !== "pilot";
+  document.getElementById("css-proto").disabled = w !== "proto";
+};
+let protoMounted = false;
+function showProto() {
+  useCss("proto");
+  $app.hidden = true;
+  const p = document.getElementById("proto");
+  p.hidden = false;
+  if (!protoMounted) { mount(); protoMounted = true; }
+  show(location.hash.slice(1).replace(/[^A-Za-z0-9_.]/g, "") || "Main.dc.html");
+}
+function showPilot() {
+  useCss("pilot");
+  document.getElementById("proto").hidden = true;
+  $app.hidden = false;
+}
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#wyloguj") { ls.del("iqName"); name = null; location.hash = ""; signOut(auth); return; }
+  render();
+});
+
 function render() {
   stop();
-  if (!user) return viewLogin();
-  if (!name || !PEOPLE.includes(name)) return viewName();
-  viewMain();
+  if (!user) { showPilot(); return viewLogin(); }
+  if (!name || !PEOPLE.includes(name)) { showPilot(); return viewName(); }
+  if (location.hash === "#pilot") { showPilot(); return viewMain(); }
+  showProto();
 }
 
 function viewLogin() {

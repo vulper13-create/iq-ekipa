@@ -1,0 +1,15 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>T</title><script src="./support.js"></script><link rel="stylesheet" href="./app.css"></head><body><x-dc><helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap"><style>body{margin:0}</style></helmet><div class="ph">
+<a class="top" href="Magazyn.dc.html" style="display:flex;align-items:center;gap:12px;text-decoration:none" aria-label="Wróć"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M15 5l-7 7 7 7"/></svg><div><small>Zapotrzebowanie #128</small><h1>Kabel YDY 5x16 · 300 m</h1></div></a>
+
+<div class="body">
+<div class="card"><div class="row" style="justify-content:space-between"><span class="s">Projekt</span><b>Hala Wilanów</b></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="s">Zadanie</span><b>Trasy kablowe</b></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="s">Kwota · dostawca</span><b>12 500 zł · Elektro-Max</b></div></div>
+<div class="card">
+<div class="day"><div class="pin" style="background:#12805A">1</div><div class="grow"><div class="t">Zgłoszone przez Adama</div></div></div>
+<div class="day"><div class="pin" style="background:#12805A">2</div><div class="grow"><div class="t">Magazyn sprawdzony: 0 m</div></div></div>
+<div class="day"><div class="pin" style="background:#FFC93C;color:#14213D">3</div><div class="grow"><div class="t">Akceptacja kierownika</div></div><span class="pill po">Teraz</span></div>
+<div class="day"><div class="pin" style="background:#C9D2E3;color:#14213D">4</div><div class="grow"><div class="s">Zakup i dostawa</div></div></div>
+<div class="day"><div class="pin" style="background:#C9D2E3;color:#14213D">5</div><div class="grow"><div class="s">Stan magazynu i koszt projektu</div></div></div></div>
+<div class="row"><button onClick="{{ b0 }}" class="tool green" style="min-height:56px;font-size:16px">{{ t0 }}</button><button onClick="{{ b1 }}" class="tool red" style="min-height:56px;font-size:16px">{{ t1 }}</button></div>
+</div>
+<div class="tabs"><a class="tb" href="Main.dc.html">Dziś</a><a class="tb" href="Tablica.dc.html">Tablica</a><a class="tb" href="Budowa.dc.html">Budowa</a><a class="tb" href="Czat.dc.html">Czat<i class="ud"></i></a><a class="tb on" href="Wiecej.dc.html">Więcej</a></div>
+</div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>class Component extends DCLogic{renderVals(){const s=this.state||{},self=this,o={};o.b0=()=>self.setState({d0:true});o.t0=s.d0?'✓ Zaakceptowano':'Akceptuj';o.b1=()=>self.setState({d1:true});o.t1=s.d1?'✓ Odrzucono':'Odrzuć';return o;}}</script></body></html>
