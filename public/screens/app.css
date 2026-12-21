@@ -64,4 +64,4 @@ details.dd{position:relative;z-index:30}details.dd .dl2{position:absolute;left:0
 .body::-webkit-scrollbar{display:none}.body>*{flex-shrink:0}
 
 .edge .bd{position:absolute;top:-8px;left:-9px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#E5484D;color:#fff;display:grid;place-items:center;font-style:normal;writing-mode:horizontal-tb;border:2px solid #fff;z-index:6}
-.edge.l .bd{left:auto;right:-9px}
+.edge.l .bd{left:auto!important;right:-9px!important}

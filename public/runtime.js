@@ -246,7 +246,7 @@ function walk(n, sc, parent) {
 
 async function load(name) {
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name);
+  const res = await fetch("screens/" + name + "?v=12");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
