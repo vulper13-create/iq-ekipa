@@ -58,9 +58,11 @@ function gpsCard(frame, base) {
   const h1 = frame.querySelector("h1"), sm = frame.querySelector(".top small");
   const site = Object.keys(SITE_LOC).find((n) => (h1 && h1.textContent.indexOf(n) >= 0) || (sm && sm.textContent.indexOf(n) >= 0)) || ({ Budowa: "Hala Wilanów", BudowaMokotow: "Biurowiec Mokotów", BudowaReka: "RĘKA", BudowaSzkola: "Szkoła", BudowaUrsynow: "Światłowód Ursynów" }[base]);
   if (!site || frame.querySelector("#iqGps")) return;
-  const last = lj("iqForms", "[]").find((r) => r.kind === "Meldunek" && r.site === site);
-  const c = document.createElement("div"); c.id = "iqGps"; c.className = "card"; c.dataset.site = site;
-  c.innerHTML = '<div class="t">Lokalizacja (GPS)</div><div class="s" id="iqGpsOut">' + (last ? "Ostatni meldunek: " + esc2(last.ts) + " · " + esc2(last.fields[0][1]) : "Zamelduj się na budowie, żeby ekipa wiedziała, że tam jesteś.") + '</div><div style="display:flex;gap:8px;margin-top:8px"><button data-gps="in" style="flex:1;min-height:44px;border:0;border-radius:12px;background:#FFC93C;color:#14213D;font:800 14px sans-serif">Jestem na budowie</button><button data-gps="set" style="min-height:44px;border:0;border-radius:12px;background:#E3E8F2;color:#14213D;font:800 13px sans-serif;padding:0 12px">Zapisz to miejsce</button></div>';
+  let pk = []; try { pk = JSON.parse(localStorage.getItem("iqPack") || "[]"); } catch {}
+  const pl = pk[0], sub = pl ? esc2(pl.name) + " – " + pl.items.filter((i) => i.d).length + "/" + pl.items.length + " spakowane" : "Materiały i narzędzia";
+  const c = document.createElement("a"); c.id = "iqGps"; c.setAttribute("href", "Zabierz.dc.html"); c.dataset.site = site;
+  c.style.cssText = "display:flex;align-items:center;gap:12px;border-radius:16px;background:#12805A;color:#fff;padding:14px;margin-bottom:10px;text-decoration:none";
+  c.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg><span><b style="display:block;font:800 17px sans-serif">Lista do zabrania</b><small style="font:600 12px sans-serif;opacity:.92">' + sub + "</small></span>";
   body.insertBefore(c, body.firstChild);
 }
 
@@ -248,7 +250,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=57");
+  const res = await fetch("screens/" + name + "?v=58");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
