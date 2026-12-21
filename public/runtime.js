@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=45");
+  const res = await fetch("screens/" + name + "?v=46");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -498,6 +498,7 @@ const BASE_CATS = [["m", "Miny"], ["j", "Jedzenie"], ["p", "Praca"], ["z", "Znak
 const catSt = () => Object.assign({ order: BASE_CATS.map((c) => c[0]), names: {}, custom: [], gone: [] }, lsj("iqStkCats", {}));
 const stkCats = () => { const S = catSt(), all = BASE_CATS.concat(S.custom.map((c) => [c.id, c.name])); return S.order.filter((id) => all.some((c) => c[0] === id) && S.gone.indexOf(id) < 0).map((id) => ({ id, name: S.names[id] || all.find((c) => c[0] === id)[1] })); };
 const stkCatAdd = (name) => { const S = catSt(), id = "c" + Date.now().toString(36); S.custom.push({ id, name }); S.order.push(id); lss("iqStkCats", S); return id; };
+const stkCatMove = (id, d) => { const S = catSt(), vis = stkCats().map((c) => c.id), i = vis.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= vis.length) return false; const a = S.order.indexOf(vis[i]), b = S.order.indexOf(vis[j]); S.order[a] = vis[j]; S.order[b] = vis[i]; lss("iqStkCats", S); return true; };
 const stkCatRename = (id, name) => { const S = catSt(); S.names[id] = String(name).slice(0, 18); lss("iqStkCats", S); };
 const stkCatDel = (id) => { const to = "arch"; stkAll().filter((k) => k.cat === id).forEach((k) => stkSetCat(k.id, to)); const S = catSt(); S.order = S.order.filter((x) => x !== id); if (BASE_CATS.some((c) => c[0] === id)) S.gone.push(id); else S.custom = S.custom.filter((c) => c.id !== id); lss("iqStkCats", S); return true; };
 const stkRestore = () => lss("iqStkDel", []);
@@ -507,7 +508,7 @@ window.IQ = {
   fetchEntry(site, addr) { return autoEntry(site, addr); },
   catalog() { return CATALOG; },
   addRec(r) { addRec(r); },
-  STK, stSrc, stkAll, stkDel, stkSetCat, stkAdd, stkRestore, stkDelCount, stkCats, stkCatAdd, stkCatRename, stkCatDel,
+  STK, stSrc, stkAll, stkDel, stkSetCat, stkAdd, stkRestore, stkDelCount, stkCats, stkCatAdd, stkCatRename, stkCatDel, stkCatMove,
   SITE_PAL, siteCols, setSiteCol, COL_L4: "#F7C9CC", COL_URLOP: "#E6DEFB",
   TODAY, SITES: SITES_INFO, st, save, parseT, fmt, fmtT, dow, dayMin, dayPay, dkey, pad,
   siteInfo: (n) => SITES_INFO.find((s) => s.n === n) || SITES_INFO[0],
@@ -892,7 +893,7 @@ document.addEventListener("click", (e) => {
   function ensure() {
     const st = document.getElementById("iqTabs"); if (!st) return; const row = st.parentElement; if (!row) return;
     row.querySelectorAll("[data-tarr]").forEach((x) => x.remove());
-    const a = st.querySelector("button[style*='background:#14213D']"); if (a && st._act !== a.textContent) { st._act = a.textContent; const r = a.getBoundingClientRect(), p = st.getBoundingClientRect(); if (r.left < p.left || r.right > p.right) st.scrollLeft += (r.left + r.width / 2) - (p.left + p.width / 2); }
+    const a = st.querySelector("button[style*='background:#14213D']"); if (a && (st._act !== a.textContent || st._pos !== a.offsetLeft)) { st._pos = a.offsetLeft; st._act = a.textContent; const r = a.getBoundingClientRect(), p = st.getBoundingClientRect(); if (r.left < p.left || r.right > p.right) st.scrollLeft += (r.left + r.width / 2) - (p.left + p.width / 2); }
   }
   setInterval(ensure, 250);
   document.addEventListener("wheel", (e) => { const st = e.target.closest && e.target.closest("#iqTabs"); if (st && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { st.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false, capture: true });
