@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=52");
+  const res = await fetch("screens/" + name + "?v=53");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -655,7 +655,7 @@ function chIncoming(key, m, live) {
   const ts = m.ts && m.ts.toMillis ? m.ts.toMillis() : Date.now();
   const mine = m.name === L.me;
   if (m.cid && L.sent.has(m.cid)) return 0;
-  const item = { text: m.st ? "" : (m.img && m.text === "📷 Zdjęcie" ? "" : String(m.text || "")), photo: m.img ? "#E3E8F2" : undefined, img: m.img || undefined, sticker: m.st || undefined, reply: m.rp ? { who: m.rp.w === L.me ? "Ty" : m.rp.w, text: m.rp.t } : undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
+  const item = { text: m.st ? "" : ((m.img && m.text === "📷 Zdjęcie") || (m.sts && m.text === "[naklejki]") ? "" : String(m.text || "")), photo: m.img ? "#E3E8F2" : undefined, img: m.img || undefined, sticker: m.st || undefined, stickers: Array.isArray(m.sts) ? m.sts : undefined, reply: m.rp ? { who: m.rp.w === L.me ? "Ty" : m.rp.w, text: m.rp.t } : undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
   if (!chAdd(key, item)) return 0;
   return mine ? 0 : 1;
 }
@@ -706,18 +706,19 @@ function chTarget(key) { return key.startsWith("G:") ? { id: chGroupsAll().find(
 const cid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 window.IQ.chat = {
   list(key) { const a = chJ("iqChat", {})[key] || []; return a.map((m, i) => [m, i]).sort((x, y) => (x[0].ts || 0) - (y[0].ts || 0) || x[1] - y[1]).map((x) => x[0]); },
-  remote(key, text, st, img, rp) {
+  remote(key, text, st, img, rp, sts) {
     const t = chTarget(key); if (!t.id || key === "AI") return;
     const c = cid(); L.sent.add(c); chS("iqSentCids", [...L.sent].slice(-400));
-    const d = { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || (img ? "📷 Zdjęcie" : "…"), st: st || null, cid: c, to: t.to || null };
+    const d = { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || (img ? "📷 Zdjęcie" : (sts && sts.length ? "[naklejki]" : "…")), st: st || null, cid: c, to: t.to || null };
+    if (sts && sts.length > 1) d.sts = sts.slice(0, 12).map(String);
     if (img && String(img).startsWith("data:") && img.length < 700000) d.img = img;
     if (rp && rp.text) d.rp = { w: rp.who === "Ty" ? L.me : String(rp.who || "").slice(0, 40), t: String(rp.text).slice(0, 120) };
     chPost(t.id, d);
     return c;
   },
   send(key, m) {
-    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker, m.img, m.reply);
-    chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.reply ? { reply: m.reply } : {}, m.img ? { photo: "#E3E8F2", img: m.img } : {}));
+    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker, m.img, m.reply, m.stickers);
+    chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.stickers && m.stickers.length > 1 ? { stickers: m.stickers } : {}, m.reply ? { reply: m.reply } : {}, m.img ? { photo: "#E3E8F2", img: m.img } : {}));
     try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch {}
   },
   qs(targets, text) { if (!text) return; targets.forEach((n) => { const k = n.replace(/\(.*\)/, "").trim(); if (k && k !== "AI") this.remote(k, text); }); },
@@ -788,7 +789,7 @@ window.IQ.share = {
   pick(cb) { shSheet({ title: "Wyślij też do", sel: SH.x, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz odbiorców", done: (ks) => { SH.x = ks; cb && cb(); } }); },
   clear() { SH.x = []; },
   shrink: shShrink,
-  flush(m, cur) { const ks = SH.x.filter((k) => k !== cur); if (m.img) { SH.x.forEach((k) => { const g = SH_SITES.find((n) => "G:" + n === k); if (g) { try { const P = chJ("iqSitePhotos", []); P.push({ site: g, img: m.img, text: m.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} } }); } ks.forEach((k) => window.IQ.chat.send(k, { text: m.text || "", sticker: m.sticker, img: m.img })); if (SH.x.length) { SH.x = []; } return ks.length; },
+  flush(m, cur) { const ks = SH.x.filter((k) => k !== cur); if (m.img) { SH.x.forEach((k) => { const g = SH_SITES.find((n) => "G:" + n === k); if (g) { try { const P = chJ("iqSitePhotos", []); P.push({ site: g, img: m.img, text: m.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} } }); } ks.forEach((k) => window.IQ.chat.send(k, { text: m.text || "", sticker: m.sticker, stickers: m.stickers, img: m.img })); if (SH.x.length) { SH.x = []; } return ks.length; },
   open(o) {
     shSheet({ title: o.title || (o.fwd ? "Przekaż dalej" : "Wyślij"), anchor: o.anchor, preview: o.pop ? 0 : 1, text: o.text, img: o.img, caption: !o.pop && !!o.img && !o.fwd, cap: o.cap, sites: !o.pop && !!o.img, sel: o.keys || [],
       ok: (n, site) => o.pop ? (n ? "Przekaż (" + n + ")" : "Wybierz odbiorców") : (n || site) ? "Wyślij" + (n ? " do " + n : "") + (site ? " + przypisz do budowy" : "") : "Wybierz odbiorców lub budowę",
