@@ -21,7 +21,7 @@ o.form=!saved;o.saved=saved;o.saveOp=miss.length?0.55:1;o.err=s.err||"";
 o.sum=[];
 if(saved){o.sum=FLD.filter(f=>{const x=v[f.k];return Array.isArray(x)?x.length:(f.t==="toggle"||f.t==="file"?true:String(x||"").trim());}).map(f=>{const x=v[f.k];return {a:f.label,b:Array.isArray(x)?x.join(", "):(f.t==="toggle"?(x?"Tak":"Nie"):(f.t==="file"?x+" plik(i)":x))};});}
 o.save=()=>{Object.assign(v,self._p||{});const mm=FLD.filter(f=>f.req&&!String(v[f.k]||"").trim());if(mm.length){self.setState({err:"Uzupełnij: "+mm.map(f=>f.label).join(", ")});return;}
- try{const L=JSON.parse(localStorage.getItem("wSites")||"[]");L.push({col:COLV,n:v.n.trim(),need:parseInt(v.need,10)||3,c:v.c||"",a:v.a||"",ty:v.ty||"",st:v.st||"",en:v.en||"",m:v.m||""});localStorage.setItem("wSites",JSON.stringify(L));IQ0.setSiteCol(v.n.trim(),COLV);}catch(e){}
+ try{const L=JSON.parse(localStorage.getItem("wSites")||"[]");L.push({col:COLV,n:v.n.trim(),need:parseInt(v.need,10)||3,c:v.c||"",a:v.a||"",ty:v.ty||"",st:v.st||"",en:v.en||"",m:v.m||""});localStorage.setItem("wSites",JSON.stringify(L));IQ0.setSiteCol(v.n.trim(),COLV);if(v.a&&IQ0.fetchEntry)IQ0.fetchEntry(v.n.trim(),v.a);}catch(e){}
  self.setState({saved:true});};
 o.again=()=>self.setState({saved:false,dele:0});
 o.del=()=>self.setState({dele:1,saved:true});o.doneTitle=s.dele?"Operacja wykonana":"Budowa utworzona";
