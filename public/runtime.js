@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=41");
+  const res = await fetch("screens/" + name + "?v=43");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -904,4 +904,29 @@ document.addEventListener("click", (e) => {
   document.addEventListener("mousemove", (e) => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 5) drag.m = true; if (drag.m) drag.st.scrollLeft = drag.l - dx; }, true);
   document.addEventListener("mouseup", () => { if (drag && drag.m) { drag.sup = Date.now(); window.__tabSup = Date.now(); } drag = null; }, true);
   document.addEventListener("click", (e) => { if (window.__tabSup && Date.now() - window.__tabSup < 300 && e.target.closest && e.target.closest("#iqTabs")) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
+/* ---------- Mini-ikony nieprzeczytanych czatow pod paskiem przypietych ---------- */
+(function () {
+  const ini = (n) => String(n).replace(/\./g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  function items() {
+    const U = chJ("iqUnread", {}), out = [], here = location.hash.slice(1);
+    chGroupsAll().forEach((g) => { if (U[g.href] > 0 && g.href !== here) out.push({ href: g.href, n: g.name, c: U[g.href], g: 1 }); });
+    CREW.forEach((n) => { const h = chHrefOf(n); if (U[h] > 0 && h !== here) out.push({ href: h, n, c: U[h] }); });
+    return out;
+  }
+  function tick() {
+    const h = location.hash.slice(1); const ex = document.getElementById("iqUnr");
+    const strip = /^(Czat|Dm)/.test(h) ? document.querySelector('#frame div[style*="padding-top:4px"][style*="overflow:hidden"][style*="justify-content:space-between"]') : null;
+    if (!strip) { if (ex) ex.remove(); return; }
+    const wrap = strip.parentElement; if (!wrap || !wrap.parentElement) return;
+    const it = items(), key = JSON.stringify(it);
+    if (ex && ex.dataset.k === key && ex.previousElementSibling === wrap) return;
+    if (ex) ex.remove(); if (!it.length) return;
+    const r = document.createElement("div"); r.id = "iqUnr"; r.dataset.k = key; r.setAttribute("aria-label", "Nieprzeczytane czaty");
+    r.style.cssText = "display:flex;gap:7px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:4px 14px 6px;flex:none";
+    r.innerHTML = '<span style="flex:none;font:800 10px \'Plus Jakarta Sans\',sans-serif;color:#6B7690">NOWE</span>' + it.map((x) => `<a href="#${x.href}" aria-label="Nieprzeczytane: ${shEsc(x.n)} (${x.c})" title="${shEsc(x.n)}" style="position:relative;flex:none;width:26px;height:26px;border-radius:50%;background:${x.g ? "#14213D" : colFor(x.n)};color:#fff;display:grid;place-items:center;font:800 10px 'Plus Jakarta Sans',sans-serif;text-decoration:none">${shEsc(ini(x.n))}<i style="position:absolute;top:-4px;right:-5px;min-width:14px;height:14px;box-sizing:border-box;padding:0 3px;border-radius:7px;background:#E5484D;color:#fff;border:1.5px solid #fff;font:800 8.5px 'Plus Jakarta Sans',sans-serif;font-style:normal;display:grid;place-items:center">${x.c}</i></a>`).join("");
+    wrap.parentElement.insertBefore(r, wrap.nextSibling);
+  }
+  setInterval(tick, 500);
 })();
