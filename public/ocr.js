@@ -22,7 +22,7 @@ export function prepare(file, maxSide = 2200) {
 export async function readReceipt(file, onProgress) {
   const T = await loadLib(), cv = await prepare(file);
   const w = await T.createWorker("pol", 1, { logger: (m) => { if (m.status === "recognizing text" && onProgress) onProgress(Math.round(m.progress * 100)); else if (onProgress && /load|init/.test(m.status || "")) onProgress(-1); } });
-  try { await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); const r = await w.recognize(cv); return parseReceipt(r.data.text); }
+  try { await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); const r = await w.recognize(cv); return enhance(parseReceipt(r.data.text)); }
   finally { try { await w.terminate(); } catch {} }
 }
 const money = (s) => { const m = String(s).match(/(\d{1,6})[.,\s](\d{2})(?!\d)/); return m ? parseFloat(m[1] + "." + m[2]) : null; };
@@ -35,7 +35,7 @@ export function parseReceipt(text, today = new Date()) {
   for (const l of lines.slice(0, 6)) {
     if (/paragon|fiskaln|nip|tel|ul\.|^\d{2}-\d{3}/i.test(l)) continue;
     const letters = (l.match(/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/g) || []).length; if (letters < 5) continue;
-    let n = l.replace(/\b(sp\.?\s*z\s*o\.?\s*o\.?|s\.?\s*a\.?|sp\.?\s*k\.?|sp\.?\s*j\.?)\s*[.,]?\s*$/i, "").replace(/[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9&.\- ]/g, "").replace(/\bS[pd]\b\.?\s*Z\b.*$/i, "").replace(/\b(Sp|SD|Z|0|O)\b\.?\s*$/g, "").replace(/[.\s]+$/, "").trim();
+    let n = l.replace(/\b(sp\.?\s*z\s*o\.?\s*o\.?|s\.?\s*a\.?|sp\.?\s*k\.?|sp\.?\s*j\.?)\s*[.,]?\s*$/i, "").replace(/[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9&.\- ]/g, "").replace(/\s+S[pd]\b\.?.*$/i, "").replace(/\s+S\.?\s?A\.?\s*$/i, "").replace(/\b(Sp|SD|Z|0|O)\b\.?\s*$/g, "").replace(/[.\s]+$/, "").trim();
     n = n.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()); if (n.length >= 3) { res.seller = n; break; }
   }
   /* NIP */
@@ -70,4 +70,31 @@ export function parseReceipt(text, today = new Date()) {
   for (const l of lines) { const m = l.match(/(?:nr\s*)?wydr\.?\s*([0-9]{3,}\/?[0-9]*)/i); if (m) { res.no = m[1]; break; } }
   if (!res.no) for (const l of lines) { const m = l.match(/#\s*([0-9]{3,}\s?[0-9]{2,})/); if (m) { res.no = m[1].replace(/\s/g, ""); break; } }
   return res;
+}
+
+/* ---- poprawki: slownik sprzedawcow + historia uzytkownika + suma kontrolna NIP ---- */
+const CHAINS = ["Castorama Polska", "Leroy Merlin Polska", "OBI", "Bricomarché", "Mrówka", "PSB Mrówka", "Orlen", "BP", "Shell", "Circle K", "Moya", "Lidl Polska", "Biedronka", "Żabka", "Auchan", "Kaufland", "Carrefour", "Action", "Jula", "Würth", "Hilti", "TIM", "Onninen", "Elektrocentrum", "Komputronik", "Media Expert", "RTV Euro AGD", "Decathlon", "Netto", "Stokrotka", "Dino", "Rossmann", "Hebe"];
+const norm = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/[^a-z0-9 ]/g, "").trim();
+export function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+const sim = (a, b) => { a = norm(a); b = norm(b); if (!a || !b) return 0; return 1 - lev(a, b) / Math.max(a.length, b.length); };
+export function history() {
+  const out = []; try { const L = JSON.parse(localStorage.getItem("iqForms") || "[]"); L.forEach((r) => { if (r.kind !== "Wydatek" || !r.fields) return; const g = (k) => ((r.fields.find((f) => f[0] === k) || [])[1] || ""); const n = g("NIP sprzedawcy").replace(/\D/g, ""), nm = g("Sprzedawca"); if (n.length === 10 && nm && nm !== "—") out.push({ nip: n, name: nm }); }); } catch {}
+  return out;
+}
+export function enhance(r, hist = history()) {
+  const fixes = [];
+  const digits = String(r.nip || "").replace(/\D/g, "");
+  if (digits.length === 10 && !r.nipValid) {
+    const cands = []; for (let i = 0; i < 10; i++) for (let d = 0; d <= 9; d++) { if (String(d) === digits[i]) continue; const t = digits.slice(0, i) + d + digits.slice(i + 1); if (nipOk(t)) cands.push(t); }
+    const h = hist.filter((x) => lev(x.nip, digits) <= 2).map((x) => x.nip), pick = cands.find((c) => h.includes(c)) || (h.find((x) => nipOk(x))) || (cands.length === 1 ? cands[0] : "");
+    if (pick) { r.nip = pick.slice(0, 3) + "-" + pick.slice(3, 5) + "-" + pick.slice(5, 7) + "-" + pick.slice(7); r.nipValid = true; fixes.push("NIP poprawiony na podstawie sumy kontrolnej"); }
+  }
+  const nd = String(r.nip || "").replace(/\D/g, "");
+  const hn = nd && hist.find((x) => x.nip === nd);
+  if (hn) { if (norm(r.seller) !== norm(hn.name)) fixes.push("sprzedawca z historii"); r.seller = hn.name; }
+  else if (r.seller) {
+    let best = { s: 0, n: "" }; [...hist.map((x) => x.name), ...CHAINS].forEach((c) => { const sc = Math.max(sim(r.seller, c), sim(String(r.seller).split(" ")[0], String(c).split(" ")[0]) * 0.9); if (sc > best.s) best = { s: sc, n: c }; });
+    if (best.s >= 0.6 && norm(best.n) !== norm(r.seller)) { r.seller = best.n; fixes.push("nazwa dopasowana do znanego sprzedawcy"); }
+  }
+  r.fixes = fixes; return r;
 }
