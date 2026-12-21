@@ -12,8 +12,10 @@ const cust=ld("iqZamCust",[]),hid=ld("iqZamHid",[]);
 const cn=s.cn||"",cq=s.cq||"",cu=s.cu||"szt.",addOpen=!!s.addOpen;
 const ORD=ld("iqOrders",[]);const site0=IQ.st().site||"";const who=localStorage.getItem("iqName")||IQ.st().me.name;
 const openO=s.forceNew?null:ORD.find(x=>x.site===site0&&x.st!=="Gotowe");
-const IT=cust.map(c=>[c[0],c[1],-1]).concat(IT0).concat(openO?Object.keys(openO.items).filter(k=>!cust.some(c=>c[0]===k)&&!IT0.some(t=>t[0]===k)).map(k=>[k,openO.items[k].u,-1]):[]);
-const q=s.q||(openO?Object.fromEntries(Object.keys(openO.items).map(k=>[k,openO.items[k].q])):{}),when=s.when==null?(openO?openO.when:1):s.when,sent=!!s.sent,nt=s.nt==null?(openO?openO.nt||"":""):s.nt;
+const PRE=ld("iqZamPre",null);
+const IT=cust.map(c=>[c[0],c[1],-1]).concat(IT0).concat(PRE?Object.keys(PRE).filter(k=>!cust.some(c=>c[0]===k)&&!IT0.some(t=>t[0]===k)).map(k=>[k,"szt.",-1]):[]).concat(openO?Object.keys(openO.items).filter(k=>!cust.some(c=>c[0]===k)&&!IT0.some(t=>t[0]===k)).map(k=>[k,openO.items[k].u,-1]):[]);
+if(PRE&&!s.q&&!s._pre){setTimeout(()=>{sv("iqZamPre",null);self.setState({_pre:1,q:Object.assign({},openO?Object.fromEntries(Object.keys(openO.items).map(k=>[k,openO.items[k].q])):{},PRE)});},0);}
+const q=s.q||(PRE?Object.assign({},openO?Object.fromEntries(Object.keys(openO.items).map(k=>[k,openO.items[k].q])):{},PRE):openO?Object.fromEntries(Object.keys(openO.items).map(k=>[k,openO.items[k].q])):{}),when=s.when==null?(openO?openO.when:1):s.when,sent=!!s.sent,nt=s.nt==null?(openO?openO.nt||"":""):s.nt;
 const pad=n=>("0"+n).slice(-2);const nowS=()=>{const d=new Date();return pad(d.getDate())+"."+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes());};
 o.hasOpen=!!openO;o.sendLbl=openO?"Zapisz zmiany w zamówieniu":"Wyślij do magazynu";
 o.ordTitle=openO?("Otwarte zamówienie nr "+openO.no+" · "+openO.st):"";
