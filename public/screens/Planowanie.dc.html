@@ -48,18 +48,18 @@ const s=this.state||{},self=this,o={};
 const DAYS=[["Pn","21 gru"],["Wt","22 gru"],["Śr","23 gru"],["Cz","24 gru"],["Pt","25 gru"],["Sb","26 gru"]];
 let NS=[];try{NS=JSON.parse(localStorage.getItem("wSites")||"[]");}catch(e){}
 const SITES=[["W","Hala Wilanów","#6D4AE8",5],["U","Światłowód Ursynów","#2F6FED",3],["M","Biurowiec Mokotów","#C2410C",3],["S","Szkoła","#12805A",3],["R","RĘKA","#0E7490",2]].concat(NS.map((x,i)=>["N"+i,x.n,"#BE123C",x.need||3]));
-const PEOPLE=["Marek N.","Piotr W.","Adam Z.","Tomasz K.","Paweł K.","Łukasz W.","Bartosz G.","Dariusz P.","Grzegorz K.","Marcin M.","Michał D.","Rafał J.","Krzysztof S.","Jan W.","Karol L."];
-const BASEP={"Marek N.":"W","Piotr W.":"W","Adam Z.":"W","Tomasz K.":"W","Paweł K.":"W","Łukasz W.":"W","Bartosz G.":"U","Dariusz P.":"U","Grzegorz K.":"U","Marcin M.":"M","Michał D.":"M","Rafał J.":"M","Krzysztof S.":"S","Jan W.":"S","Karol L.":"R"};
+const PEOPLE=["Marek N.","Piotr W.","Mateusz P.","Kamil K.","Karol C.","Kacper N.","Gurami J.","Maciej W.","Sebastian T.","Michał M.","Jarosław L.","Patryk K.","Andrzej M.","Jakub D.","Krzysztof A."];
+const BASEP={"Marek N.":"W","Piotr W.":"W","Mateusz P.":"W","Kamil K.":"W","Karol C.":"W","Kacper N.":"W","Gurami J.":"U","Maciej W.":"U","Sebastian T.":"U","Michał M.":"M","Jarosław L.":"M","Patryk K.":"M","Andrzej M.":"S","Jakub D.":"S","Krzysztof A.":"R"};
 const TOOLS=["Wiertarka udarowa Hilti","Miernik instalacji Sonel","Spawarka światłowodowa","Reflektometr OTDR","Drabina 4 m","Bruzdownica"];
 const BASET={"Wiertarka udarowa Hilti":"W","Miernik instalacji Sonel":"W","Spawarka światłowodowa":"U","Reflektometr OTDR":"R","Drabina 4 m":"S","Bruzdownica":"M"};
-const VEH=["Ford Transit · WX 12345","Renault Master · WX 67890","Dacia Duster · WX 13579","Iveco Daily · WX 24680"];
-const BASEV={"Ford Transit · WX 12345":"W","Renault Master · WX 67890":"W","Dacia Duster · WX 13579":"U","Iveco Daily · WX 24680":"M"};
-const ABS={"Karol L.":{0:"L4",1:"L4",2:"L4",3:"L4"},"Jan W.":{2:"Urlop",3:"Urlop"}};
-const UNA={"Spawarka światłowodowa":{0:"Serwis",1:"Serwis"},"Iveco Daily · WX 24680":{2:"Serwis",3:"Serwis"},"Bruzdownica":{3:"Wypożyczona"}};
+const VEH=["Transit","Ducato","Dokker 2","Granatowy"];
+const BASEV={"Transit":"W","Ducato":"W","Dokker 2":"U","Granatowy":"M"};
+const ABS={"Krzysztof A.":{0:"L4",1:"L4",2:"L4",3:"L4"},"Jakub D.":{2:"Urlop",3:"Urlop"}};
+const UNA={"Spawarka światłowodowa":{0:"Serwis",1:"Serwis"},"Granatowy":{2:"Serwis",3:"Serwis"},"Bruzdownica":{3:"Wypożyczona"}};
 const d=s.d||0,tab=s.tab||"p",ov=s.ov||{},mv=s.mv||null,cfOpen=s.cf===undefined?true:s.cf,evs=s.ev||[],evf=s.evf||null,evDone=s.evDone||"";
 const work=d<4;
 let REQ=[];try{REQ=JSON.parse(localStorage.getItem("wReq")||"[]");}catch(e){}
-const BR=s.br||[{n:"Brygada A",lead:"Marek N.",m:["Marek N.","Piotr W.","Adam Z."]},{n:"Brygada B",lead:"Tomasz K.",m:["Tomasz K.","Paweł K.","Łukasz W."]},{n:"Światłowód",lead:"Bartosz G.",m:["Bartosz G.","Dariusz P.","Grzegorz K."]}];
+const BR=s.br||[{n:"Brygada A",lead:"Marek N.",m:["Marek N.","Piotr W.","Mateusz P."]},{n:"Brygada B",lead:"Kamil K.",m:["Kamil K.","Karol C.","Kacper N."]},{n:"Światłowód",lead:"Gurami J.",m:["Gurami J.","Maciej W.","Sebastian T."]}];
 const mb=s.mb===undefined?-1:s.mb,bf=s.bf||null;
 const KIND={p:[PEOPLE,BASEP,"Ludzie"],t:[TOOLS,BASET,"Narzędzia"],v:[VEH,BASEV,"Flota"]};
 const asg=(day,k,n)=>{const key=day+"|"+k+"|"+n;if(ov[key]!==undefined)return ov[key];return day<4?(KIND[k][1][n]||""):"";};

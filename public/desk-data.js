@@ -20,10 +20,10 @@ export const STAGE_IDX = { "Planowanie": 0, "Kanalizacja i kable": 1, "Okablowan
 
 const COMP = ["SEP do 1 kV", "Spawanie światłowodów", "Montaż rozdzielnic", "Pomiary", "Prace na wysokości", "Kat. C", "Koparka"];
 const CREW = [
-  ["Marek N.", "kierownik", "A"], ["Piotr W.", "elektryk", "A"], ["Adam Z.", "elektryk", "A"], ["Tomasz K.", "elektryk", "A"], ["Paweł K.", "pomocnik", "A"],
-  ["Łukasz W.", "monter światłowodów", "B"], ["Bartosz G.", "monter światłowodów", "B"], ["Dariusz P.", "operator koparki", "B"], ["Grzegorz K.", "pomocnik", "B"],
-  ["Marcin M.", "teletechnik", "C"], ["Michał D.", "teletechnik", "C"], ["Rafał J.", "pomocnik", "C"],
-  ["Krzysztof S.", "elektryk", "D"], ["Jan W.", "elektryk", "D"], ["Karol L.", "pomocnik", "D"]
+  ["Marek N.", "kierownik", "A"], ["Piotr W.", "elektryk", "A"], ["Mateusz P.", "elektryk", "A"], ["Kamil K.", "elektryk", "A"], ["Karol C.", "elektryk", "A"], ["Kacper N.", "elektryk", "A"],
+  ["Jakub D.", "monter światłowodów", "B"], ["Jarosław L.", "monter światłowodów", "B"], ["Andrzej M.", "spawacz światłowodów", "B"], ["Patryk K.", "kierowca", "B"], ["Krzysztof A.", "pomocnik", "B"],
+  ["Michał M.", "teletechnik", "C"], ["Sebastian T.", "pomocnik", "C"], ["Maciej W.", "elektryk SEP", "C"], ["Gurami J.", "monter", "C"], ["Stanisław K.", "monter", "C"],
+  ["Piotr R.", "monter", "D"], ["Rafał R.", "monter", "D"], ["Jakub O.", "monter", "D"], ["Bartosz A.", "monter", "D"], ["Rusłan", "monter", "D"]
 ];
 export const BRIG = { A: "Brygada A – elektryka", B: "Brygada B – światłowody", C: "Brygada C – teletechnika", D: "Brygada D – obiekty" };
 const PRIMARY = { A: "W", B: "U", C: "M", D: "S" };

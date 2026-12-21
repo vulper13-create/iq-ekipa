@@ -453,25 +453,25 @@ window.IQ = {
   setExp(l) { st().exp = l; save(); },
   crew() {
     const s = st();
-    if (!s.crew) s.crew = [["MN","Marek N.","kierownik","blue"],["PW","Piotr W.","elektryk","blue"],["AZ","Adam Z.","elektryk","blue"],["TK","Tomasz K.","elektryk","blue"],["PK","Paweł K.","elektryk","blue"],["ŁW","Łukasz W.","elektryk","blue"],["JW","Jan W.","światłowody","green"],["MD","Michał D.","światłowody","green"],["KS","Krzysztof S.","spawacz","green"],["RJ","Rafał J.","kierowca","green"],["KL","Karol L.","pomocnik","green"],["MM","Marcin M.","elektryk","orange"],["GK","Grzegorz K.","pomocnik","orange"],["DP","Dariusz P.","elektryk SEP","orange"],["BG","Bartosz G.","monter","orange"]];
+    if (!s.crew) s.crew = [["MN","Marek N.","kierownik","blue"],["PW","Piotr W.","elektryk","blue"],["MP","Mateusz P.","elektryk","blue"],["KK","Kamil K.","elektryk","blue"],["KC","Karol C.","elektryk","blue"],["KN","Kacper N.","elektryk","blue"],["JD","Jakub D.","światłowody","green"],["JL","Jarosław L.","światłowody","green"],["AM","Andrzej M.","spawacz","green"],["PK","Patryk K.","kierowca","green"],["KA","Krzysztof A.","pomocnik","green"],["MM","Michał M.","elektryk","orange"],["ST","Sebastian T.","pomocnik","orange"],["MW","Maciej W.","elektryk SEP","orange"],["GJ","Gurami J.","monter","orange"],["SK","Stanisław K.","monter","orange"],["PR","Piotr R.","monter","orange"],["RR","Rafał R.","monter","orange"],["JO","Jakub O.","monter","green"],["BA","Bartosz A.","monter","green"],["RU","Rusłan","monter","green"]];
     return s.crew;
   },
   addPerson(name, role) { const c = this.crew(); const ini = this.initials(name); c.push([ini, name, (role || "pracownik").toLowerCase(), ["blue", "green", "orange"][c.length % 3]]); save(); },
   zakupy() {
     let S = {}; try { S = JSON.parse(localStorage.getItem("iqZakupy") || "{}"); } catch {}
     const L = [
-      ["z1", "Kabel YDY 5x16 · 300 m", "Hala Wilanów", "Adam Z.", 12500, "Elektro-Max", "new", "dziś 7:20"],
-      ["z2", "Mufa światłowodowa 24 włókna · 6 szt.", "Światłowód Ursynów", "Bartosz G.", 3840, "FiberTech Systems", "new", "dziś 6:55"],
-      ["z3", "Koryto kablowe 200 mm · 40 m", "Biurowiec Mokotów", "Marcin M.", 2960, "Elektrohurt", "new", "wczoraj"],
-      ["z4", "Wiertła SDS-plus, komplet", "Szkoła", "Krzysztof S.", 480, "Hilti Polska", "new", "wczoraj"],
-      ["z5", "Rura HDPE 40 mm · 10 rolek", "RĘKA", "Jan W.", 6200, "Rury i Kanalizacje", "ok", "18 gru"],
-      ["z6", "Taśma izolacyjna i opaski", "Hala Wilanów", "Tomasz K.", 215, "Elektro-Max", "mag", "17 gru"]];
+      ["z1", "Kabel YDY 5x16 · 300 m", "Hala Wilanów", "Mateusz P.", 12500, "Elektro-Max", "new", "dziś 7:20"],
+      ["z2", "Mufa światłowodowa 24 włókna · 6 szt.", "Światłowód Ursynów", "Gurami J.", 3840, "FiberTech Systems", "new", "dziś 6:55"],
+      ["z3", "Koryto kablowe 200 mm · 40 m", "Biurowiec Mokotów", "Michał M.", 2960, "Elektrohurt", "new", "wczoraj"],
+      ["z4", "Wiertła SDS-plus, komplet", "Szkoła", "Andrzej M.", 480, "Hilti Polska", "new", "wczoraj"],
+      ["z5", "Rura HDPE 40 mm · 10 rolek", "RĘKA", "Jakub D.", 6200, "Rury i Kanalizacje", "ok", "18 gru"],
+      ["z6", "Taśma izolacyjna i opaski", "Hala Wilanów", "Kamil K.", 215, "Elektro-Max", "mag", "17 gru"]];
     return L.map((x) => ({ id: x[0], name: x[1], site: x[2], who: x[3], amount: x[4], supplier: x[5], when: x[7], st: S[x[0]] || x[6] }));
   },
   setZ(id, st) { let S = {}; try { S = JSON.parse(localStorage.getItem("iqZakupy") || "{}"); } catch {} S[id] = st; try { localStorage.setItem("iqZakupy", JSON.stringify(S)); } catch {} },
   pins() {
     let p = null; try { p = JSON.parse(localStorage.getItem("iqPins") || "null"); } catch {}
-    if (!p || !Array.isArray(p.g) || !Array.isArray(p.p)) p = { g: ["Czat.dc.html", "CzatBudowy.dc.html", "CzatGrupa.dc.html", "CzatBiuro.dc.html"], p: ["AI", "Marek N.", "Adam Z.", "Paweł K."], v: 2 };
+    if (!p || !Array.isArray(p.g) || !Array.isArray(p.p)) p = { g: ["Czat.dc.html", "CzatBudowy.dc.html", "CzatGrupa.dc.html", "CzatBiuro.dc.html"], p: ["AI", "Marek N.", "Mateusz P.", "Karol C."], v: 2 };
     if (p.v !== 2) { p.v = 2; if (!p.p.includes("AI")) p.p.unshift("AI"); }
     return p;
   },
@@ -480,7 +480,7 @@ window.IQ = {
     const IQ = this, MAX = 5, MAXG = 5;
     const G = [["Czat.dc.html", "Cała firma", 2, "#2F6FED", "#fff"], ["CzatBudowy.dc.html", "Hala Wilanów", 1, "#FFC93C", "#14213D"], ["CzatGrupa.dc.html", "Ekipa z Otwocka", 0, "#6D4AE8", "#fff"], ["CzatBiuro.dc.html", "Biuro", 0, "#12805A", "#fff"],
       ["CzatUrsynow.dc.html", "Światłowód Ursynów", 0, "#0E7490", "#fff"], ["CzatMokotow.dc.html", "Biurowiec Mokotów", 0, "#C2410C", "#fff"], ["CzatSzkola.dc.html", "Szkoła", 0, "#475569", "#fff"], ["CzatReka.dc.html", "RĘKA", 0, "#9D174D", "#fff"]];
-    const PE = [["Asystent.dc.html", "ai", "AI", "AI", "asystent AI", 0], ["DmMarekN.dc.html", "blue", "MN", "Marek N.", "kierownik", 2], ["DmPiotrW.dc.html", "blue", "PW", "Piotr W.", "elektryk", 0], ["DmAdamZ.dc.html", "blue", "AZ", "Adam Z.", "elektryk", 0], ["DmTomaszK.dc.html", "blue", "TK", "Tomasz K.", "elektryk", 0], ["DmPawelK.dc.html", "blue", "PK", "Paweł K.", "elektryk", 0], ["DmLukaszW.dc.html", "blue", "ŁW", "Łukasz W.", "elektryk", 0], ["DmJanW.dc.html", "green", "JW", "Jan W.", "światłowody", 0], ["DmMichalD.dc.html", "green", "MD", "Michał D.", "światłowody", 0], ["DmKrzysztofS.dc.html", "green", "KS", "Krzysztof S.", "spawacz", 0], ["DmRafalJ.dc.html", "green", "RJ", "Rafał J.", "kierowca", 0], ["DmKarolL.dc.html", "green", "KL", "Karol L.", "pomocnik", 0], ["DmMarcinM.dc.html", "orange", "MM", "Marcin M.", "elektryk", 0], ["DmGrzegorzK.dc.html", "orange", "GK", "Grzegorz K.", "pomocnik", 0], ["DmDariuszP.dc.html", "orange", "DP", "Dariusz P.", "elektryk SEP", 0], ["DmBartoszG.dc.html", "orange", "BG", "Bartosz G.", "monter", 0], ["DmEwaN.dc.html", "purple", "EN", "Ewa N.", "biuro", 0]];
+    const PE = [["Asystent.dc.html", "ai", "AI", "AI", "asystent AI", 0], ["DmMarekN.dc.html", "blue", "MN", "Marek N.", "kierownik", 2], ["DmPiotrW.dc.html", "blue", "PW", "Piotr W.", "elektryk", 0], ["DmMateuszP.dc.html", "blue", "MP", "Mateusz P.", "elektryk", 0], ["DmKamilK.dc.html", "blue", "KK", "Kamil K.", "elektryk", 0], ["DmKarolC.dc.html", "blue", "KC", "Karol C.", "elektryk", 0], ["DmKacperN.dc.html", "blue", "KN", "Kacper N.", "elektryk", 0], ["DmJakubD.dc.html", "green", "JD", "Jakub D.", "światłowody", 0], ["DmJaroslawL.dc.html", "green", "JL", "Jarosław L.", "światłowody", 0], ["DmAndrzejM.dc.html", "green", "AM", "Andrzej M.", "spawacz", 0], ["DmPatrykK.dc.html", "green", "PK", "Patryk K.", "kierowca", 0], ["DmKrzysztofA.dc.html", "green", "KA", "Krzysztof A.", "pomocnik", 0], ["DmMichalM.dc.html", "orange", "MM", "Michał M.", "elektryk", 0], ["DmSebastianT.dc.html", "orange", "ST", "Sebastian T.", "pomocnik", 0], ["DmMaciejW.dc.html", "orange", "MW", "Maciej W.", "elektryk SEP", 0], ["DmGuramiJ.dc.html", "orange", "GJ", "Gurami J.", "monter", 0], ["DmStanislawK.dc.html", "orange", "SK", "Stanisław K.", "monter", 0], ["DmPiotrR.dc.html", "orange", "PR", "Piotr R.", "monter", 0], ["DmRafalR.dc.html", "orange", "RR", "Rafał R.", "monter", 0], ["DmJakubO.dc.html", "green", "JO", "Jakub O.", "monter", 0], ["DmBartoszA.dc.html", "green", "BA", "Bartosz A.", "monter", 0], ["DmRuslan.dc.html", "green", "RU", "Rusłan", "monter", 0], ["DmEwaN.dc.html", "purple", "EN", "Ewa N.", "biuro", 0]];
     const P = IQ.pins();
     const keepOpen = () => { const d = document.querySelector("details.dd"); if (d) d.setAttribute("open", ""); };
     const upd = (fn, reopen) => { fn(P); IQ.savePins(P); self.state.pinMsg = ""; self.state.ddMsg = ""; self.setState({ _p: Date.now() }); if (reopen) keepOpen(); };
@@ -500,7 +500,7 @@ window.IQ = {
     const strip = P.p.map((nm) => PE.find((x) => x[3] === nm)).filter(Boolean);
     // ostatnie rozmowy (prywatne): zapamietujemy odwiedziny ekranow Dm*
     let R = []; try { R = JSON.parse(localStorage.getItem("iqRecent") || "null"); } catch {}
-    if (!Array.isArray(R)) R = ["Marek N.", "Adam Z.", "Tomasz K.", "Łukasz W.", "Paweł K."];
+    if (!Array.isArray(R)) R = ["Marek N.", "Mateusz P.", "Kamil K.", "Kacper N.", "Karol C."];
     const me = PE.find((x) => x[0] === cur && x[1] !== "ai");
     if (me) { R = [me[3]].concat(R.filter((x) => x !== me[3])).slice(0, 12); try { localStorage.setItem("iqRecent", JSON.stringify(R)); } catch {} }
     const recent = R.map((nm) => PE.find((x) => x[3] === nm)).filter((x) => x && !P.p.includes(x[3]) && x[1] !== "ai").slice(0, Math.max(0, MAX - strip.length));
