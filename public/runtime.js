@@ -10,8 +10,8 @@
 })();
 
 /* ---------- Formularze, zapisy, GPS, kalendarz ---------- */
-const FORMS = { ZglosMaterial: "Zgłoszenie materiału", ZglosInne: "Inne zgłoszenie", PrzyjmijTowar: "Przyjęcie towaru", PrzelozTowar: "Przełożenie towaru", Nieobecnosc: "Wniosek urlopowy", NieobecnoscDzis: "Spóźnienie / nieobecność", L4Wypadki: "L4 / wypadek", NoweZadanie: "Nowe zadanie", WczytajPlan: "Wczytany plan" };
-const SHOW = { Wnioski: ["Nieobecnosc", "NieobecnoscDzis", "L4Wypadki"], Tablica: ["ZglosInne", "ZglosMaterial", "NieobecnoscDzis", "L4Wypadki", "Meldunek"], Magazyn: ["PrzyjmijTowar", "PrzelozTowar"], Materialy: ["ZglosMaterial"], Zadania: ["NoweZadanie"], Dokumenty: ["WczytajPlan", "DodajDokument"] };
+const FORMS = { ZglosMaterial: "Zgłoszenie materiału", ZglosInne: "Inne zgłoszenie", ZglosUsterka: "Usterka sprzętu lub auta", ZglosProblem: "Problem na budowie", ZglosPytanie: "Pytanie do projektu", PrzyjmijTowar: "Przyjęcie towaru", PrzelozTowar: "Przełożenie towaru", Nieobecnosc: "Wniosek urlopowy", NieobecnoscDzis: "Spóźnienie / nieobecność", L4Wypadki: "L4 / wypadek", NoweZadanie: "Nowe zadanie", WczytajPlan: "Wczytany plan" };
+const SHOW = { Wnioski: ["Nieobecnosc", "NieobecnoscDzis", "L4Wypadki"], Tablica: ["ZglosInne", "ZglosUsterka", "ZglosProblem", "ZglosPytanie", "ZglosMaterial", "NieobecnoscDzis", "L4Wypadki", "Meldunek"], Magazyn: ["PrzyjmijTowar", "PrzelozTowar"], Materialy: ["ZglosMaterial"], Zadania: ["NoweZadanie"], Dokumenty: ["WczytajPlan", "DodajDokument"] };
 const SITE_LOC = { "Hala Wilanów": [52.1573, 21.0907], "Światłowód Ursynów": [52.141, 21.064], "Biurowiec Mokotów": [52.188, 20.996], "Szkoła": [52.105, 21.261], "RĘKA": [52.172, 20.807] };
 const lj = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch { return JSON.parse(d); } };
 const pad2 = (n) => ("0" + n).slice(-2);
@@ -250,7 +250,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=63");
+  const res = await fetch("screens/" + name + "?v=64");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -299,7 +299,8 @@ export function mount() {
     const a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     const h = a.getAttribute("href");
-    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h)) { ev.preventDefault(); try { sessionStorage.setItem("iqFrom", location.hash.replace("#", "")); } catch (e) {} location.hash = "#" + h.split("?")[0]; }
+    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h) && a.getAttribute("aria-label") === "Wróć") { let dp = 0; try { dp = +sessionStorage.getItem("iqDepth") || 0; } catch (e) {} if (dp > 0) { ev.preventDefault(); try { sessionStorage.setItem("iqDepth", String(dp - 1)); } catch (e) {} history.back(); return; } }
+    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h)) { ev.preventDefault(); try { sessionStorage.setItem("iqFrom", location.hash.replace("#", "")); if (a.getAttribute("aria-label") !== "Wróć") sessionStorage.setItem("iqDepth", String((+sessionStorage.getItem("iqDepth") || 0) + 1)); } catch (e) {} location.hash = "#" + h.split("?")[0]; }
   });
 }
 
@@ -951,8 +952,8 @@ document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target
     try {
       const r = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" }); const n = +(await r.text());
       if (n > B && !document.getElementById("iqNew")) {
-        const b = document.createElement("button"); b.id = "iqNew"; b.textContent = "Jest nowa wersja aplikacji – dotknij, aby odświeżyć";
-        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99998;border:0;border-radius:99px;background:#FFC93C;color:#14213D;font:800 13px 'Plus Jakarta Sans',sans-serif;padding:11px 18px;box-shadow:0 6px 20px rgba(20,33,61,.35)";
+        const b = document.createElement("button"); b.id = "iqNew"; b.textContent = "Nowa wersja – dotknij, aby odświeżyć";
+        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99998;border:0;border-radius:99px;background:#FFC93C;color:#14213D;font:800 13px 'Plus Jakarta Sans',sans-serif;padding:11px 18px;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;white-space:normal;box-shadow:0 6px 20px rgba(20,33,61,.35)";
         b.onclick = () => location.reload(); document.body.appendChild(b);
       }
     } catch {}
