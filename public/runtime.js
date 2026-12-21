@@ -160,6 +160,7 @@ function forms(frame, name) {
   const base = String(name).replace(".dc.html", "");
   if (FORMS[base]) formPage(frame, base);
   recordsCard(frame, base);
+  if (base === "Wiecej") fsRow(frame);
   if (/^Budowa(Mokotow|Reka|Szkola|Ursynow)?$/.test(base)) { gpsCard(frame, base); entryCard(frame, base); }
   if (base === "BudowaNowa") entryCard(frame, base);
   if (base === "ProfilMiesiac") icsBtn(frame);
@@ -251,7 +252,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=71");
+  const res = await fetch("screens/" + name + "?v=72");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -995,3 +996,20 @@ document.addEventListener("change", async (e) => {
   try { const d = await small(t.files[0], 720), P = JSON.parse(localStorage.getItem("iqSitePhotos") || "[]"), st = IQ.st(); P.push({ site: st.site, img: d, text: "", by: st.me ? st.me.name : "", ts: Date.now() }); localStorage.setItem("iqSitePhotos", JSON.stringify(P)); toast("Zdjęcie zapisane w zdjęciach budowy: " + st.site); } catch { toast("Nie udało się zapisać zdjęcia."); }
   t.value = "";
 }, true);
+
+/* pelny ekran (ukrywa pasek przegladarki, jesli przegladarka na to pozwala) */
+function fsRow(frame) {
+  const body = frame.querySelector(".body"); if (!body || frame.querySelector("#iqFs")) return;
+  const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+  if (standalone) return;
+  const d = document.documentElement, can = d.requestFullscreen || d.webkitRequestFullscreen;
+  const c = document.createElement("div"); c.id = "iqFs"; c.className = "card";
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  c.innerHTML = '<div class="t">Pełny ekran</div><div class="s">' + (can ? "Ukrywa pasek przeglądarki." : "Ta przeglądarka nie pozwala na pełny ekran. Otwórz aplikację w Chrome: menu ⋮ → „Zainstaluj aplikację”.") + '</div>' + (can ? '<button data-fs style="margin-top:8px;width:100%;min-height:46px;border:0;border-radius:12px;background:#FFC93C;color:#14213D;font:800 15px sans-serif">' + (on ? "Wyłącz pełny ekran" : "Włącz pełny ekran") + "</button>" : "");
+  body.insertBefore(c, body.firstChild);
+  const b = c.querySelector("[data-fs]"); if (b) b.addEventListener("click", () => {
+    const isOn = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    try { if (isOn) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if (p && p.catch) p.catch(() => toast("Przeglądarka odmówiła pełnego ekranu. Użyj Chrome → Zainstaluj aplikację.")); } } catch { toast("Przeglądarka odmówiła pełnego ekranu."); }
+    setTimeout(() => { b.textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? "Wyłącz pełny ekran" : "Włącz pełny ekran"; }, 400);
+  });
+}
