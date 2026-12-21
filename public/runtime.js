@@ -251,7 +251,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=73");
+  const res = await fetch("screens/" + name + "?v=74");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -279,21 +279,30 @@ function side() {
     '<div style="margin-top:auto;font:500 12px sans-serif;opacity:.7">Wersja komputerowa</div>';
 }
 function fit() {
-  const d = isDesk(), w = window.innerWidth - (d ? 220 : 0);
-  const s = Math.min(w / FRAME_W, window.innerHeight / FRAME_H, d ? 1.6 : 1.5);
-  frame.style.transform = `scale(${s})`;
-  root.style.paddingLeft = d ? "220px" : "";
+  const d = isDesk(), vv = window.visualViewport, vw = window.innerWidth, vh = Math.round((vv && vv.height) || window.innerHeight);
+  const phone = !d && vw < 700;
   root.style.boxSizing = "border-box";
-  if (d) root.style.background = "#E3E8F2"; else root.style.background = "";
+  if (phone) {
+    /* telefon: ekran na cala szerokosc, wysokosc = widoczny obszar (klawiatura zabiera miejsce, nic sie nie skaluje w dol) */
+    const s = vw / FRAME_W;
+    frame.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;width:" + FRAME_W + "px;height:" + (vh / s) + "px;transform:scale(" + s + ")";
+    root.style.paddingLeft = ""; root.style.background = "#F2F5FA";
+    const kb = vh < Math.max(window.screen.height || 0, 600) * 0.72;
+    frame.classList.toggle("kb", kb);
+  } else {
+    const w = vw - (d ? 220 : 0), s = Math.min(w / FRAME_W, window.innerHeight / FRAME_H, d ? 1.6 : 1.5);
+    frame.style.cssText = "transform:scale(" + s + ")"; frame.classList.remove("kb");
+    root.style.paddingLeft = d ? "220px" : "";
+    root.style.background = d ? "#E3E8F2" : "";
+  }
   side();
 }
-
 export function mount() {
   root = document.getElementById("proto");
   root.innerHTML = `<div id="frame"></div>`;
   frame = document.getElementById("frame");
   fit(); formsWire(frame);
-  window.addEventListener("resize", fit);
+  window.addEventListener("resize", fit); if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
   root.addEventListener("click", (ev) => {
     const vb = ev.target.closest && ev.target.closest("[data-view]");
     if (vb) { ev.preventDefault(); try { localStorage.setItem("iqView", vb.getAttribute("data-view") === "desk" ? "desk" : "mob"); } catch {} fit(); return; }
