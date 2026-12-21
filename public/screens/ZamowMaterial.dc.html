@@ -23,11 +23,11 @@ o.ordInfo=openO?("Złożone "+openO.ts+". Zmiany zapiszą się w tym zamówieniu
 o.newSep=()=>self.setState({editId:null,q:{},nt:"",when:1});
 o.hasMsg=!!s.msg;o.msg=s.msg||"";
 const nextNo=()=>Math.max(129,...ORD.map(x=>x.no||0))+1;
-const W2=["dziś","jutro rano","pojutrze","za tydzień"];
-o.ords=ORD.filter(x=>x.site===site0).map(x=>{const n=Object.keys(x.items).length;return {t:"Zamówienie nr "+x.no,sub:x.ts+" · "+n+" poz. · na "+W2[x.when],st:x.st,stBg:x.st==="Gotowe"?"#E7F6EF":x.st==="W przygotowaniu"?"#FFF4D6":"#E3EEFF",stFg:x.st==="Gotowe"?"#0B5F43":x.st==="W przygotowaniu"?"#8A5A00":"#1E4FB8",open:()=>self.setState({pop:x.id,popAsk:null,popDel:false})};});
+const W2=["na dziś","na jutro","na czwartek","za tydzień","ogólnie"];
+o.ords=ORD.filter(x=>x.site===site0).map(x=>{const n=Object.keys(x.items).length;return {t:"Zamówienie nr "+x.no,sub:x.ts+" · "+n+" poz. · "+W2[x.when],st:x.st,stBg:x.st==="Gotowe"?"#E7F6EF":x.st==="W przygotowaniu"?"#FFF4D6":"#E3EEFF",stFg:x.st==="Gotowe"?"#0B5F43":x.st==="W przygotowaniu"?"#8A5A00":"#1E4FB8",open:()=>self.setState({pop:x.id,popAsk:null,popDel:false})};});
 o.hasOrds=o.ords.length>0;o.nOrds=o.ords.length;
 const pO=s.pop?ORD.find(x=>x.id===s.pop):null;o.popOn=!!pO;o.popClose=()=>self.setState({pop:null,popAsk:null,popDel:false});
-if(pO){const ed=pO.st!=="Gotowe",STP={"m":10,"szt.":5,"op.":1,"kg":1};o.popTitle="Zamówienie nr "+pO.no;o.popStat=pO.st;o.popMeta="Złożone "+pO.ts+" przez "+pO.by.join(", ")+" · na "+W2[pO.when]+(pO.nt?" · uwagi: "+pO.nt:"");
+if(pO){const ed=pO.st!=="Gotowe",STP={"m":10,"szt.":5,"op.":1,"kg":1};o.popTitle="Zamówienie nr "+pO.no;o.popStat=pO.st;o.popMeta="Złożone "+pO.ts+" przez "+pO.by.join(", ")+" · "+W2[pO.when]+(pO.nt?" · uwagi: "+pO.nt:"");
  const sv2=()=>{sv("iqOrders",ORD);};
  o.popItems=Object.keys(pO.items).map(k=>{const it=pO.items[k],st=STP[it.u]||1;return {n:k,qty:it.q+" "+it.u,canEdit:ed,minus:()=>{if(it.q-st>=1){it.q-=st;sv2();self.setState({_r:Date.now()});}},plus:()=>{it.q+=st;sv2();self.setState({_r:Date.now()});},askOn:s.popAsk===k,askOff:s.popAsk!==k,ask:()=>self.setState({popAsk:k}),no:()=>self.setState({popAsk:null}),yes:()=>{delete pO.items[k];if(!Object.keys(pO.items).length){ORD.splice(ORD.indexOf(pO),1);sv2();self.setState({pop:null,popAsk:null});}else{pO.log.unshift({w:who,t:nowS(),x:"usunięto: "+k});sv2();self.setState({popAsk:null});}}};});
  o.popEdit=ed;o.popAdd=()=>self.setState({editId:pO.id,pop:null,q:Object.fromEntries(Object.keys(pO.items).map(k=>[k,pO.items[k].q])),nt:pO.nt||"",when:pO.when});
@@ -66,7 +66,7 @@ o.makeList=()=>{const raw=(s.ql||"").trim();if(!raw){self.setState({qlMsg:"Wpisz
   else{const nm=name.charAt(0).toUpperCase()+name.slice(1);if(!nc.some(c=>c[0]===nm))nc=[[nm,unit||UG(nm)]].concat(nc);nq[nm]=(nq[nm]||0)+qty;made++;news++;}
  });
  sv("iqZamCust",nc);self.setState({q:nq,ql:"",qlMsg:"Dodano "+made+" pozycji na listę"+(news?" ("+news+" nowych)":"")+". Sprawdź ilości niżej."});};
-const W=["Dziś","Jutro rano","Pojutrze","Za tydzień"];
+const W=["Dziś","Jutro","Czwartek","Za tydzień","Ogólnie"];
 o.form=!sent;o.sent=sent;o.nt=nt;o.setNt=e=>self.setState({nt:e.target.value});
 o.whenChips=W.map((t,i)=>({label:t,bg:when===i?"#14213D":"#fff",fg:when===i?"#fff":"#14213D",go:()=>self.setState({when:i})}));
 o.whenName=W[when].toLowerCase();
