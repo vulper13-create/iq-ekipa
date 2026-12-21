@@ -4,7 +4,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=59";
+import { mount, show } from "./runtime.js?v=60";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
