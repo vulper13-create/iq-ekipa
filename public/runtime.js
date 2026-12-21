@@ -243,7 +243,7 @@ function walk(n, sc, parent) {
     try { e.setAttribute(a.name, v); } catch {}
   }
   for (const c of n.childNodes) walk(c, sc, e);
-  if (t === "select" && e.hasAttribute("data-value")) e.value = e.getAttribute("data-value");
+  if ((t === "select" || t === "textarea") && e.hasAttribute("data-value")) e.value = e.getAttribute("data-value");
   parent.appendChild(e);
 }
 
@@ -251,7 +251,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=76");
+  const res = await fetch("screens/" + name + "?v=77");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -1023,10 +1023,9 @@ document.addEventListener("click", (e) => {
   }
 }, true);
 
-/* Enter / "zatwierdz" na klawiaturze systemowej wysyla wiadomosc */
-document.addEventListener("keydown", (e) => {
-  const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || t.tagName !== "INPUT" || t.getAttribute("aria-label") !== "Wiadomość") return;
-  const wrap = t.closest("#frame"); if (!wrap) return;
-  const b = wrap.querySelector('button[aria-label="Wyślij"]'); if (!b) return;
-  e.preventDefault(); if (t.value.trim() || wrap.querySelector('[data-stg],[data-phi]')) b.click();
-}, true);
+/* pole wiadomosci: Enter = nowa linia (jak WhatsApp), pole rosnie; szukanie: Enter lub lupa chowa klawiature */
+const autoGrow = (t) => { t.style.height = "auto"; t.style.height = Math.min(104, Math.max(44, t.scrollHeight)) + "px"; };
+document.addEventListener("input", (e) => { const t = e.target; if (t && t.tagName === "TEXTAREA" && t.getAttribute("aria-label") === "Wiadomość") autoGrow(t); }, true);
+new MutationObserver(() => { document.querySelectorAll('#frame textarea[aria-label="Wiadomość"]').forEach((t) => { if (!t.dataset.ag || t.value.length !== +t.dataset.ag) { t.dataset.ag = t.value.length; autoGrow(t); } }); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener("keydown", (e) => { const t = e.target; if (e.key === "Enter" && t && t.tagName === "INPUT" && t.getAttribute("aria-label") === "Szukaj w czacie") { e.preventDefault(); t.blur(); } }, true);
+document.addEventListener("click", (e) => { const q = document.querySelector('#frame input[aria-label="Szukaj w czacie"]'); if (q && e.target !== q && q.parentElement && q.parentElement.contains(e.target)) { e.preventDefault(); q.blur(); } }, true);
