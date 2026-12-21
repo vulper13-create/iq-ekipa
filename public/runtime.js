@@ -284,7 +284,7 @@ async function load(name) {
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (name === "HarmonogramPoprz.dc.html") name = "Harmonogram.dc.html"; /* dawny osobny ekran poprzedniego tygodnia */
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=84");
+  const res = await fetch("screens/" + name + "?v=85");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");

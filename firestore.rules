@@ -4,6 +4,15 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function txt(f, n) { return f is string && f.size() > 0 && f.size() <= n; }
 
+    // wspolne listy pigulek (Ustawienia > Tryb edycji)
+    match /pills/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['v', 'by', 'at'])
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20000
+        && request.resource.data.by is string && request.resource.data.by.size() <= 60;
+    }
+
     match /posts/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && txt(request.resource.data.title, 120)

@@ -19,7 +19,40 @@ const LISTS = {
 const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const row = (id) => Object.assign({ n: {}, x: [], a: [] }, rd("iqPills", {})[id]);
-const put = (id, r) => { const A = rd("iqPills", {}); if (r) A[id] = r; else delete A[id]; wr("iqPills", A); };
+const setLocal = (id, r) => { const A = rd("iqPills", {}); A[id] = r; wr("iqPills", A); };
+const put = (id, r) => { setLocal(id, r); C.push(id); };
+
+/* Wspolny zapis dla calej ekipy: Firestore pills/{lista} = { v: JSON, by, at }. Bez zgody w regulach bazy wszystko dziala jak dotad, tylko na tym telefonie. */
+const txt = (v) => typeof v === "string" && v.length > 0 && v.length <= 60;
+const clean = (r) => {
+  if (!r || typeof r !== "object") return null; const n = {};
+  Object.entries(r.n || {}).slice(0, 200).forEach(([k, v]) => { if (txt(v)) n[k] = v; });
+  return { n, x: (Array.isArray(r.x) ? r.x : []).filter(txt), a: (Array.isArray(r.a) ? r.a : []).filter((q) => Array.isArray(q) && txt(q[0]) && txt(q[1])).slice(0, 100).map((q) => [q[0], q[1], /^#[0-9a-f]{6}$/i.test(q[2]) ? q[2] : "#475569"]) };
+};
+const C = {
+  st: "off", t: {},
+  set(st) { if (C.st !== st) { C.st = st; if (/^#?Ustawienia/.test(location.hash.slice(1))) redraw(); } },
+  start(db, fs, me) {
+    if (C.db) return; C.db = db; C.fs = fs; C.me = me || ""; let first = true;
+    fs.onSnapshot(fs.collection(db, "pills"), { includeMetadataChanges: true }, (q) => {
+      let ch = false; const A = rd("iqPills", {}), seen = [];
+      q.forEach((d) => {
+        if (!LISTS[d.id]) return; seen.push(d.id); if (C.t[d.id]) return; /* wlasnie edytowane tutaj */
+        let r = null; try { r = clean(JSON.parse(d.data().v)); } catch { } if (!r) return;
+        if (JSON.stringify(clean(A[d.id])) !== JSON.stringify(r)) { A[d.id] = r; ch = true; }
+      });
+      if (ch) wr("iqPills", A);
+      if (!q.metadata.fromCache) { C.set("on"); if (first) { first = false; Object.keys(A).forEach((id) => { if (LISTS[id] && !seen.includes(id)) C.push(id); }); } }
+      if (ch) redraw();
+    }, (e) => { C.set(e && e.code === "permission-denied" ? "denied" : "off"); });
+  },
+  push(id) {
+    if (!C.db) return; clearTimeout(C.t[id]);
+    C.t[id] = setTimeout(() => { delete C.t[id]; if (C.st === "denied") return; const f = C.fs;
+      f.setDoc(f.doc(C.db, "pills", id), { v: JSON.stringify(clean(row(id))), by: String(C.me || "?").slice(0, 60), at: f.serverTimestamp() }).catch((e) => { if (e && e.code === "permission-denied") C.set("denied"); });
+    }, 700);
+  }
+};
 const all = (id) => { const r = row(id); return LISTS[id].d.concat(r.a).map(([k, n, c]) => ({ k, n: r.n[k] || n, c: c || "#475569", off: r.x.includes(k) })); };
 const get = (id) => all(id).filter((x) => !x.off);
 const find = (id, k) => all(id).find((x) => x.k === k);
@@ -84,6 +117,8 @@ function pick(id, title, cur, cb) {
 }
 const on = () => localStorage.getItem("iqDev") === "1";
 window.IQ.L = {
+  start: C.start, shared: () => C.st === "on",
+  info: () => (C.st === "on" ? "Zmiany widzi cała ekipa." : C.st === "denied" ? "Zmiany zapisują się na razie tylko na tym telefonie. Wspólny zapis czeka na zgodę w Firebase." : "Brak połączenia ze wspólną bazą. Zmiany zapisują się na tym telefonie."),
   on, toggle() { try { localStorage.setItem("iqDev", on() ? "0" : "1"); } catch { } }, edit, pick,
   ids: () => Object.keys(LISTS).map((id) => ({ id, t: LISTS[id].t, w: LISTS[id].w })),
   keys: (id) => get(id).map((x) => x.k), names: (id) => get(id).map((x) => x.n), rows: (id) => get(id).map((x) => [x.k, x.n, x.c]),
