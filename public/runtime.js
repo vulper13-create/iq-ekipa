@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=49");
+  const res = await fetch("screens/" + name + "?v=51");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -938,3 +938,4 @@ document.addEventListener("click", (e) => {
   window.IQ.share.close();
   try { if (current && current.setState) current.setState({ sel: 0, emoji: false, attach: false, rm: {}, rec: false }); } catch {}
 }, false);
+document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target.closest("[data-mid],[data-sid]")) e.preventDefault(); }, true);
