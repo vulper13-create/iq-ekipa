@@ -203,7 +203,7 @@ export function mergeForms() {
       else hit = false;
       if (hit) { MERGED.push(r.id); n++; }
     });
-    try { const OR = JSON.parse(localStorage.getItem("iqOrders") || "[]"), WH = ["Na wczoraj", "Jutro", "Czwartek", "Za tydzień", "Ogólnie"];
+    try { const OR = JSON.parse(localStorage.getItem("iqOrders") || "[]"), WH = ["Na wczoraj", "Jutro", "Za tydzień", "Ogólnie"];
       OR.forEach((o) => { for (let i = REQ.length - 1; i >= 0; i--) if (String(REQ[i].id).startsWith("ord" + o.id + "_")) REQ.splice(i, 1);
         Object.keys(o.items).forEach((k) => REQ.unshift({ id: "ord" + o.id + "_" + k, d: new Date().toISOString().slice(0, 10), site: sid(o.site), item: k, qty: o.items[k].q + " " + o.items[k].u, who: o.by.join(", ") + " (zam. nr " + o.no + ", na: " + WH[o.when] + ")", st: o.st === "Gotowe" ? "Dostarczone" : o.st === "W przygotowaniu" ? "Zamówione" : "Nowe" })); }); } catch (e) {}
     return n;

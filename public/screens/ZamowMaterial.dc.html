@@ -23,7 +23,7 @@ o.ordInfo=openO?("Złożone "+openO.ts+". Zmiany zapiszą się w tym zamówieniu
 o.newSep=()=>self.setState({editId:null,q:{},nt:"",when:1});
 o.hasMsg=!!s.msg;o.msg=s.msg||"";
 const nextNo=()=>Math.max(129,...ORD.map(x=>x.no||0))+1;
-const W2=["na wczoraj (pilne)","na jutro","na czwartek","za tydzień","ogólnie"];
+const W2=["na wczoraj (pilne)","na jutro","za tydzień","ogólnie"];
 o.ords=ORD.filter(x=>x.site===site0).map(x=>{const n=Object.keys(x.items).length;return {t:"Zamówienie nr "+x.no,sub:x.ts+" · "+n+" poz. · "+W2[x.when],st:x.st,stBg:x.st==="Gotowe"?"#E7F6EF":x.st==="W przygotowaniu"?"#FFF4D6":"#E3EEFF",stFg:x.st==="Gotowe"?"#0B5F43":x.st==="W przygotowaniu"?"#8A5A00":"#1E4FB8",open:()=>self.setState({pop:x.id,popAsk:null,popDel:false})};});
 o.hasOrds=o.ords.length>0;o.nOrds=o.ords.length;
 const pO=s.pop?ORD.find(x=>x.id===s.pop):null;o.popOn=!!pO;o.popClose=()=>self.setState({pop:null,popAsk:null,popDel:false});
@@ -66,7 +66,7 @@ o.makeList=()=>{const raw=(s.ql||"").trim();if(!raw){self.setState({qlMsg:"Wpisz
   else{const nm=name.charAt(0).toUpperCase()+name.slice(1);if(!nc.some(c=>c[0]===nm))nc=[[nm,unit||UG(nm)]].concat(nc);nq[nm]=(nq[nm]||0)+qty;made++;news++;}
  });
  sv("iqZamCust",nc);self.setState({q:nq,ql:"",qlMsg:"Dodano "+made+" pozycji na listę"+(news?" ("+news+" nowych)":"")+". Sprawdź ilości niżej."});};
-const W=["Na wczoraj","Jutro","Czwartek","Za tydzień","Ogólnie"];
+const W=["Na wczoraj","Jutro","Za tydzień","Ogólnie"];
 o.form=!sent;o.sent=sent;o.nt=nt;o.setNt=e=>self.setState({nt:e.target.value});
 o.whenChips=W.map((t,i)=>({label:t,bg:when===i?"#14213D":"#fff",fg:when===i?"#fff":"#14213D",go:()=>self.setState({when:i})}));
 o.whenName=W[when].toLowerCase();
