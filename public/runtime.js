@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=24");
+  const res = await fetch("screens/" + name + "?v=25");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -648,7 +648,7 @@ function chIncoming(key, m, live) {
   const ts = m.ts && m.ts.toMillis ? m.ts.toMillis() : Date.now();
   const mine = m.name === L.me;
   if (m.cid && L.sent.has(m.cid)) return 0;
-  const item = { text: m.st ? "" : String(m.text || ""), sticker: m.st || undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
+  const item = { text: m.st ? "" : (m.img && m.text === "📷 Zdjęcie" ? "" : String(m.text || "")), photo: m.img ? "#E3E8F2" : undefined, img: m.img || undefined, sticker: m.st || undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
   if (!chAdd(key, item)) return 0;
   return mine ? 0 : 1;
 }
@@ -699,15 +699,17 @@ function chTarget(key) { return key.startsWith("G:") ? { id: chGroupsAll().find(
 const cid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 window.IQ.chat = {
   list(key) { const a = chJ("iqChat", {})[key] || []; return a.map((m, i) => [m, i]).sort((x, y) => (x[0].ts || 0) - (y[0].ts || 0) || x[1] - y[1]).map((x) => x[0]); },
-  remote(key, text, st) {
+  remote(key, text, st, img) {
     const t = chTarget(key); if (!t.id || key === "AI") return;
     const c = cid(); L.sent.add(c); chS("iqSentCids", [...L.sent].slice(-400));
-    chPost(t.id, { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || "…", st: st || null, cid: c, to: t.to || null });
+    const d = { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || (img ? "📷 Zdjęcie" : "…"), st: st || null, cid: c, to: t.to || null };
+    if (img && String(img).startsWith("data:") && img.length < 700000) d.img = img;
+    chPost(t.id, d);
     return c;
   },
   send(key, m) {
-    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker);
-    chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.reply ? { reply: m.reply } : {}));
+    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker, m.img);
+    chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.reply ? { reply: m.reply } : {}, m.img ? { photo: "#E3E8F2", img: m.img } : {}));
     try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch {}
   },
   qs(targets, text) { if (!text) return; targets.forEach((n) => { const k = n.replace(/\(.*\)/, "").trim(); if (k && k !== "AI") this.remote(k, text); }); },
@@ -721,4 +723,59 @@ window.IQ.chat = {
   },
   total() { const U = chJ("iqUnread", {}); return Object.values(U).reduce((a, b) => a + (+b || 0), 0); },
   status() { return L.on ? (L.err ? "blad: " + L.err : "online") : "wyłączony"; }
+};
+
+/* ---------- Przekazywanie / wysylanie do wielu osob / przypisanie zdjecia do budowy ---------- */
+const CREW = ["Mateusz P.", "Kamil K.", "Karol C.", "Kacper N.", "Jakub D.", "Jarosław L.", "Andrzej M.", "Patryk K.", "Krzysztof A.", "Michał M.", "Sebastian T.", "Maciej W.", "Gurami J.", "Stanisław K.", "Piotr R.", "Piotr W.", "Rafał R.", "Jakub O.", "Bartosz A.", "Rusłan"];
+const SH_SITES = ["Hala Wilanów", "Światłowód Ursynów", "Biurowiec Mokotów", "Szkoła", "RĘKA"];
+const SH = { x: [] };
+const shMe = () => { try { return L.me || localStorage.getItem("iqName") || ""; } catch { return L.me || ""; } };
+const shEsc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function shShrink(file, cb) {
+  const fin = (u) => cb(u);
+  try {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { try { const k = Math.min(1, 720 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); fin(c.toDataURL("image/jpeg", 0.6)); } catch { fin(url); } };
+    im.onerror = () => fin(url); im.src = url;
+  } catch { fin(""); }
+}
+function shSheet(cfg) {
+  const host = document.getElementById("frame") || document.body; let ov = document.getElementById("iqShare"); if (ov) ov.remove();
+  const me = shMe(), sel = new Set(cfg.sel || []), grp = chGroupsAll().map((g) => ({ k: g.key, n: g.name, g: 1 })), ppl = CREW.filter((n) => n !== me).map((n) => ({ k: n, n }));
+  let site = "", q = "";
+  ov = document.createElement("div"); ov.id = "iqShare"; ov.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;z-index:300;background:rgba(20,33,61,.5);display:flex;align-items:flex-end;font-family:'Plus Jakarta Sans',sans-serif";
+  const draw = () => {
+    const f = (a) => a.filter((x) => !q || x.n.toLowerCase().includes(q.toLowerCase()));
+    const row = (x) => `<button data-k="${shEsc(x.k)}" style="display:flex;align-items:center;gap:8px;border:2px solid ${sel.has(x.k) ? "#2F6FED" : "#E3E8F2"};background:${sel.has(x.k) ? "#E8F0FE" : "#fff"};border-radius:12px;padding:0 8px;min-height:40px;min-width:0;text-align:left;font:700 12.5px 'Plus Jakarta Sans',sans-serif;color:#14213D"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:${x.g ? "#14213D" : colFor(x.n)};color:#fff;display:grid;place-items:center;font-size:11px">${x.g ? "#" : shEsc(x.n[0])}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${shEsc(x.n)}</span><span style="flex:none;color:#2F6FED">${sel.has(x.k) ? "✓" : ""}</span></button>`;
+    const prev = cfg.img ? `<img src="${shEsc(cfg.img)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">` : "";
+    ov.innerHTML = `<div style="width:100%;max-height:92%;overflow:auto;background:#fff;border-radius:24px 24px 0 0;padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -10px 30px rgba(20,33,61,.3)"><div style="width:44px;height:5px;border-radius:99px;background:#C9D2E3;margin:0 auto"></div><div style="display:flex;justify-content:space-between;align-items:center"><div style="font:800 17px 'Plus Jakarta Sans',sans-serif;color:#14213D">${shEsc(cfg.title)}</div><button data-x="1" style="border:0;border-radius:99px;background:#E3E8F2;color:#14213D;font:700 13px 'Plus Jakarta Sans',sans-serif;min-height:36px;padding:0 14px">Anuluj</button></div>${cfg.preview ? `<div style="display:flex;gap:10px;align-items:center;background:#F2F5FA;border-radius:12px;padding:8px">${prev}<div style="flex:1;min-width:0;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;max-height:54px;overflow:hidden">${cfg.text ? shEsc(cfg.text) : (cfg.img ? "Zdjęcie" : "")}</div></div>` : ""}${cfg.caption ? `<input data-cap="1" value="${shEsc(cfg.cap || "")}" placeholder="Dodaj opis (opcjonalnie)" aria-label="Opis zdjęcia" style="border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;min-height:42px;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box">` : ""}${cfg.sites ? `<div style="font:800 12px 'Plus Jakarta Sans',sans-serif;color:#4A5568;letter-spacing:.04em">PRZYPISZ DO BUDOWY</div><div style="display:flex;flex-wrap:wrap;gap:6px">${SH_SITES.map((n) => `<button data-s="${shEsc(n)}" style="border:2px solid ${site === n ? "#2F6FED" : "#E3E8F2"};background:${site === n ? "#2F6FED" : "#fff"};color:${site === n ? "#fff" : "#14213D"};border-radius:99px;min-height:36px;padding:0 12px;font:700 12.5px 'Plus Jakarta Sans',sans-serif">📍 ${shEsc(n)}</button>`).join("")}</div>` : ""}<div style="font:800 12px 'Plus Jakarta Sans',sans-serif;color:#4A5568;letter-spacing:.04em">WYŚLIJ DO (można kilka)</div><input data-q="1" value="${shEsc(q)}" placeholder="Szukaj osoby lub grupy" aria-label="Szukaj osoby lub grupy" style="border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;min-height:38px;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box"><div style="font:700 11.5px 'Plus Jakarta Sans',sans-serif;color:#6B7690">Grupy i budowy</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${f(grp).map(row).join("")}</div><div style="font:700 11.5px 'Plus Jakarta Sans',sans-serif;color:#6B7690">Osoby</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${f(ppl).map(row).join("")}</div><button data-ok="1" style="border:0;border-radius:14px;background:${sel.size || site ? "#FFC93C" : "#E3E8F2"};color:#14213D;min-height:48px;font:800 15px 'Plus Jakarta Sans',sans-serif;position:sticky;bottom:0">${shEsc(cfg.ok(sel.size, site))}</button></div>`;
+    const qi = ov.querySelector("[data-q]"); if (qi && cfg._f) { qi.focus(); try { qi.setSelectionRange(q.length, q.length); } catch {} }
+  };
+  ov.addEventListener("click", (e) => {
+    const t = e.target.closest("button"); if (e.target === ov) return ov.remove(); if (!t) return;
+    if (t.dataset.x) return ov.remove();
+    if (t.dataset.k != null) { sel.has(t.dataset.k) ? sel.delete(t.dataset.k) : sel.add(t.dataset.k); cfg._f = 0; const cp = ov.querySelector("[data-cap]"); if (cp) cfg.cap = cp.value; return draw(); }
+    if (t.dataset.s != null) { site = site === t.dataset.s ? "" : t.dataset.s; const cp = ov.querySelector("[data-cap]"); if (cp) cfg.cap = cp.value; return draw(); }
+    if (t.dataset.ok) { if (!sel.size && !site) return; const cp = ov.querySelector("[data-cap]"); ov.remove(); cfg.done([...sel], cp ? cp.value.trim() : "", site); }
+  });
+  ov.addEventListener("input", (e) => { if (e.target.dataset.q != null) { q = e.target.value; cfg._f = 1; draw(); } });
+  host.appendChild(ov); draw();
+}
+function shRefresh() { try { chRefresh(); chScroll(); if (current && current.setState) current.setState({ _r: Date.now() }); } catch {} }
+window.IQ.share = {
+  extras() { return SH.x.slice(); },
+  pick(cb) { shSheet({ title: "Wyślij też do…", sel: SH.x, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz osoby lub grupy", done: (ks) => { SH.x = ks; cb && cb(); } }); },
+  clear() { SH.x = []; },
+  flush(m, cur) { const ks = SH.x.filter((k) => k !== cur); ks.forEach((k) => window.IQ.chat.send(k, { text: m.text || "", sticker: m.sticker })); if (SH.x.length) { SH.x = []; } return ks.length; },
+  open(o) {
+    shSheet({ title: o.title || (o.fwd ? "Przekaż dalej" : "Wyślij"), preview: 1, text: o.text, img: o.img, caption: !!o.img && !o.fwd, cap: o.cap, sites: !!o.img, sel: o.keys || [],
+      ok: (n, site) => (n || site) ? "Wyślij" + (n ? " do " + n : "") + (site ? " + przypisz do budowy" : "") : "Wybierz odbiorców lub budowę",
+      done: (ks, cap, site) => {
+        const base = o.fwd ? ("↪ " + (o.text || "")).trim() : (cap || o.text || ""), keys = new Set(ks);
+        if (site) { const gk = "G:" + site; try { const P = chJ("iqSitePhotos", []); P.push({ site, img: o.img || "", text: cap || o.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} if (!keys.has(gk)) window.IQ.chat.send(gk, { text: "📍 " + site + (base ? " – " + base : ""), img: o.img || undefined }); }
+        keys.forEach((k) => window.IQ.chat.send(k, { text: base, img: o.img || undefined }));
+        shRefresh(); o.done && o.done(ks, site);
+      } });
+  },
+  photo(file, o) { shShrink(file, (u) => { if (!u) return; this.open({ img: u, cap: o.caption, keys: o.keys || [], done: o.done }); }); }
 };
