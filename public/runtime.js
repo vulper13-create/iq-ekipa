@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=30");
+  const res = await fetch("screens/" + name + "?v=32");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -828,4 +828,42 @@ window.IQ.share = {
   document.addEventListener("touchend", () => end(), true);
   document.addEventListener("touchcancel", () => { if (d && d.on) { if (ghost) ghost.remove(); ghost = null; d.btn.style.opacity = ""; } clearTimeout(tm); d = null; }, true);
   document.addEventListener("click", (e) => { if (Date.now() - supp < 450 && e.target.closest && e.target.closest("[data-sid]")) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
+/* ---------- Odpowiedz przez przesuniecie wiadomosci w bok (jak w komunikatorach) ---------- */
+(function () {
+  let g = null, supp = 0;
+  const TH = 44;
+  const pt = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+  function rowOf(t) { const r = t.closest && t.closest("[data-mid]"); if (!r || !r.firstElementChild) return null; if (t.closest("a,input,textarea,label,[data-sid],audio")) return null; return r; }
+  function begin(e) {
+    const r = rowOf(e.target); if (!r || !/^(Czat|Dm)/.test(location.hash.slice(1))) return;
+    const p = pt(e); g = { r, el: r.firstElementChild, x: p.clientX, y: p.clientY, on: false, fired: false, ic: null };
+  }
+  function icon() { const i = document.createElement("div"); i.style.cssText = "position:absolute;left:6px;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:#E3E8F2;display:grid;place-items:center;font:800 15px sans-serif;color:#14213D;opacity:0;pointer-events:none;transition:transform .1s"; i.textContent = "↩"; return i; }
+  function move(e) {
+    if (!g) return; const p = pt(e), dx = p.clientX - g.x, dy = p.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; }
+      if (dx > 12 && dx > Math.abs(dy) * 1.5) { g.on = true; g.r.style.position = "relative"; g.ic = icon(); g.r.insertBefore(g.ic, g.r.firstChild); g.el.style.transition = "none"; } else return;
+    }
+    if (e.cancelable) e.preventDefault();
+    const d = Math.max(0, Math.min(dx, 56)); g.el.style.transform = "translateX(" + d + "px)";
+    g.ic.style.opacity = String(Math.min(1, d / TH)); const hit = d >= TH; g.ic.style.transform = hit ? "scale(1.2)" : "scale(1)"; g.ic.style.background = hit ? "#FFC93C" : "#E3E8F2";
+    if (hit && !g.fired) { g.fired = true; try { navigator.vibrate && navigator.vibrate(12); } catch {} } if (!hit) g.fired = false;
+    g.dx = d;
+  }
+  function end() {
+    if (!g) return; const s = g; g = null; if (!s.on) return;
+    supp = Date.now(); s.el.style.transition = "transform .18s"; s.el.style.transform = ""; setTimeout(() => { if (s.ic) s.ic.remove(); s.el.style.transition = ""; }, 200);
+    if (s.dx >= TH) { const fn = window.__iqRep && window.__iqRep[s.r.dataset.mid]; if (fn) { fn(); setTimeout(() => { const i = document.querySelector('input[aria-label="Wiadomość"]'); if (i) i.focus(); }, 60); } }
+  }
+  document.addEventListener("touchstart", begin, { capture: true, passive: true });
+  document.addEventListener("touchmove", move, { capture: true, passive: false });
+  document.addEventListener("touchend", end, true);
+  document.addEventListener("touchcancel", () => { if (g && g.on) { g.el.style.transform = ""; if (g.ic) g.ic.remove(); } g = null; }, true);
+  document.addEventListener("mousedown", (e) => { if (e.button === 0) begin(e); }, true);
+  document.addEventListener("mousemove", (e) => { if (g) move(e); }, true);
+  document.addEventListener("mouseup", end, true);
+  document.addEventListener("click", (e) => { if (Date.now() - supp < 400 && e.target.closest && e.target.closest("[data-mid]")) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
