@@ -25,7 +25,7 @@ for(let d=1;d<=ndays;d++){const key=yy+"-"+("0"+(mm+1)).slice(-2)+"-"+("0"+d).sl
 o.tMonth=IQ.fmt(IQ.monthMin());let pm=0;for(let d=1;d<=31;d++)pm+=IQ.dayPay(d);o.payMonth=zl(pm);
 if(DET){const l=s.days[IQ.dkey(sel)]||[];o.selTitle=dl(sel);o.ents=l.map(e=>({site:e.s,range:IQ.fmtT(e.f)+'–'+IQ.fmtT(e.t),dur:IQ.fmt(e.t-e.f),del:()=>{IQ.del(sel,e.id);self.setState({});}}));
  o.noEnts=!l.length;o.selTot=IQ.fmt(IQ.dayMin(sel));o.selPay=zl(IQ.dayPay(sel));o.addDay=()=>self.setState({menu:true});o.menuOpen=!!self.state.menu;o.menuClose=()=>self.setState({menu:false});o.addOwn=()=>{IQ.addDate(sel);IQ.go('DodajGodziny.dc.html');};
- const CO=[['Marek N.',420,900],['Mateusz P.',420,930],['Kamil K.',420,900],['Krzysztof A.',null,null]];const work=sel<=21&&IQ.dow(sel)<5;const cp=s.cp=s.cp||{};
+ const CO=[['Jarosław L.',420,900],['Mateusz P.',420,930],['Kamil K.',420,900],['Krzysztof A.',null,null]];const work=sel<=21&&IQ.dow(sel)<5;const cp=s.cp=s.cp||{};
  o.colls=work?CO.map((c,i)=>{const key=sel+'-'+i,done=!!cp[key];return {n:c[0],r:c[1]===null?'nie uzupełniono':IQ.fmtT(c[1])+'–'+IQ.fmtT(c[2]),h:c[1]===null?'':IQ.fmt(c[2]-c[1]),can:c[1]!==null,none:c[1]===null,btn:done?'✓ Skopiowano':'Kopiuj',go:()=>{if(done)return;IQ.add(sel,s.site,c[1],c[2]);cp[key]=true;IQ.save();self.setState({});}};}):[];
  o.cpTitle=work?(CO.filter(c=>c[1]===null).length+' osoba nie ma wpisu tego dnia'+(IQ.dayMin(sel)>0?'. Ty masz już wpis, kopia doda kolejny.':'')):'Tego dnia nikt z budowy nie ma wpisu';}
 return o;}}</script></body></html>

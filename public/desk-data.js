@@ -20,7 +20,7 @@ export const STAGE_IDX = { "Planowanie": 0, "Kanalizacja i kable": 1, "Okablowan
 
 const COMP = ["SEP do 1 kV", "Spawanie światłowodów", "Montaż rozdzielnic", "Pomiary", "Prace na wysokości", "Kat. C", "Koparka"];
 const CREW = [
-  ["Marek N.", "kierownik", "A"], ["Piotr W.", "elektryk", "A"], ["Mateusz P.", "elektryk", "A"], ["Kamil K.", "elektryk", "A"], ["Karol C.", "elektryk", "A"], ["Kacper N.", "elektryk", "A"],
+  ["Piotr W.", "elektryk", "A"], ["Mateusz P.", "elektryk", "A"], ["Kamil K.", "elektryk", "A"], ["Karol C.", "elektryk", "A"], ["Kacper N.", "elektryk", "A"],
   ["Jakub D.", "monter światłowodów", "B"], ["Jarosław L.", "monter światłowodów", "B"], ["Andrzej M.", "spawacz światłowodów", "B"], ["Patryk K.", "kierowca", "B"], ["Krzysztof A.", "pomocnik", "B"],
   ["Michał M.", "teletechnik", "C"], ["Sebastian T.", "pomocnik", "C"], ["Maciej W.", "elektryk SEP", "C"], ["Gurami J.", "monter", "C"], ["Stanisław K.", "monter", "C"],
   ["Piotr R.", "monter", "D"], ["Rafał R.", "monter", "D"], ["Jakub O.", "monter", "D"], ["Bartosz A.", "monter", "D"], ["Rusłan", "monter", "D"]
@@ -163,7 +163,7 @@ export const DIARY = [
   ["2026-12-21", "W", "Pochmurno, 3°C", 5, "Montaż rozdzielnicy RG-2, prowadzenie tras kablowych w hali B.", "Brak uwag."],
   ["2026-12-18", "U", "Deszcz, 5°C", 4, "Ułożenie kabla 24J na odcinku U-3, spawanie mufy M-4.", "Opóźnienie dostawy rur HDPE o 1 dzień."],
   ["2026-12-17", "S", "Słonecznie, 1°C", 3, "Pomiary instalacji, przygotowanie do odbioru końcowego.", "Uwagi inspektora do opisów obwodów."]
-].map(([d, site, weather, crew, work, notes]) => ({ d, site, weather, crew, work, notes, who: "Marek N." }));
+].map(([d, site, weather, crew, work, notes]) => ({ d, site, weather, crew, work, notes, who: "Piotr W." }));
 export const CO = [["2026-12-10", "W", "Dodatkowe oświetlenie awaryjne hala B", 42000, "Zatwierdzony"], ["2026-12-15", "M", "Zmiana trasy okablowania – piętro 3", 18500, "Wnioskowany"], ["2026-11-28", "U", "Dodatkowy odcinek kanalizacji 120 m", 31000, "Zatwierdzony"]].map(([d, site, desc, amt, st]) => ({ d, site, desc, amt, st }));
 export const EQUIP = [
   ["Transit", "Pojazd", "—", "Parking", "Sprawny", "2027-02-10"], ["Ducato", "Pojazd", "—", "Hala Wilanów", "Sprawny", "2026-12-30"], ["Granatowy", "Pojazd", "—", "Parking", "Usterka", "2026-12-28"], ["Dokker 2", "Pojazd", "—", "Światłowód Ursynów", "Sprawny", "2027-03-15"],

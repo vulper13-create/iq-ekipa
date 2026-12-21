@@ -9,6 +9,6 @@ export const firebaseConfig = {
 };
 export const TEAM_EMAIL = "ekipa@iq-app.pl";
 export const SITES = ["Hala Wilanów", "Ursynów", "Mokotów", "Szkoła", "Ręka"];
-export const PEOPLE = ["Marek N.","Piotr W.","Mateusz P.","Kamil K.","Karol C.","Kacper N.","Gurami J.","Stanisław K.","Piotr R.","Rafał R.","Jakub O.","Bartosz A.","Rusłan","Maciej W.","Sebastian T.","Michał M.","Jarosław L.","Patryk K.","Andrzej M.","Jakub D.","Krzysztof A.","Ewa Nowicka (biuro)","Kierownik"];
-export const MANAGERS = ["Ewa Nowicka (biuro)","Kierownik"];
+export const PEOPLE = ["Piotr W.","Mateusz P.","Kamil K.","Karol C.","Kacper N.","Gurami J.","Stanisław K.","Piotr R.","Rafał R.","Jakub O.","Bartosz A.","Rusłan","Maciej W.","Sebastian T.","Michał M.","Jarosław L.","Patryk K.","Andrzej M.","Jakub D.","Krzysztof A.","Kierownik"];
+export const MANAGERS = ["Kierownik"];
 export const CATS = ["Brak materiału","Usterka sprzętu/auta","Problem na budowie","Pytanie do projektu","Inne"];
