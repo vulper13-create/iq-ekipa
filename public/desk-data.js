@@ -80,7 +80,7 @@ export const MOVES = [];
     const m = pick(MAT), site = pick(sl), d = pick(days), r = rnd();
     const type = r < .72 ? "Wydanie" : r < .86 ? "Zwrot" : "Dostawa";
     const base = Math.max(1, Math.round(m.min * (m.price > 100 ? .1 : .12) * (0.4 + rnd() * 1.3)));
-    MOVES.push({ d, id: m.id, item: m.n, cat: m.cat, u: m.u, price: m.price, site: type === "Dostawa" ? "—" : site, type, qty: base, who: pick(WORKERS).n });
+    MOVES.push({ d, mid: m.id, item: m.n, cat: m.cat, u: m.u, price: m.price, site: type === "Dostawa" ? "—" : site, type, qty: base, who: pick(WORKERS).n });
   }
   MOVES.sort((a, b) => (a.d < b.d ? 1 : -1));
 }
@@ -90,33 +90,34 @@ export const REQ = [
   ["2026-12-14", "M", "Szafa RACK 42U", 1, "Michał D.", "Zamówione"], ["2026-12-10", "W", "Kabel YDY 5x16", 200, "Tomasz K.", "Dostarczone"]
 ].map(([d, site, item, qty, who, st]) => ({ d, site, item, qty, who, st }));
 
-// ---- finanse (z godzin i ruchow magazynowych) ----
+// ---- finanse (z godzin, ruchow magazynowych i faktur) ----
 export const MONTHS = ["2026-10", "2026-11", "2026-12"];
 const ML = { "2026-10": "paź 2026", "2026-11": "lis 2026", "2026-12": "gru 2026" };
 export const mLabel = (m) => ML[m] || m;
 export const labCost = (e) => e.rate * (e.h + 1.5 * e.ot) + (e.deleg ? 45 : 0);
 export const FIN = {};
-SITES.forEach((s) => { FIN[s.id] = { lab: {}, mat: {}, oth: {}, cert: {} }; MONTHS.forEach((m) => { FIN[s.id].lab[m] = 0; FIN[s.id].mat[m] = 0; FIN[s.id].oth[m] = 0; FIN[s.id].cert[m] = 0; }); });
-E.forEach((e) => { FIN[e.site].lab[e.d.slice(0, 7)] += labCost(e); });
-MOVES.forEach((m) => { if (m.type === "Dostawa" || m.site === "—") return; FIN[m.site].mat[m.d.slice(0, 7)] += (m.type === "Wydanie" ? 1 : -1) * m.qty * m.price; });
-SITES.forEach((s) => {
-  const f = FIN[s.id]; let odCost = 0;
-  MONTHS.forEach((m) => { f.oth[m] = Math.round((f.lab[m] + f.mat[m]) * .05); odCost += f.lab[m] + f.mat[m] + f.oth[m]; });
-  const certOD = s.mg > 0 ? odCost / (1 - s.mg) : 0;
-  MONTHS.forEach((m) => { f.cert[m] = s.mg > 0 ? Math.round((f.lab[m] + f.mat[m] + f.oth[m]) / (1 - s.mg) * (0.93 + rnd() * 0.14)) : 0; });
-  const certTotal = s.value * s.prog / 100; const certOD2 = MONTHS.reduce((a, m) => a + f.cert[m], 0);
-  f.certPrior = Math.max(0, certTotal - certOD2);
-  f.costPrior = f.certPrior * (1 - (s.mg > 0 ? s.mg + .02 : .2));
-  f.odCost = odCost; f.certOD = MONTHS.reduce((a, m) => a + f.cert[m], 0);
-  f.costTotal = f.costPrior + odCost; f.certTotal = f.certPrior + certOD2;
-});
+SITES.forEach((s) => { s.noise = MONTHS.map(() => 0.93 + rnd() * 0.14); });
+export function recompute() {
+  Object.keys(FIN).forEach((k) => delete FIN[k]);
+  SITES.forEach((s) => { FIN[s.id] = { lab: {}, mat: {}, oth: {}, cert: {}, inv: {} }; MONTHS.forEach((m) => { FIN[s.id].lab[m] = 0; FIN[s.id].mat[m] = 0; FIN[s.id].oth[m] = 0; FIN[s.id].cert[m] = 0; FIN[s.id].inv[m] = 0; }); });
+  E.forEach((e) => { const f = FIN[e.site]; if (f && f.lab[e.d.slice(0, 7)] !== undefined) f.lab[e.d.slice(0, 7)] += labCost(e); });
+  MOVES.forEach((m) => { if (m.type === "Dostawa" || m.site === "—") return; const f = FIN[m.site]; if (f && f.mat[m.d.slice(0, 7)] !== undefined) f.mat[m.d.slice(0, 7)] += (m.type === "Wydanie" ? 1 : -1) * m.qty * m.price; });
+  INV.forEach((i) => { const f = FIN[i.site], mk = String(i.due || "").slice(0, 7); if (!f || f.oth[mk] === undefined) return; if (i.user && i.type === "Koszt" && i.cat && i.cat !== "Materiały" && i.cat !== "Robocizna") f.oth[mk] += Number(i.net || i.amt || 0); if (i.user && i.type === "Przychód") f.inv[mk] += Number(i.net || i.amt || 0); });
+  SITES.forEach((s) => {
+    const f = FIN[s.id]; let odCost = 0; const mg = Number(s.mg) || 0;
+    MONTHS.forEach((m, i) => { f.oth[m] = Math.round(f.oth[m] + (f.lab[m] + f.mat[m]) * .05); odCost += f.lab[m] + f.mat[m] + f.oth[m]; f.cert[m] = Math.round((mg > 0 ? (f.lab[m] + f.mat[m] + f.oth[m]) / (1 - mg) * ((s.noise || [1, 1, 1])[i] || 1) : 0) + f.inv[m]); });
+    const certOD = MONTHS.reduce((a, m) => a + f.cert[m], 0), certTotal = Number(s.value) * Number(s.prog) / 100;
+    f.certPrior = Math.max(0, certTotal - certOD); f.costPrior = f.certPrior * (1 - (mg > 0 ? mg + .02 : .2));
+    f.odCost = odCost; f.certOD = certOD; f.costTotal = f.costPrior + odCost; f.certTotal = f.certPrior + certOD;
+  });
+}
 export const INV = [
   ["FV/2026/118", "Elektrohurt Warszawa", "W", "Koszt", 48200, "2026-12-30", "Oczekuje"], ["FV/2026/117", "Telkom Hurt", "U", "Koszt", 36750, "2026-12-12", "Po terminie"], ["FV/2026/116", "Kablex", "M", "Koszt", 21400, "2026-12-28", "Oczekuje"],
   ["FV/2026/115", "Gmina Otwock", "S", "Przychód", 96000, "2026-12-18", "Opłacona"], ["FV/2026/114", "Elektrohurt Warszawa", "W", "Koszt", 52300, "2026-12-05", "Opłacona"], ["FV/2026/113", "Wilanów Logistics", "W", "Przychód", 210000, "2026-12-22", "Oczekuje"],
   ["FV/2026/112", "Kablex", "U", "Koszt", 18900, "2026-12-08", "Po terminie"], ["FV/2026/111", "Mokotów Office Park", "M", "Przychód", 140000, "2026-12-15", "Opłacona"], ["FV/2026/110", "Rental Sprzęt", "W", "Koszt", 7600, "2026-12-01", "Opłacona"],
   ["FV/2026/109", "Operator Telekom", "U", "Przychód", 88000, "2026-12-10", "Po terminie"], ["FV/2026/108", "Telkom Hurt", "M", "Koszt", 29100, "2026-11-30", "Opłacona"], ["FV/2026/107", "Elektrohurt Warszawa", "S", "Koszt", 14800, "2026-11-25", "Opłacona"],
   ["FV/2026/106", "Wilanów Logistics", "W", "Przychód", 180000, "2026-11-20", "Opłacona"], ["FV/2026/105", "Kablex", "W", "Koszt", 33500, "2026-11-18", "Opłacona"]
-].map(([no, who, site, type, amt, due, st]) => ({ no, who, site, type, amt, due, st }));
+].map(([no, who, site, type, amt, due, st]) => ({ no, who, site, type, amt, due, st, net: Math.round(amt / 1.23), vat: 23, cat: type === "Koszt" ? "Materiały" : "Roboty" }));
 
 // ---- zadania i odbiory ----
 export const TASKS = [];
@@ -155,16 +156,60 @@ export const DOCS = [];
   DOCS.sort((a, b) => (a.d < b.d ? 1 : -1));
 }
 
-// ---- dane wpisane w aplikacji mobilnej (ta sama przegladarka / telefon) ----
-try {
-  const F = JSON.parse(localStorage.getItem("iqForms") || "[]");
-  const sid = (txt) => { const m = SITES.find((s) => String(txt || "").includes(s.n)); return m ? m.id : "W"; };
-  const fv = (r, re) => ((r.fields || []).find((f) => re.test(f[0])) || [0, ""])[1];
-  F.slice().reverse().forEach((r) => {
-    const d = (r.ts || TODAY).slice(0, 10), site = sid(r.site);
-    if (r.kind === "ZglosMaterial") REQ.unshift({ d, site, item: fv(r, /Materia/) || "Zgłoszenie z budowy", qty: fv(r, /Ilo/) || "—", who: r.who || "—", st: "Nowe" });
-    else if (r.kind === "NoweZadanie") TASKS.unshift({ id: 1000 + TASKS.length, type: "Checklista", title: fv(r, /Zadanie/) || "Nowe zadanie", site, who: r.who || "—", prio: "Średni", st: "Otwarte", due: d });
-    else if (r.kind === "ZglosInne") TASKS.unshift({ id: 2000 + TASKS.length, type: "Usterka", title: fv(r, /Opisz|problem/) || "Zgłoszenie", site, who: r.who || "—", prio: "Średni", st: "Otwarte", due: d });
-    else if (r.kind === "WczytajPlan") DOCS.unshift({ name: fv(r, /Nazwa planu/) || (r.files && r.files[0] && r.files[0].name) || "Plan", type: "Schemat", site, who: r.who || "—", d, ext: "PDF", kb: r.files && r.files[0] ? Math.round(r.files[0].size / 1024) : 0 });
-  });
-} catch (e) {}
+// ---- nowe zbiory: dostawcy, zamowienia, dziennik, aneksy, sprzet, urlopy ----
+export const SUPPLIERS = [["Elektrohurt Warszawa", "Elektryka", "zamowienia@elektrohurt.example"], ["Telkom Hurt", "Teletechnika", "biuro@telkomhurt.example"], ["Kablex", "Kable", "handel@kablex.example"], ["Rental Sprzęt", "Wynajem", "wynajem@rental.example"]].map(([n, cat, mail]) => ({ n, cat, mail, nip: "" }));
+export const ORDERS = [];
+export const DIARY = [
+  ["2026-12-21", "W", "Pochmurno, 3°C", 5, "Montaż rozdzielnicy RG-2, prowadzenie tras kablowych w hali B.", "Brak uwag."],
+  ["2026-12-18", "U", "Deszcz, 5°C", 4, "Ułożenie kabla 24J na odcinku U-3, spawanie mufy M-4.", "Opóźnienie dostawy rur HDPE o 1 dzień."],
+  ["2026-12-17", "S", "Słonecznie, 1°C", 3, "Pomiary instalacji, przygotowanie do odbioru końcowego.", "Uwagi inspektora do opisów obwodów."]
+].map(([d, site, weather, crew, work, notes]) => ({ d, site, weather, crew, work, notes, who: "Marek N." }));
+export const CO = [["2026-12-10", "W", "Dodatkowe oświetlenie awaryjne hala B", 42000, "Zatwierdzony"], ["2026-12-15", "M", "Zmiana trasy okablowania – piętro 3", 18500, "Wnioskowany"], ["2026-11-28", "U", "Dodatkowy odcinek kanalizacji 120 m", 31000, "Zatwierdzony"]].map(([d, site, desc, amt, st]) => ({ d, site, desc, amt, st }));
+export const EQUIP = [
+  ["Transit", "Pojazd", "—", "Parking", "Sprawny", "2027-02-10"], ["Ducato", "Pojazd", "—", "Hala Wilanów", "Sprawny", "2026-12-30"], ["Granatowy", "Pojazd", "—", "Parking", "Usterka", "2026-12-28"], ["Dokker 2", "Pojazd", "—", "Światłowód Ursynów", "Sprawny", "2027-03-15"],
+  ["Srebrny", "Pojazd", "—", "Parking", "Sprawny", "2027-01-20"], ["Opel", "Pojazd", "—", "Biurowiec Mokotów", "Sprawny", "2027-04-01"], ["Connect", "Pojazd", "—", "Szkoła", "Sprawny", "2027-02-25"],
+  ["Miernik instalacji MPI-540", "Miernik", "SN-4471", "Biuro", "Sprawny", "2027-05-12"], ["Spawarka światłowodowa", "Narzędzie", "SW-102", "Światłowód Ursynów", "Sprawny", "2026-12-24"], ["Reflektometr OTDR", "Miernik", "OT-220", "Światłowód Ursynów", "Sprawny", "2027-01-08"],
+  ["Wiertarka udarowa SDS", "Narzędzie", "WU-07", "Hala Wilanów", "Sprawny", "2027-06-01"], ["Drabina 6 m", "Narzędzie", "DR-03", "Garaż", "Do przeglądu", "2026-12-15"]
+].map(([n, type, nr, where, st, rev]) => ({ n, type, nr, where, st, rev }));
+export const LEAVE = [["Piotr W.", "2026-12-28", "2026-12-30", "Urlop", "Czeka"], ["Kamil K.", "2026-12-23", "2026-12-24", "Urlop", "Zatwierdzony"], ["Jarosław L.", "2026-12-15", "2026-12-17", "L4", "Zatwierdzony"]].map(([w, from, to, type, st]) => ({ w, from, to, type, st }));
+export const PLAN = {}, APPR = {}, AUDIT = [];
+WORKERS.forEach((w, i) => { w.sep = iso(addD(D(TODAY), ri(-20, 700))); w.bhp = iso(addD(D(TODAY), ri(10, 500))); w.med = iso(addD(D(TODAY), ri(-5, 600))); });
+WORKERS[2].sep = "2026-12-05"; WORKERS[7].med = "2027-01-09"; WORKERS[11].bhp = "2027-01-04";
+
+// ---- trwalosc (localStorage) ----
+export const uid = () => Date.now().toString(36) + Math.floor(rnd() * 1e6).toString(36);
+const COLL = { SITES, WORKERS, E, MAT, MOVES, REQ, INV, TASKS, PROT, DOCS, SUPPLIERS, ORDERS, DIARY, CO, EQUIP, LEAVE };
+Object.values(COLL).forEach((a) => a.forEach((r) => { if (!r.id) r.id = uid(); }));
+const OBJ = { PLAN, APPR };
+export function log(who, txt) { AUDIT.unshift({ ts: new Date().toISOString().slice(0, 16).replace("T", " "), who, txt }); AUDIT.length = Math.min(AUDIT.length, 300); }
+export function persist() { try { const o = { merged: MERGED }; Object.entries(COLL).forEach(([k, a]) => (o[k] = a)); Object.entries(OBJ).forEach(([k, a]) => (o[k] = a)); o.AUDIT = AUDIT; localStorage.setItem("iqDeskDB", JSON.stringify(o)); return true; } catch (e) { return false; } }
+export const MERGED = [];
+export function resetDB() { try { localStorage.removeItem("iqDeskDB"); } catch {} location.reload(); }
+export function mergeForms() {
+  try {
+    const F = JSON.parse(localStorage.getItem("iqForms") || "[]");
+    const sid = (txt) => { const m = SITES.find((s) => String(txt || "").includes(s.n)); return m ? m.id : "W"; };
+    const fv = (r, re) => ((r.fields || []).find((f) => re.test(f[0])) || [0, ""])[1];
+    let n = 0;
+    F.slice().reverse().forEach((r) => {
+      if (MERGED.includes(r.id)) return; const d = (r.ts || TODAY).slice(0, 10), site = sid(r.site); let hit = true;
+      if (r.kind === "ZglosMaterial") REQ.unshift({ id: uid(), d, site, item: fv(r, /Materia/) || "Zgłoszenie z budowy", qty: fv(r, /Ilo/) || "—", who: r.who || "—", st: "Nowe" });
+      else if (r.kind === "NoweZadanie") TASKS.unshift({ id: uid(), type: "Checklista", title: fv(r, /Zadanie/) || "Nowe zadanie", site, who: r.who || "—", prio: "Średni", st: "Otwarte", due: d });
+      else if (r.kind === "ZglosInne") TASKS.unshift({ id: uid(), type: "Usterka", title: fv(r, /Opisz|problem/) || "Zgłoszenie", site, who: r.who || "—", prio: "Średni", st: "Otwarte", due: d });
+      else if (r.kind === "WczytajPlan") DOCS.unshift({ id: uid(), name: fv(r, /Nazwa planu/) || (r.files && r.files[0] && r.files[0].name) || "Plan", type: "Schemat", site, who: r.who || "—", d, ext: "PDF", kb: r.files && r.files[0] ? Math.round(r.files[0].size / 1024) : 0, fileId: r.files && r.files[0] ? r.files[0].id : "" });
+      else if (r.kind === "Nieobecnosc" || r.kind === "L4Wypadki" || r.kind === "NieobecnoscDzis") LEAVE.unshift({ id: uid(), w: r.who || "—", from: d, to: d, type: r.kind === "Nieobecnosc" ? "Urlop" : r.kind === "L4Wypadki" ? "L4" : "Spóźnienie", st: r.kind === "Nieobecnosc" ? "Czeka" : "Zgłoszone" });
+      else if (r.kind === "Wydatek") { const a = parseFloat(fv(r, /Kwota/)) || 0; INV.unshift({ id: uid(), no: "Wydatek z budowy", who: r.who || "—", site, type: "Koszt", cat: "Materiały", net: Math.round(a / 1.23 * 100) / 100, vat: 23, amt: a, due: d, st: "Oczekuje" }); }
+      else if (r.kind === "DodajDokument") DOCS.unshift({ id: uid(), name: fv(r, /Nazwa/) || "Dokument", type: { Projekt: "Schemat", "Protokół": "Protokół pomiarowy", Umowa: "Umowa", Instrukcja: "Dokumentacja", "Zdjęcia": "Zdjęcie" }[fv(r, /Rodzaj/)] || "Dokumentacja", site, who: r.who || "—", d, ext: "—", kb: 0 });
+      else hit = false;
+      if (hit) { MERGED.push(r.id); n++; }
+    });
+    return n;
+  } catch (e) { return 0; }
+}
+(function load() {
+  try {
+    const o = JSON.parse(localStorage.getItem("iqDeskDB") || "null");
+    if (o) { Object.entries(COLL).forEach(([k, a]) => { if (Array.isArray(o[k])) { a.length = 0; a.push(...o[k]); } }); Object.entries(OBJ).forEach(([k, a]) => { if (o[k]) { Object.keys(a).forEach((x) => delete a[x]); Object.assign(a, o[k]); } }); if (Array.isArray(o.AUDIT)) { AUDIT.length = 0; AUDIT.push(...o.AUDIT); } if (Array.isArray(o.merged)) MERGED.push(...o.merged); }
+  } catch (e) {}
+  mergeForms(); recompute();
+})();

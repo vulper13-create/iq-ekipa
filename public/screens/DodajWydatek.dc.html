@@ -7,5 +7,5 @@ o.setDesc=(e)=>self.setState({desc:e.target.value});o.setAmt=(e)=>self.setState(
 o.payers=P.map((l,i)=>({l:l,on:pay===i?'on':'',go:()=>self.setState({pay:i})}));
 o.hasErr=!!s.err;o.err=s.err||'';
 o.save=()=>{if(!String(desc).trim()||!(a>0)){self.setState({err:'Wpisz, co kupiłeś, i kwotę większą od zera.'});return;}
- const L=IQ.expList().slice();L.unshift({t:String(desc).trim(),s:site+' · '+P[pay].toLowerCase(),a:a,st:'Czeka na kierownika',k:'po',open:true,mine:pay===1});IQ.setExp(L);IQ.go('Wydatki.dc.html');};
+ const L=IQ.expList().slice();L.unshift({t:String(desc).trim(),s:site+' · '+P[pay].toLowerCase(),a:a,st:'Czeka na kierownika',k:'po',open:true,mine:pay===1});IQ.setExp(L);IQ.addRec({kind:'Wydatek',title:String(desc).trim(),site:site,fields:[['Opis',String(desc).trim()],['Kwota',String(a)],['Płatność',P[pay]]]});IQ.go('Wydatki.dc.html');};
 return o;}}</script></body></html>

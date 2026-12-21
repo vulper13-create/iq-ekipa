@@ -429,6 +429,7 @@ const stkAdd = (name, cat, src) => { const cu = lsj("iqStkCustom", []); cu.push(
 const stkRestore = () => lss("iqStkDel", []);
 const stkDelCount = () => lsj("iqStkDel", []).length;
 window.IQ = {
+  addRec(r) { addRec(r); },
   STK, stSrc, stkAll, stkDel, stkSetCat, stkAdd, stkRestore, stkDelCount,
   SITE_PAL, siteCols, setSiteCol, COL_L4: "#F7C9CC", COL_URLOP: "#E6DEFB",
   TODAY, SITES: SITES_INFO, st, save, parseT, fmt, fmtT, dow, dayMin, dayPay, dkey, pad,

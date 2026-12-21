@@ -48,7 +48,25 @@ tfoot td{font-weight:800;background:#F7F9FC}
 .heat td{padding:0;border:1px solid #fff;width:26px;height:24px;text-align:center;font-size:10px}.heat td.n{width:auto;padding:0 10px 0 0;text-align:left;font-size:12.5px;border:0;white-space:nowrap}
 @media(max-width:1100px){.g4{grid-template-columns:1fr 1fr}.g2,.g3{grid-template-columns:1fr}}
 @media(max-width:800px){#side{width:62px}#side .t,#side .sep,#side .foot,#side .brand span{display:none}#main{margin-left:62px}}
+
+.card svg{max-height:170px}.wg svg{max-height:150px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn.sm{padding:4px 9px;min-height:30px;font-size:12.5px}.btn.d{color:#B91C1C}.btn.y{background:#FFC93C;border-color:#FFC93C}
+.ct{cursor:pointer;user-select:none;display:flex;gap:6px;align-items:center}.ct:before{content:"▾";color:#8A94A8;font-size:12px;transition:.15s}.folded .ct:before{transform:rotate(-90deg)}.folded .cb{display:none}.folded h3{margin-bottom:0}
+.wgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;grid-auto-flow:dense;align-items:start}
+.wg{position:relative}.wg h3{cursor:default}.wg .grip{cursor:grab;color:#B0B8C9;font-size:16px;line-height:1;padding:0 4px;user-select:none}.wg .wb{display:flex;gap:4px}.wg.over{outline:2px dashed #2F6FED;outline-offset:2px}.wg.drag{opacity:.4}
+.wb button{border:0;background:#F0F3F9;border-radius:7px;width:26px;height:26px;cursor:pointer;color:#44506A;font-weight:800}.wb button:hover{background:#E3E8F2}
+.kv{font-size:26px;font-weight:800;margin:2px 0 6px}
+#mdl{position:fixed;inset:0;background:rgba(20,33,61,.45);display:grid;place-items:center;z-index:50;padding:20px}
+#mdl .box{background:#fff;border-radius:16px;width:min(720px,100%);max-height:90vh;overflow:auto;padding:20px 22px}
+#mdl h2{margin:0 0 14px;font-size:18px}#mdl .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}#mdl .fg .w2{grid-column:1/3}
+#mdl label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:#6B7690}#mdl input,#mdl select,#mdl textarea{font:inherit;font-weight:500;color:#14213D;border:1px solid #D5DCEA;border-radius:9px;padding:8px 10px;min-height:38px;width:100%}
+#mdl textarea{min-height:70px}#mdl .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}#mdl .err{color:#B91C1C;font-weight:700;margin-top:10px}
+#mdl .ms{display:flex;flex-wrap:wrap;gap:6px}#mdl .ms label{flex-direction:row;align-items:center;font-weight:600;color:#14213D;border:1px solid #D5DCEA;border-radius:999px;padding:4px 10px;gap:6px}#mdl .ms input{width:auto;min-height:0}
+tr.grp td{background:#F7F9FC;font-weight:800;cursor:pointer}td.sub{padding-left:26px;color:#44506A}
+.mono{font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.wgrid{grid-template-columns:1fr 1fr}}
 @media print{#side,#top .btn,#flt{display:none}#main{margin:0}}
 </style></head>
 <body><div id="side"></div><div id="main"><div id="top"></div><div id="flt"></div><div id="view"></div></div>
-<script type="module" src="desktop.js?v=1"></script></body></html>
+<script type="module" src="desktop.js?v=3"></script></body></html>
