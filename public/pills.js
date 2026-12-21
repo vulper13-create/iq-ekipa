@@ -1,0 +1,93 @@
+// Edytowalne listy pigulek (kategorie, rodzaje, jednostki). Nazwy osob, budow i statusy sterujace aplikacja sa poza lista.
+// Zapis: localStorage "iqPills" = { id: { n: {klucz: nowa nazwa}, x: [usuniete klucze], a: [[klucz, nazwa, kolor]] } }. Klucz wpisu sie nie zmienia, wiec stare wpisy ida za nowa nazwa.
+const F = "'Plus Jakarta Sans',sans-serif", PAL = ["#0E7490", "#B4234F", "#7C3AED", "#4B7A0F", "#B7791F", "#475569", "#2F6FED", "#C2410C"];
+const l = (t, w, d, fix) => ({ t, w, d: d.map((x) => (Array.isArray(x) ? x : [x, x, ""])), fix });
+const LISTS = {
+  foto: l("Rodzaje zdjęć", "Budowa › Zdjęcia", [["Postęp", "Postęp", "#2F6FED"], ["Problem", "Problem", "#C62F3A"], ["Dostawa", "Dostawa", "#12805A"], ["Instalacje", "Instalacje", "#6D4AE8"], ["Brak", "Brak", "#C2410C"], ["Montaż", "Montaż", "#B7791F"]]),
+  wyd: l("Kategorie wydarzeń", "Harmonogram, Planowanie", [["Materiał", "Materiał", "#C2410C"], ["Deadline", "Deadline", "#C62F3A"], ["Odbiór", "Odbiór", "#6D4AE8"], ["Ekipa", "Ekipa", "#12805A"]]),
+  hist: l("Rodzaje wpisów w historii", "Budowa › Historia", [["dziennik", "Dziennik", "#2F6FED"], ["zgloszenie", "Zgłoszenia", "#C2410C"], ["protokol", "Protokoły", "#12805A"], ["zgoda", "Zgody", "#6D4AE8"], ["zmiana", "Zmiany", "#475569"], ["dostawa", "Dostawy", "#0E7490"]], 1),
+  mat: l("Rodzaje wpisów o materiałach", "Historia › Materiały", [["dostawa", "Dostawy", "#12805A"], ["brak", "Braki", "#C62F3A"], ["zuzycie", "Zużycie", "#2F6FED"]], 1),
+  jedn: l("Jednostki materiałów", "Nowy materiał", ["m", "szt.", "op.", "kg"]),
+  sprz: l("Kategorie narzędzi", "Nowe narzędzie", ["Elektronarzędzia", "Pomiary", "Światłowód", "Dostęp (drabiny)", "Inne"]),
+  stan: l("Stanowiska", "Nowa osoba", ["Elektryk", "Monter światłowodów", "Brygadzista", "Kierownik budowy", "Księgowy", "Biuro"]),
+  dok: l("Rodzaje dokumentów", "Dodaj dokument", ["Projekt", "Protokół", "Umowa", "Instrukcja", "Zdjęcia", "Inne"]),
+  prace: l("Rodzaje prac", "Nowa budowa", ["Elektryka", "Światłowód", "Elektryka + światłowód"]),
+  zrob: l("Co zrobiono", "Przekazanie zmiany", ["Trasy kablowe", "Montaż rozdzielnicy RG1", "Ciągnięcie kabli", "Pomiary", "Spawanie światłowodu", "Sprzątanie"]),
+  uwagi: l("Uwagi na koniec zmiany", "Przekazanie zmiany", ["Brakuje materiału", "Usterka sprzętu", "Problem na budowie"]),
+  prot: l("Rodzaje protokołów", "Protokół odbioru", ["Odbiór tras kablowych", "Pomiary elektryczne", "Pomiary światłowodowe", "Odbiór instalacji końcowy"])
+};
+const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+const row = (id) => Object.assign({ n: {}, x: [], a: [] }, rd("iqPills", {})[id]);
+const put = (id, r) => { const A = rd("iqPills", {}); if (r) A[id] = r; else delete A[id]; wr("iqPills", A); };
+const all = (id) => { const r = row(id); return LISTS[id].d.concat(r.a).map(([k, n, c]) => ({ k, n: r.n[k] || n, c: c || "#475569", off: r.x.includes(k) })); };
+const get = (id) => all(id).filter((x) => !x.off);
+const find = (id, k) => all(id).find((x) => x.k === k);
+const redraw = () => { try { window.IQ.redraw(); } catch { } };
+const el = (tag, css, txt) => { const e = document.createElement(tag); e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };
+const BTN = `border:0;border-radius:12px;min-height:44px;padding:0 14px;font:800 14px ${F};cursor:pointer;color:#14213D;background:#E3E8F2;flex:none`;
+
+function sheet(title, sub, onClose) {
+  const o = document.getElementById("iqPl"); if (o) o.remove();
+  const w = el("div", "position:fixed;left:0;right:0;top:0;height:100%;z-index:99970;background:rgba(20,33,61,.45);display:flex;align-items:flex-end;justify-content:center"); w.id = "iqPl";
+  const s = el("div", `box-sizing:border-box;width:100%;max-width:560px;max-height:92%;background:#fff;border-radius:24px 24px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;font-family:${F};color:#14213D;box-shadow:0 -10px 30px rgba(20,33,61,.3)`);
+  s.setAttribute("role", "dialog"); s.setAttribute("aria-label", title);
+  const h = el("div", "display:flex;align-items:center;gap:10px"), tt = el("div", "flex:1;min-width:0"); tt.append(el("div", "font-size:17px;font-weight:800", title), el("div", "font-size:12px;font-weight:600;color:#4A5568", sub));
+  const x = el("button", BTN + ";background:#FFC93C", "Gotowe"); h.append(tt, x);
+  const b = el("div", "overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;min-height:0"); s.append(h, b); w.append(s); document.body.append(w);
+  const fit = () => { const v = window.visualViewport; if (v) { w.style.height = v.height + "px"; w.style.top = v.offsetTop + "px"; } }; fit();
+  const vv = window.visualViewport; if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+  const close = (quiet) => { if (!w.isConnected) return; if (!quiet && onClose) onClose(); w.remove(); if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } window.removeEventListener("hashchange", bye); redraw(); };
+  const bye = () => close(); window.addEventListener("hashchange", bye);
+  x.addEventListener("click", () => close()); w.addEventListener("click", (e) => { if (e.target === w) close(); });
+  return { b, x, close };
+}
+
+function edit(id) {
+  const L = LISTS[id]; let add = null;
+  const commitAdd = () => {
+    const t = add ? add.value.trim() : ""; if (!t) return false;
+    if (all(id).some((x) => !x.off && x.n.toLowerCase() === t.toLowerCase())) { msg.textContent = "Taka pigułka już jest."; return false; }
+    const r = row(id), used = all(id).map((x) => x.k); let k = t; for (let i = 2; used.includes(k); i++) k = t + " " + i;
+    r.a.push([k, t, PAL[r.a.length % PAL.length]]); put(id, r); add.value = ""; return true;
+  };
+  const S = sheet("Edytuj: " + L.t, L.w, commitAdd), list = el("div", "display:flex;flex-direction:column;gap:8px"), msg = el("div", "font-size:12.5px;font-weight:700;color:#9B1C26"); msg.setAttribute("role", "status");
+  function draw() {
+    list.replaceChildren(); const A = get(id), off = all(id).filter((x) => x.off);
+    A.forEach((x) => {
+      const r = el("div", "display:flex;align-items:center;gap:8px"), i = el("input", `flex:1;min-width:0;box-sizing:border-box;height:46px;border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;font:700 16px ${F};color:#14213D;background:#fff`), d = el("button", BTN + ";width:46px;padding:0;background:#FDECEC;color:#9B1C26;display:grid;place-items:center");
+      i.value = x.n; i.maxLength = 40; i.setAttribute("aria-label", "Nazwa pigułki: " + x.n); d.setAttribute("aria-label", "Usuń: " + x.n); d.disabled = A.length < 2; if (d.disabled) d.style.opacity = ".4";
+      d.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+      i.addEventListener("input", () => { const q = row(id), t = i.value.trim(); if (t) q.n[x.k] = t; put(id, q); });
+      i.addEventListener("blur", () => { if (!i.value.trim()) i.value = find(id, x.k).n; });
+      i.addEventListener("keydown", (e) => { if (e.key === "Enter") i.blur(); });
+      d.addEventListener("click", () => { const q = row(id); q.x.push(x.k); put(id, q); msg.textContent = ""; draw(); });
+      r.append(el("span", `flex:none;width:12px;height:12px;border-radius:50%;background:${x.c}`), i, d); list.append(r);
+    });
+    if (off.length) {
+      const c = el("div", "display:flex;flex-wrap:wrap;gap:6px;align-items:center"); c.append(el("span", "font-size:12.5px;font-weight:700;color:#4A5568;width:100%", "Usunięte, dotknij, aby przywrócić:"));
+      off.forEach((x) => { const p = el("button", `border:2px dashed #C9D2E3;background:#fff;color:#4A5568;border-radius:99px;min-height:38px;padding:0 12px;font:700 13px ${F};cursor:pointer`, "+ " + x.n); p.addEventListener("click", () => { const q = row(id); q.x = q.x.filter((k) => k !== x.k); put(id, q); draw(); }); c.append(p); }); list.append(c);
+    }
+  }
+  draw(); S.b.append(list);
+  if (L.fix) S.b.append(el("div", "font-size:12.5px;font-weight:600;color:#4A5568;line-height:1.4", "Te wpisy tworzy sama aplikacja, więc można tu zmieniać nazwy i ukrywać, ale nie dodawać nowych rodzajów."));
+  else {
+    const r = el("div", "display:flex;gap:8px"); add = el("input", `flex:1;min-width:0;box-sizing:border-box;height:46px;border:2px dashed #C9D2E3;border-radius:12px;padding:0 12px;font:700 16px ${F};color:#14213D;background:#F8FAFD`); add.placeholder = "Nowa pigułka"; add.maxLength = 40; add.setAttribute("aria-label", "Nowa pigułka");
+    const go = () => { msg.textContent = ""; if (commitAdd()) draw(); }, b = el("button", BTN + ";background:#14213D;color:#fff", "Dodaj"); b.addEventListener("click", go); add.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); }); r.append(add, b); S.b.append(r);
+  }
+  S.b.append(msg);
+}
+/* wybor jednej pigulki, np. rodzaju po zrobieniu zdjecia */
+function pick(id, title, cur, cb) {
+  const S = sheet(title, "Dotknij rodzaju", null), c = el("div", "display:flex;flex-wrap:wrap;gap:8px"); S.b.append(c);
+  get(id).forEach((x) => { const on = x.k === cur, p = el("button", `border:2px solid #C9D2E3;background:${on ? "#14213D" : "#fff"};color:${on ? "#fff" : "#14213D"};border-radius:99px;min-height:44px;padding:0 16px;font:700 14px ${F};cursor:pointer`, x.n); p.addEventListener("click", () => { cb(x.k); S.close(true); }); c.append(p); });
+}
+const on = () => localStorage.getItem("iqDev") === "1";
+window.IQ.L = {
+  on, toggle() { try { localStorage.setItem("iqDev", on() ? "0" : "1"); } catch { } }, edit, pick,
+  ids: () => Object.keys(LISTS).map((id) => ({ id, t: LISTS[id].t, w: LISTS[id].w })),
+  keys: (id) => get(id).map((x) => x.k), names: (id) => get(id).map((x) => x.n), rows: (id) => get(id).map((x) => [x.k, x.n, x.c]),
+  name: (id, k) => { const x = find(id, k); return x ? x.n : k; }, col: (id, k) => { const x = find(id, k); return x ? x.c : "#475569"; }, renamed: (id, k) => !!row(id).n[k] && row(id).n[k] !== k,
+  first: (id, k) => { const x = find(id, k); return x && !x.off ? x.n : get(id)[0].n; },
+  pen: (id, arr) => (on() ? [{ label: "✎ Edytuj", bg: "#FFC93C", fg: "#14213D", go: () => edit(id) }].concat(arr) : arr)
+};

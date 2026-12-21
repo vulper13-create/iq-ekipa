@@ -166,14 +166,14 @@ else{o.mvTitle="";o.mvSub="";o.mvWarn="";o.mvHasWarn=false;o.mvOpts=[];}
 o.mvClose=()=>self.setState({mv:null});
 // events
 const BASEE=[{day:1,site:"W",cat:"Materiał",t:"Dostawa kabla YDY i rur HDPE"},{day:3,site:"W",cat:"Ekipa",t:"Skrócony dzień, 7:00–13:00"},{day:0,site:"W",cat:"Deadline",t:"Montaż rozdzielnicy RG1"},{day:2,site:"U",cat:"Odbiór",t:"Odbiór pomiarów odcinka S1"}];
-const allE=BASEE.concat(evs);const CC={"Materiał":"#C2410C","Deadline":"#C62F3A","Odbiór":"#6D4AE8","Ekipa":"#12805A"};
-o.evs=allE.filter(e=>e.day===d).map(e=>({t:e.t,site:sName(e.site),cat:e.cat,col:CC[e.cat]||"#4A5568"}));o.noEv=o.evs.length===0;
-o.evNew=()=>self.setState({evf:{t:"",site:"W",day:d,cat:"Materiał"},evDone:""});o.evOn=!!evf;o.evClose=()=>self.setState({evf:null,evDone:""});
+const allE=BASEE.concat(evs);const PL=window.IQ.L;
+o.evs=allE.filter(e=>e.day===d).map(e=>({t:e.t,site:sName(e.site),cat:PL.name("wyd",e.cat),col:PL.col("wyd",e.cat)}));o.noEv=o.evs.length===0;
+o.evNew=()=>self.setState({evf:{t:"",site:"W",day:d,cat:PL.keys("wyd")[0]},evDone:""});o.evOn=!!evf;o.evClose=()=>self.setState({evf:null,evDone:""});
 const E=evf||{t:"",site:"W",day:0,cat:"Materiał"};const up=p=>self.setState({evf:Object.assign({},E,p)});
 o.evT=E.t;o.evSetT=e=>up({t:e.target.value});o.evDone=evDone;o.evForm=!evDone;o.evSaved=!!evDone;
 o.evSites=SITES.map(z=>({label:z[1],bg:E.site===z[0]?"#14213D":"#fff",fg:E.site===z[0]?"#fff":"#14213D",go:()=>up({site:z[0]})}));
 o.evDays=DAYS.map((x,i)=>({label:x[0]+" "+x[1],bg:E.day===i?"#14213D":"#fff",fg:E.day===i?"#fff":"#14213D",go:()=>up({day:i})}));
-o.evCats=Object.keys(CC).map(c=>({label:c,bg:E.cat===c?"#14213D":"#fff",fg:E.cat===c?"#fff":"#14213D",go:()=>up({cat:c})}));
+o.evCats=PL.pen("wyd",PL.keys("wyd").map(c=>({label:PL.name("wyd",c),bg:E.cat===c?"#14213D":"#fff",fg:E.cat===c?"#fff":"#14213D",go:()=>up({cat:c})})));
 o.evSave=()=>{const t=(E.t||"").trim();if(!t)return;self.setState({ev:evs.concat([{day:E.day,site:E.site,cat:E.cat,t:t}]),evDone:"Dodano: "+t+" · "+sName(E.site)+" · "+DAYS[E.day][0]+" "+DAYS[E.day][1]});};
 const abP=s.abP||"",abR=s.abR||"L4",auto=!!s.auto;
 o.abPs=PEOPLE.map(n=>({label:n,bg:abP===n?"#C62F3A":"#fff",fg:abP===n?"#fff":"#14213D",go:()=>self.setState({abP:n})}));

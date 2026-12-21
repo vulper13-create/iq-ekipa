@@ -11,12 +11,12 @@
 <div style="background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 0 #DDE3EE"><div style="font:800 13px 'Plus Jakarta Sans',sans-serif;color:#4A5568;margin-bottom:6px">PODGLĄD WIADOMOŚCI</div><sc-for list="{{ lines }}" as="l" hint-placeholder-count="4"><div style="font:600 14px 'Plus Jakarta Sans',sans-serif;color:#14213D;padding:3px 0">{{ l.t }}</div></sc-for></div>
 <a href="Historia.dc.html" style="border-radius:14px;min-height:48px;background:#FFC93C;color:#14213D;display:grid;place-items:center;text-decoration:none;font:800 14px 'Plus Jakarta Sans',sans-serif">Zobacz w Historii budowy</a><a href="CzatBudowy.dc.html" style="border-radius:14px;min-height:48px;background:#E3E8F2;color:#14213D;display:grid;place-items:center;text-decoration:none;font:800 14px 'Plus Jakarta Sans',sans-serif">Otwórz czat budowy</a><button onClick="{{ again }}" style="border:0;border-radius:14px;min-height:48px;background:#fff;color:#14213D;font:700 14px 'Plus Jakarta Sans',sans-serif;box-shadow:0 1px 0 #DDE3EE">Nowe przekazanie</button></div></sc-if></div><div class="tabs"><a class="tb" href="Main.dc.html">Dziś</a><a class="tb" href="Tablica.dc.html">Tablica</a><a class="tb on" href="Budowa.dc.html">Budowa</a><a class="tb" href="Czat.dc.html">Czat<i class="ud"></i></a><a class="tb" href="Wiecej.dc.html">Więcej</a></div></div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>class Component extends DCLogic{renderVals(){
 const s=this.state||{},self=this,o={};
-const DONE=["Trasy kablowe","Montaż rozdzielnicy RG1","Ciągnięcie kabli","Pomiary","Spawanie światłowodu","Sprzątanie"],FL=["Brakuje materiału","Usterka sprzętu","Problem na budowie"];
-const done=s.done||[1],pct=s.pct===undefined?73:s.pct,fl=s.fl||[],ph=s.ph||0,saved=!!s.saved,td=s.td||"",tom=s.tom||"",nt=s.nt||"";
+const DONE=window.IQ.L.names("zrob"),FL=window.IQ.L.names("uwagi");
+const done=(s.done||[1]).filter(i=>i<DONE.length),pct=s.pct===undefined?73:s.pct,fl=(s.fl||[]).filter(i=>i<FL.length),ph=s.ph||0,saved=!!s.saved,td=s.td||"",tom=s.tom||"",nt=s.nt||"";
 const tg=(arr,i)=>arr.indexOf(i)>=0?arr.filter(x=>x!==i):arr.concat([i]);
 o.form=!saved;o.saved=saved;
-o.doneChips=DONE.map((t,i)=>({label:t,bg:done.indexOf(i)>=0?"#14213D":"#fff",fg:done.indexOf(i)>=0?"#fff":"#14213D",go:()=>self.setState({done:tg(done,i)})}));
-o.flChips=FL.map((t,i)=>({label:t,bg:fl.indexOf(i)>=0?"#C2410C":"#fff",fg:fl.indexOf(i)>=0?"#fff":"#14213D",go:()=>self.setState({fl:tg(fl,i)})}));
+o.doneChips=window.IQ.L.pen("zrob",DONE.map((t,i)=>({label:t,bg:done.indexOf(i)>=0?"#14213D":"#fff",fg:done.indexOf(i)>=0?"#fff":"#14213D",go:()=>self.setState({done:tg(done,i)})})));
+o.flChips=window.IQ.L.pen("uwagi",FL.map((t,i)=>({label:t,bg:fl.indexOf(i)>=0?"#C2410C":"#fff",fg:fl.indexOf(i)>=0?"#fff":"#14213D",go:()=>self.setState({fl:tg(fl,i)})})));
 o.td=td;o.setTd=e=>self.setState({td:e.target.value});o.tom=tom;o.setTom=e=>self.setState({tom:e.target.value});o.nt=nt;o.setNt=e=>self.setState({nt:e.target.value});
 o.pct=pct+"%";o.pctW=pct;o.pUp=()=>self.setState({pct:Math.min(100,pct+1)});o.pDown=()=>self.setState({pct:Math.max(0,pct-1)});
 o.phTxt=ph?"Zdjęcia: "+ph+" ✓":"Dodaj zdjęcie";o.addPh=e=>{if(e.target.files&&e.target.files[0])self.setState({ph:ph+1});};

@@ -71,3 +71,13 @@ details.dd.top h1{font-size:23px;line-height:30px;white-space:nowrap;overflow:hi
 .edge.l{height:142px!important;margin-top:-71px!important}
 .edge svg{flex:none;width:14px;height:14px;display:var(--ar,block)}
 .edge span{flex:0 1 auto;min-height:0;max-width:30px;line-height:14px;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--tl,1);overflow:hidden}
+/* szukanie w czacie: bez kafli osob i zakladek grup, panel szukania w miejscu pola wiadomosci */
+.ph:has(.srchP) .pstr,.ph:has(.srchP) #iqUnr,.ph:has(.srchP) .edge,#frame.kb .edge{display:none!important}
+.ph:has(.srchP) .cmp>:not(:first-child),.attP:has(.srchP)>label:not(:has(input[type=text])),.attP:has(.srchP)>button{display:none!important}
+.ph:has(.srchP) .cmp>:first-child{position:static!important;padding:4px 0}
+/* dymki z lista (godziny na budowie, dni w harmonogramie): biale okienko jak filtry i pola wyboru */
+.hd .tip{background:#fff;color:#14213D;border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px rgba(20,33,61,.3);font-size:15px;line-height:1.4}
+.hd .tip b,.tip .tt,.tip .hr2 b{color:#14213D}
+.tip .tt{font-size:16px}
+.tip .hr2{padding:6px 0;border-top-color:#E3E8F2!important}
+.tip .hr2[style]{border-top-color:#C9D2E3!important}
