@@ -1,0 +1,73 @@
+/* Odczyt paragonu ze zdjecia: Tesseract.js (w przegladarce, zdjecie nie opuszcza telefonu) + parser polskich paragonow. */
+const CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+let loading = null;
+function loadLib() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (!loading) loading = new Promise((ok, no) => { const s = document.createElement("script"); s.src = CDN; s.onload = () => ok(window.Tesseract); s.onerror = () => { loading = null; no(new Error("Nie udało się pobrać modułu rozpoznawania tekstu (potrzebny internet przy pierwszym użyciu).")); }; document.head.appendChild(s); });
+  return loading;
+}
+/* zmniejsza/powieksza, skala szarosci, kontrast: zdjecie z telefonu -> dobre dla OCR */
+export function prepare(file, maxSide = 2200) {
+  return new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(maxSide / Math.max(im.width, im.height), 3), c = document.createElement("canvas");
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext("2d"); x.filter = "grayscale(1) contrast(1.35)"; x.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error("Nie można otworzyć zdjęcia.")); }; im.src = url;
+  });
+}
+export async function readReceipt(file, onProgress) {
+  const T = await loadLib(), cv = await prepare(file);
+  const w = await T.createWorker("pol", 1, { logger: (m) => { if (m.status === "recognizing text" && onProgress) onProgress(Math.round(m.progress * 100)); else if (onProgress && /load|init/.test(m.status || "")) onProgress(-1); } });
+  try { await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); const r = await w.recognize(cv); return parseReceipt(r.data.text); }
+  finally { try { await w.terminate(); } catch {} }
+}
+const money = (s) => { const m = String(s).match(/(\d{1,6})[.,\s](\d{2})(?!\d)/); return m ? parseFloat(m[1] + "." + m[2]) : null; };
+const allMoney = (line) => [...String(line).matchAll(/(\d{1,6})\s?[.,]\s?(\d{2})(?!\d)/g)].map((m) => parseFloat(m[1] + "." + m[2]));
+export function nipOk(n) { const d = String(n).replace(/\D/g, ""); if (d.length !== 10) return false; const w = [6, 5, 7, 2, 3, 4, 5, 6, 7]; let s = 0; for (let i = 0; i < 9; i++) s += w[i] * +d[i]; return s % 11 === +d[9]; }
+export function parseReceipt(text, today = new Date()) {
+  const raw = String(text || ""), lines = raw.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const res = { raw, seller: "", nip: "", nipValid: false, date: "", total: null, vat: null, pay: "", no: "", conf: [] };
+  /* sprzedawca: pierwsza sensowna linia z literami (przed adresem) */
+  for (const l of lines.slice(0, 6)) {
+    if (/paragon|fiskaln|nip|tel|ul\.|^\d{2}-\d{3}/i.test(l)) continue;
+    const letters = (l.match(/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/g) || []).length; if (letters < 5) continue;
+    let n = l.replace(/\b(sp\.?\s*z\s*o\.?\s*o\.?|s\.?\s*a\.?|sp\.?\s*k\.?|sp\.?\s*j\.?)\s*[.,]?\s*$/i, "").replace(/[^A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9&.\- ]/g, "").replace(/\bS[pd]\b\.?\s*Z\b.*$/i, "").replace(/\b(Sp|SD|Z|0|O)\b\.?\s*$/g, "").replace(/[.\s]+$/, "").trim();
+    n = n.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()); if (n.length >= 3) { res.seller = n; break; }
+  }
+  /* NIP */
+  for (const l of lines) { const m = l.match(/NIP[:\s.]*([0-9OoIl\- ]{10,16})/i); if (m) { const d = m[1].replace(/[Oo]/g, "0").replace(/[Il]/g, "1").replace(/\D/g, ""); if (d.length === 10) { res.nip = d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5, 7) + "-" + d.slice(7); res.nipValid = nipOk(d); break; } } }
+  /* data */
+  const ok = (y, mo, d) => { const dt = new Date(y, mo - 1, d); return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt - today < 1000 * 3600 * 24 && today - dt < 1000 * 3600 * 24 * 800 ? dt : null; };
+  const p2 = (n) => String(n).padStart(2, "0");
+  for (const l of lines) {
+    let m = l.match(/(20\d{2})[-./](\d{2})[-./](\d{2})/), dt = m && ok(+m[1], +m[2], +m[3]);
+    if (!dt) { m = l.match(/(\d{2})[-./](\d{2})[-./](20\d{2})/); dt = m && ok(+m[3], +m[2], +m[1]); }
+    if (dt) { res.date = dt.getFullYear() + "-" + p2(dt.getMonth() + 1) + "-" + p2(dt.getDate()); break; }
+  }
+  /* kwota: glosowanie kilku linii (SUMA, platnosc, wplacono, sprzedaz opodatkowana) */
+  const votes = new Map(), bump = (v, w) => votes.set(v, (votes.get(v) || 0) + w);
+  lines.forEach((l) => {
+    if (/suma\s*ptu|ptu\s*[a-g]\b|vat/i.test(l) && !/sprzed/i.test(l)) return;
+    if (/(suma|razem|do zap[łl]aty|nale[żz]no[śs][ćc])\s*(pln|zł|zl)?/i.test(l) && !/suma\s*op/i.test(l)) allMoney(l).slice(-1).forEach((v) => bump(v, 3));
+    else if (/(p[łl]atno[śs][ćc]|karta|got[óo]wk|wp[łl]acono|zap[łl]acono|kredyt|debet)/i.test(l)) allMoney(l).slice(-1).forEach((v) => bump(v, 2));
+    else if (/sprzed\.?\s*op/i.test(l)) allMoney(l).slice(0, 1).forEach((v) => bump(v, 1.5));
+  });
+  /* kandydaci z innych linii (slabszy glos) + sprawdzenie spojnosci z kwota VAT (digit OCR: 8/6, 3/8 itp.) */
+  lines.forEach((l) => { if (/\d{1,6}\s?[.,]\s?\d{2}\s*[A-G]?\s*$/.test(l) && !/nip|tel|ul\./i.test(l)) allMoney(l).slice(-1).forEach((v) => { if (v > 0 && !votes.has(v)) votes.set(v, 0.5); }); });
+  const vatC = []; lines.forEach((l) => { if (/ptu|vat|k[wu]?o?t[aą]/i.test(l)) allMoney(l).forEach((v) => vatC.push(v)); });
+  [...votes.keys()].forEach((c) => { if ([23, 8, 5].some((r) => vatC.some((v) => Math.abs(Math.round(c * r / (100 + r) * 100) / 100 - v) < 0.011 && v > 0.1))) bump(c, 4); });
+  if (votes.size) { const best = [...votes.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]; res.total = best[0]; res.conf.push({ amount: best[0], score: best[1] }); res.sure = best[1] >= 6; }
+  /* VAT */
+  for (const l of lines) { const m = l.match(/suma\s*ptu\s*([0-9]+[.,][0-9]{2})/i); if (m) { res.vat = money(m[1]); break; } }
+  if (res.vat == null) { const v = lines.filter((l) => /ptu\s*[a-g]\b.*\d+[.,]\d\d/i.test(l)).map((l) => allMoney(l).slice(-1)[0]).filter((x) => x != null); if (v.length) res.vat = Math.round(v.reduce((a, b) => a + b, 0) * 100) / 100; }
+  /* platnosc */
+  const j = raw.toLowerCase(); res.pay = /karta|kredyt|debet|visa|mastercard|terminal/.test(j) ? "karta" : /got[óo]wk/.test(j) ? "gotówka" : "";
+  /* numer */
+  for (const l of lines) { const m = l.match(/(?:nr\s*)?wydr\.?\s*([0-9]{3,}\/?[0-9]*)/i); if (m) { res.no = m[1]; break; } }
+  if (!res.no) for (const l of lines) { const m = l.match(/#\s*([0-9]{3,}\s?[0-9]{2,})/); if (m) { res.no = m[1].replace(/\s/g, ""); break; } }
+  return res;
+}
