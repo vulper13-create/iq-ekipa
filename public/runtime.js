@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=29");
+  const res = await fetch("screens/" + name + "?v=30");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -751,9 +751,11 @@ function shSheet(cfg) {
     const pop = !cfg.preview && !cfg.caption && !cfg.sites;
     if (pop) {
       ov.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;z-index:300;background:rgba(20,33,61,.12);font-family:'Plus Jakarta Sans',sans-serif";
-      const fr = host.getBoundingClientRect(), an = host.querySelector('[aria-label="Wyślij do kilku osób"]'), ar = an ? an.getBoundingClientRect() : null;
-      const bot = ar ? Math.max(8, fr.bottom - ar.top + 10) : 76, tx = ar ? Math.min(Math.max(ar.left + ar.width / 2 - fr.left - 12 - 8, 12), 330) : 300;
-      ov.innerHTML = `<div style="position:absolute;left:12px;right:12px;bottom:${bot}px;background:#fff;border-radius:16px;padding:10px 12px 12px;box-shadow:0 6px 22px rgba(20,33,61,.28);display:flex;flex-direction:column;gap:8px;box-sizing:border-box"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;font:800 14px 'Plus Jakarta Sans',sans-serif;color:#14213D">${view === "p" ? "Wyślij też do osób" : "Wyślij też do grup"}</div><button data-v="1" aria-label="${view === "p" ? "Pokaż grupy" : "Pokaż osoby"}" style="border:0;border-radius:99px;background:#EEF1F7;color:#14213D;font:800 12px 'Plus Jakarta Sans',sans-serif;height:28px;padding:0 10px">${view === "p" ? "Grupy ›" : "‹ Osoby"}</button><button data-x="1" aria-label="Zamknij" style="border:0;border-radius:50%;background:#EEF1F7;color:#14213D;font:800 15px sans-serif;width:28px;height:28px;padding:0">×</button></div><div style="display:flex;flex-wrap:wrap;gap:5px">${(view === "p" ? ppl : grp).map(row).join("")}</div><button data-ok="1" style="border:0;border-radius:12px;background:${sel.size ? "#FFC93C" : "#EEF1F7"};color:#14213D;min-height:38px;font:800 13.5px 'Plus Jakarta Sans',sans-serif">${shEsc(cfg.ok(sel.size, site))}</button><i style="position:absolute;bottom:-6px;left:${tx}px;width:14px;height:14px;background:#fff;transform:rotate(45deg);box-shadow:3px 3px 6px rgba(20,33,61,.12)"></i></div>`;
+      const fr = host.getBoundingClientRect(), an = host.querySelector(cfg.anchor || '[aria-label="Wyślij do kilku osób"]'), ar = an ? an.getBoundingClientRect() : null;
+      const above = !ar || (ar.top - fr.top) >= 310, tx = ar ? Math.min(Math.max(ar.left + ar.width / 2 - fr.left - 12 - 8, 12), 330) : 300;
+      const pos = !ar ? "bottom:76px" : above ? "bottom:" + Math.max(8, fr.bottom - ar.top + 10) + "px" : "top:" + Math.max(8, ar.bottom - fr.top + 10) + "px";
+      const tail = above ? "bottom:-6px;box-shadow:3px 3px 6px rgba(20,33,61,.12)" : "top:-6px;box-shadow:-3px -3px 6px rgba(20,33,61,.1)";
+      ov.innerHTML = `<div style="position:absolute;left:12px;right:12px;${pos};background:#fff;border-radius:16px;padding:10px 12px 12px;box-shadow:0 6px 22px rgba(20,33,61,.28);display:flex;flex-direction:column;gap:8px;box-sizing:border-box"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;font:800 14px 'Plus Jakarta Sans',sans-serif;color:#14213D">${shEsc(cfg.title)}${view === "p" ? "" : " · grupy"}</div><button data-v="1" aria-label="${view === "p" ? "Pokaż grupy" : "Pokaż osoby"}" style="border:0;border-radius:99px;background:#EEF1F7;color:#14213D;font:800 12px 'Plus Jakarta Sans',sans-serif;height:28px;padding:0 10px">${view === "p" ? "Grupy ›" : "‹ Osoby"}</button><button data-x="1" aria-label="Zamknij" style="border:0;border-radius:50%;background:#EEF1F7;color:#14213D;font:800 15px sans-serif;width:28px;height:28px;padding:0">×</button></div><div style="display:flex;flex-wrap:wrap;gap:5px">${(view === "p" ? ppl : grp).map(row).join("")}</div><button data-ok="1" style="border:0;border-radius:12px;background:${sel.size ? "#FFC93C" : "#EEF1F7"};color:#14213D;min-height:38px;font:800 13.5px 'Plus Jakarta Sans',sans-serif">${shEsc(cfg.ok(sel.size, site))}</button><i style="position:absolute;${tail};left:${tx}px;width:14px;height:14px;background:#fff;transform:rotate(45deg)"></i></div>`;
       return;
     }
     ov.style.alignItems = pop ? "flex-end" : "flex-end"; ov.style.background = pop ? "rgba(20,33,61,.18)" : "rgba(20,33,61,.4)";
@@ -774,12 +776,12 @@ function shSheet(cfg) {
 function shRefresh() { try { chRefresh(); chScroll(); if (current && current.setState) current.setState({ _r: Date.now() }); } catch {} }
 window.IQ.share = {
   extras() { return SH.x.slice(); },
-  pick(cb) { shSheet({ title: "Wyślij też do…", sel: SH.x, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz odbiorców", done: (ks) => { SH.x = ks; cb && cb(); } }); },
+  pick(cb) { shSheet({ title: "Wyślij też do", sel: SH.x, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz odbiorców", done: (ks) => { SH.x = ks; cb && cb(); } }); },
   clear() { SH.x = []; },
   flush(m, cur) { const ks = SH.x.filter((k) => k !== cur); ks.forEach((k) => window.IQ.chat.send(k, { text: m.text || "", sticker: m.sticker })); if (SH.x.length) { SH.x = []; } return ks.length; },
   open(o) {
-    shSheet({ title: o.title || (o.fwd ? "Przekaż dalej" : "Wyślij"), preview: 1, text: o.text, img: o.img, caption: !!o.img && !o.fwd, cap: o.cap, sites: !!o.img, sel: o.keys || [],
-      ok: (n, site) => (n || site) ? "Wyślij" + (n ? " do " + n : "") + (site ? " + przypisz do budowy" : "") : "Wybierz odbiorców lub budowę",
+    shSheet({ title: o.title || (o.fwd ? "Przekaż dalej" : "Wyślij"), anchor: o.anchor, preview: o.pop ? 0 : 1, text: o.text, img: o.img, caption: !o.pop && !!o.img && !o.fwd, cap: o.cap, sites: !o.pop && !!o.img, sel: o.keys || [],
+      ok: (n, site) => o.pop ? (n ? "Przekaż (" + n + ")" : "Wybierz odbiorców") : (n || site) ? "Wyślij" + (n ? " do " + n : "") + (site ? " + przypisz do budowy" : "") : "Wybierz odbiorców lub budowę",
       done: (ks, cap, site) => {
         const base = o.fwd ? ("↪ " + (o.text || "")).trim() : (cap || o.text || ""), keys = new Set(ks);
         if (site) { const gk = "G:" + site; try { const P = chJ("iqSitePhotos", []); P.push({ site, img: o.img || "", text: cap || o.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} if (!keys.has(gk)) window.IQ.chat.send(gk, { text: "📍 " + site + (base ? " – " + base : ""), img: o.img || undefined }); }
