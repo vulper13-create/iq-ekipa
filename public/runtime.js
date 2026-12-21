@@ -251,7 +251,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=80");
+  const res = await fetch("screens/" + name + "?v=81");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -1029,3 +1029,6 @@ document.addEventListener("input", (e) => { const t = e.target; if (t && t.tagNa
 new MutationObserver(() => { document.querySelectorAll('#frame textarea[aria-label="Wiadomość"]').forEach((t) => { if (!t.dataset.ag || t.value.length !== +t.dataset.ag) { t.dataset.ag = t.value.length; autoGrow(t); } }); }).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener("keydown", (e) => { const t = e.target; if (e.key === "Enter" && t && t.tagName === "INPUT" && t.getAttribute("aria-label") === "Szukaj w czacie") { e.preventDefault(); t.blur(); } }, true);
 document.addEventListener("click", (e) => { const q = document.querySelector('#frame input[aria-label="Szukaj w czacie"]'); if (q && e.target !== q && q.parentElement && q.parentElement.contains(e.target)) { e.preventDefault(); q.blur(); } }, true);
+
+/* klawiatura: aktywne pole przewijane na srodek widocznego obszaru */
+document.addEventListener("focusin", (e) => { const t = e.target; if (!t || !t.closest || !t.closest("#frame") || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return; setTimeout(() => { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch {} }, 350); });
