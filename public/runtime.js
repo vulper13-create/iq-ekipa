@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=35");
+  const res = await fetch("screens/" + name + "?v=37");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -654,7 +654,7 @@ function chIncoming(key, m, live) {
   const ts = m.ts && m.ts.toMillis ? m.ts.toMillis() : Date.now();
   const mine = m.name === L.me;
   if (m.cid && L.sent.has(m.cid)) return 0;
-  const item = { text: m.st ? "" : (m.img && m.text === "📷 Zdjęcie" ? "" : String(m.text || "")), photo: m.img ? "#E3E8F2" : undefined, img: m.img || undefined, sticker: m.st || undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
+  const item = { text: m.st ? "" : (m.img && m.text === "📷 Zdjęcie" ? "" : String(m.text || "")), photo: m.img ? "#E3E8F2" : undefined, img: m.img || undefined, sticker: m.st || undefined, reply: m.rp ? { who: m.rp.w === L.me ? "Ty" : m.rp.w, text: m.rp.t } : undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
   if (!chAdd(key, item)) return 0;
   return mine ? 0 : 1;
 }
@@ -705,16 +705,17 @@ function chTarget(key) { return key.startsWith("G:") ? { id: chGroupsAll().find(
 const cid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 window.IQ.chat = {
   list(key) { const a = chJ("iqChat", {})[key] || []; return a.map((m, i) => [m, i]).sort((x, y) => (x[0].ts || 0) - (y[0].ts || 0) || x[1] - y[1]).map((x) => x[0]); },
-  remote(key, text, st, img) {
+  remote(key, text, st, img, rp) {
     const t = chTarget(key); if (!t.id || key === "AI") return;
     const c = cid(); L.sent.add(c); chS("iqSentCids", [...L.sent].slice(-400));
     const d = { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || (img ? "📷 Zdjęcie" : "…"), st: st || null, cid: c, to: t.to || null };
     if (img && String(img).startsWith("data:") && img.length < 700000) d.img = img;
+    if (rp && rp.text) d.rp = { w: rp.who === "Ty" ? L.me : String(rp.who || "").slice(0, 40), t: String(rp.text).slice(0, 120) };
     chPost(t.id, d);
     return c;
   },
   send(key, m) {
-    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker, m.img);
+    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker, m.img, m.reply);
     chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.reply ? { reply: m.reply } : {}, m.img ? { photo: "#E3E8F2", img: m.img } : {}));
     try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch {}
   },
@@ -874,3 +875,13 @@ window.IQ.share = {
   document.addEventListener("mouseup", end, true);
   document.addEventListener("click", (e) => { if (Date.now() - supp < 400 && e.target.closest && e.target.closest("[data-mid]")) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+
+/* ---------- Cytat w wiadomosci: dotkniecie przewija do oryginalu ---------- */
+document.addEventListener("click", (e) => {
+  const q = e.target.closest && e.target.closest("[data-qt]"); if (!q) return;
+  e.stopPropagation(); e.preventDefault();
+  const rows = [...document.querySelectorAll("[data-mid]")], id = q.dataset.qmid, tx = (q.dataset.qtx || "").slice(0, 30);
+  let r = id && rows.find((x) => x.dataset.mid === id); if (!r && tx) r = rows.find((x) => !x.contains(q) && x.textContent.includes(tx));
+  if (!r) return; r.scrollIntoView({ block: "center", behavior: "smooth" });
+  const b = r.querySelector("button") || r; const old = b.style.boxShadow; b.style.transition = "box-shadow .3s"; b.style.boxShadow = "0 0 0 4px #FFC93C"; setTimeout(() => { b.style.boxShadow = old; }, 1300);
+}, true);
