@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=43");
+  const res = await fetch("screens/" + name + "?v=44");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -891,11 +891,7 @@ document.addEventListener("click", (e) => {
   let drag = null;
   function ensure() {
     const st = document.getElementById("iqTabs"); if (!st) return; const row = st.parentElement; if (!row) return;
-    row.style.position = "relative";
-    let L = row.querySelector("[data-tarr='l']"), R = row.querySelector("[data-tarr='r']");
-    const mk = (side, txt) => { const b = document.createElement("button"); b.dataset.tarr = side; b.setAttribute("aria-label", side === "l" ? "Wcześniejsze tematy" : "Kolejne tematy"); b.textContent = txt; b.style.cssText = "position:absolute;top:2px;" + (side === "l" ? "left:-2px" : "right:2px") + ";width:32px;height:32px;border-radius:50%;border:1px solid #9AA9C6;background:#fff;color:#14213D;font:800 16px sans-serif;padding:0;box-shadow:0 2px 6px rgba(20,33,61,.25);z-index:4;display:none"; b.onclick = (e) => { e.stopPropagation(); st.scrollBy({ left: side === "l" ? -140 : 140, behavior: "smooth" }); }; row.appendChild(b); return b; };
-    if (!L) L = mk("l", "‹"); if (!R) R = mk("r", "›");
-    const more = st.scrollWidth > st.clientWidth + 4; L.style.display = more && st.scrollLeft > 4 ? "block" : "none"; R.style.display = more && st.scrollLeft < st.scrollWidth - st.clientWidth - 4 ? "block" : "none";
+    row.querySelectorAll("[data-tarr]").forEach((x) => x.remove());
     const a = st.querySelector("button[style*='background:#14213D']"); if (a && st._act !== a.textContent) { st._act = a.textContent; const r = a.getBoundingClientRect(), p = st.getBoundingClientRect(); if (r.left < p.left || r.right > p.right) st.scrollLeft += (r.left + r.width / 2) - (p.left + p.width / 2); }
   }
   setInterval(ensure, 250);
