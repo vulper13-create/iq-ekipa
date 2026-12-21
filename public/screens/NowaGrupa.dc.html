@@ -12,7 +12,7 @@ o.create=()=>{const nm=name.trim();if(!nm){self.setState({err:"Podaj nazwę grup
  let L=[];try{L=JSON.parse(localStorage.getItem("iqCGroups")||"[]");}catch(e){}
  const id="g"+Date.now().toString(36);L.push({id:id,name:nm,color:col,members:sel,by:me});
  try{localStorage.setItem("iqCGroups",JSON.stringify(L));}catch(e){}
- try{sessionStorage.setItem("iqCG",id);}catch(e){}
+ try{sessionStorage.setItem("iqCG",id);}catch(e){}try{window.IQ.chat.shareGroup(L[L.length-1]);}catch(e){}
  try{const P=JSON.parse(localStorage.getItem("iqPins")||"null");if(P&&Array.isArray(P.g)&&P.g.length<5){P.g.push("CzatMoja_"+id+".dc.html");localStorage.setItem("iqPins",JSON.stringify(P));}}catch(e){}
  window.IQ.go("CzatMoja_"+id+".dc.html");};
 return o;}}</script></body></html>

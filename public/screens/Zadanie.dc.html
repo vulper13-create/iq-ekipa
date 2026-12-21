@@ -46,6 +46,6 @@ o.qSave=()=>{const t=txt.trim();if(!(t||ph)||!qTo.length)return;
  try{const q=JSON.parse(localStorage.getItem("iqQuick")||"[]");try{const rp=qTo.filter(n=>n!=="AI"&&n.indexOf("G:")!==0);localStorage.setItem("iqQRecent",JSON.stringify(rp.concat(rcA).filter((n,i,a)=>a.indexOf(n)===i).slice(0,10)));}catch(e){}q.push({to:qTo,text:t,photos:ph,ts:Date.now()});localStorage.setItem("iqQuick",JSON.stringify(q));
   const c=JSON.parse(localStorage.getItem("iqChat")||"{}"),d=new Date(),tm=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
   qTo.forEach(n=>{const k=n.replace(/\(.*\)/,"").trim();c[k]=(c[k]||[]).concat([].concat(t?[{text:t,time:tm}]:[]).concat(ph?[{text:"",photo:"#E3E8F2",time:tm}]:[]));});
-  localStorage.setItem("iqChat",JSON.stringify(c));}catch(e){}
+  localStorage.setItem("iqChat",JSON.stringify(c));try{window.IQ.chat.qs(qTo,t);}catch(e){}}catch(e){}
  self.setState({qkSaved:"Wysłano do: "+qTo.map(n=>n.replace(/^G:/,"grupa ").replace(/\(.*\)/,"").trim()).join(", ")+(t?" · "+t:"")+(ph?" · zdjęć: "+ph:""),qkText:"",qkPh:0,qkPl:""});};
 })(this,o);return o;}}</script></body></html>

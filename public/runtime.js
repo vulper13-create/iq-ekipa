@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=14");
+  const res = await fetch("screens/" + name + "?v=15");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -408,6 +408,7 @@ export async function show(name) {
     collapsible(frame, name);
     flt(frame);
     forms(frame, name);
+    try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
       const el = frame.querySelectorAll("input,textarea,select")[idx];
@@ -554,7 +555,7 @@ window.IQ = {
       ["CzatUrsynow.dc.html", "Światłowód Ursynów", 0, "#0E7490", "#fff"], ["CzatMokotow.dc.html", "Biurowiec Mokotów", 0, "#C2410C", "#fff"], ["CzatSzkola.dc.html", "Szkoła", 0, "#475569", "#fff"], ["CzatReka.dc.html", "RĘKA", 0, "#9D174D", "#fff"]];
     try { (JSON.parse(localStorage.getItem("iqCGroups") || "[]")).forEach((c) => G.push(["CzatMoja_" + c.id + ".dc.html", c.name, 0, c.color || "#6D4AE8", "#fff"])); } catch (e) {}
     const PE = [["Asystent.dc.html", "ai", "AI", "AI", "asystent AI", 0], ["DmPiotrW.dc.html", "blue", "PW", "Piotr W.", "elektryk", 0], ["DmMateuszP.dc.html", "blue", "MP", "Mateusz P.", "elektryk", 0], ["DmKamilK.dc.html", "blue", "KK", "Kamil K.", "elektryk", 0], ["DmKarolC.dc.html", "blue", "KC", "Karol C.", "elektryk", 0], ["DmKacperN.dc.html", "blue", "KN", "Kacper N.", "elektryk", 0], ["DmJakubD.dc.html", "green", "JD", "Jakub D.", "światłowody", 0], ["DmJaroslawL.dc.html", "green", "JL", "Jarosław L.", "światłowody", 0], ["DmAndrzejM.dc.html", "green", "AM", "Andrzej M.", "spawacz", 0], ["DmPatrykK.dc.html", "green", "PK", "Patryk K.", "kierowca", 0], ["DmKrzysztofA.dc.html", "green", "KA", "Krzysztof A.", "pomocnik", 0], ["DmMichalM.dc.html", "orange", "MM", "Michał M.", "elektryk", 0], ["DmSebastianT.dc.html", "orange", "ST", "Sebastian T.", "pomocnik", 0], ["DmMaciejW.dc.html", "orange", "MW", "Maciej W.", "elektryk SEP", 0], ["DmGuramiJ.dc.html", "orange", "GJ", "Gurami J.", "monter", 0], ["DmStanislawK.dc.html", "orange", "SK", "Stanisław K.", "monter", 0], ["DmPiotrR.dc.html", "orange", "PR", "Piotr R.", "monter", 0], ["DmRafalR.dc.html", "orange", "RR", "Rafał R.", "monter", 0], ["DmJakubO.dc.html", "green", "JO", "Jakub O.", "monter", 0], ["DmBartoszA.dc.html", "green", "BA", "Bartosz A.", "monter", 0], ["DmRuslan.dc.html", "green", "RU", "Rusłan", "monter", 0], ];
-    const UD = { "Czat.dc.html": 3, "CzatBudowy.dc.html": 2, "CzatGrupa.dc.html": 5, "CzatBiuro.dc.html": 1, "CzatUrsynow.dc.html": 4, "CzatMokotow.dc.html": 2, "CzatSzkola.dc.html": 7, "CzatReka.dc.html": 1, "DmPiotrW.dc.html": 3, "DmMateuszP.dc.html": 2, "DmKarolC.dc.html": 1, "DmJaroslawL.dc.html": 4, "DmRafalR.dc.html": 1 };
+    const UD = {};
     let UN = {}; try { UN = JSON.parse(localStorage.getItem("iqUnread") || "null") || {}; } catch {}
     G.concat(PE).forEach((g) => { const i = g.length === 5 ? 2 : 5; if (UN[g[0]] === undefined) UN[g[0]] = UD[g[0]] || 0; if (g[0] === cur) UN[g[0]] = 0; g[i] = UN[g[0]]; });
     try { localStorage.setItem("iqUnread", JSON.stringify(UN)); } catch {}
@@ -590,4 +591,132 @@ window.IQ = {
   go(p) { location.hash = "#" + p; },
   initials(n) { return String(n).split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase(); },
   firstName(n) { return String(n).split(/\s+/)[0]; }
+};
+
+/* ---------- Czat na zywo (Firestore: sites/<id>/messages, istniejace reguly) ---------- */
+const CH_GROUPS = [["Czat.dc.html", "G:Cała firma", "g_all", "Cała firma"], ["CzatBudowy.dc.html", "G:Hala Wilanów", "g_wil", "Hala Wilanów"], ["CzatGrupa.dc.html", "G:Ekipa z Otwocka", "g_otw", "Ekipa z Otwocka"], ["CzatBiuro.dc.html", "G:Biuro", "g_biuro", "Biuro"],
+  ["CzatUrsynow.dc.html", "G:Światłowód Ursynów", "g_urs", "Światłowód Ursynów"], ["CzatMokotow.dc.html", "G:Biurowiec Mokotów", "g_mok", "Biurowiec Mokotów"], ["CzatSzkola.dc.html", "G:Szkoła", "g_szk", "Szkoła"], ["CzatReka.dc.html", "G:RĘKA", "g_reka", "RĘKA"]];
+const chJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
+const chS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const ascii = (s) => String(s).replace(/ł/g, "l").replace(/Ł/g, "L").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const slug = (s) => ascii(s).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
+const PAL = ["#6D4AE8", "#12805A", "#C2410C", "#0E7490", "#9D174D", "#B45309", "#475569", "#2F6FED"];
+const colFor = (n) => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
+const hhmm = (ms) => { const d = new Date(ms); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); };
+const L = { db: null, fs: null, me: "", on: false, init: {}, sent: new Set(chJ("iqSentCids", [])), subs: {}, err: "" };
+
+function chGroupsAll() {
+  const g = CH_GROUPS.map((x) => ({ href: x[0], key: x[1], gid: x[2], name: x[3] }));
+  chJ("iqCGroups", []).forEach((c) => g.push({ href: "CzatMoja_" + c.id + ".dc.html", key: "G:CG:" + c.id, gid: "cg_" + c.id, name: c.name }));
+  return g;
+}
+function chHrefOf(key) {
+  const g = chGroupsAll().find((x) => x.key === key); if (g) return g.href;
+  return "Dm" + ascii(key).replace(/[^A-Za-z]/g, "") + ".dc.html";
+}
+function chNameOf(key) { const g = chGroupsAll().find((x) => x.key === key); return g ? g.name : key; }
+function chRefresh(key) {
+  const h = location.hash.slice(1);
+  if (!current || !current.__render) return;
+  if (/^(Czat|Dm|Main|Tablica|Budowa|Wiecej)/.test(h)) { try { current.__render(); chScroll(); } catch {} }
+}
+function chScroll() { const f = frame; if (!f) return; f.querySelectorAll(".body,.chat,[data-chat]").forEach((el) => { el.scrollTop = el.scrollHeight; }); }
+function chAdd(key, m) {
+  const A = chJ("iqChat", {}); const a = A[key] || [];
+  if (m.rid && a.some((x) => x.rid === m.rid)) return false;
+  a.push(m); A[key] = a.slice(-300); chS("iqChat", A); return true;
+}
+function chUnread(key, n) {
+  const href = chHrefOf(key), U = chJ("iqUnread", {}); U[href] = (U[href] || 0) + n; chS("iqUnread", U);
+}
+function chBanner(title, text, href) {
+  let b = document.getElementById("iqBn");
+  if (!b) {
+    b = document.createElement("div"); b.id = "iqBn";
+    b.style.cssText = "position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(366px,94vw);z-index:99999;background:#14213D;color:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 8px 28px rgba(20,33,61,.45);font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;border-left:6px solid #FFC93C";
+    document.body.appendChild(b);
+  }
+  b.innerHTML = "<b style='display:block;font-weight:800;font-size:13px'></b><span style='display:block;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'></span>";
+  b.firstChild.textContent = title; b.lastChild.textContent = text; b.style.display = "block"; b._h = href;
+  b.onclick = () => { b.style.display = "none"; if (b._h) location.hash = "#" + b._h; };
+  clearTimeout(b._t); b._t = setTimeout(() => { b.style.display = "none"; }, 7000);
+  try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {}
+  try { if (document.hidden && window.Notification && Notification.permission === "granted") { const n = new Notification(title, { body: text, tag: "iqmsg" }); n.onclick = () => { window.focus(); if (href) location.hash = "#" + href; }; } } catch {}
+}
+function chIncoming(key, m, live) {
+  const ts = m.ts && m.ts.toMillis ? m.ts.toMillis() : Date.now();
+  const mine = m.name === L.me;
+  if (m.cid && L.sent.has(m.cid)) return 0;
+  const item = { text: m.st ? "" : String(m.text || ""), sticker: m.st || undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
+  if (!chAdd(key, item)) return 0;
+  return mine ? 0 : 1;
+}
+function chListen(pathId, key, isInbox) {
+  if (L.subs[pathId] || !L.on) return;
+  const { collection, query, orderBy, limit, onSnapshot } = L.fs;
+  const q = query(collection(L.db, "sites", pathId, "messages"), orderBy("ts", "desc"), limit(100));
+  const flag = "iqLiveInit:" + pathId;
+  L.subs[pathId] = onSnapshot(q, (snap) => {
+    const firstEver = !localStorage.getItem(flag);
+    const first = !L.init[pathId]; L.init[pathId] = 1;
+    const ch = typeof snap.docChanges === "function" ? snap.docChanges().filter((c) => c.type === "added").map((c) => c.doc) : snap.docs;
+    const arr = ch.map((d) => Object.assign({ __id: d.id }, d.data())).sort((a, b) => (a.ts && a.ts.toMillis ? a.ts.toMillis() : 9e15) - (b.ts && b.ts.toMillis ? b.ts.toMillis() : 9e15));
+    const open = location.hash.slice(1);
+    let newCnt = 0, last = null, touched = new Set();
+    for (const m of arr) {
+      const k = isInbox ? m.name : key; if (!k) continue;
+      const n = chIncoming(k, m, !first);
+      if (n || true) touched.add(k);
+      if (n && !firstEver) { if (chHrefOf(k) !== open) chUnread(k, 1); newCnt++; last = { k, m }; }
+    }
+    try { localStorage.setItem(flag, "1"); } catch {}
+    if (touched.size) chRefresh();
+    if (newCnt && last) {
+      if (chHrefOf(last.k) === open && !document.hidden) { chScroll(); return; }
+      const g = !isInbox;
+      chBanner(g ? last.m.name + " · " + chNameOf(last.k) : last.m.name, newCnt > 1 ? "Nowe wiadomości: " + newCnt + ". Ostatnia: " + (last.m.st ? "naklejka" : last.m.text) : (last.m.st ? "naklejka" : last.m.text), chHrefOf(last.k));
+    }
+  }, (e) => { L.err = e && e.code || "blad"; console.warn("czat: ", L.err); });
+}
+function chGroupDefs() {
+  if (L.subs["meta_groups"] || !L.on) return;
+  const { collection, query, orderBy, limit, onSnapshot } = L.fs;
+  L.subs["meta_groups"] = onSnapshot(query(collection(L.db, "sites", "meta_groups", "messages"), orderBy("ts", "desc"), limit(100)), (snap) => {
+    const docs = typeof snap.docChanges === "function" ? snap.docChanges().filter((c) => c.type === "added").map((c) => c.doc) : snap.docs;
+    const C = chJ("iqCGroups", []); let add = 0;
+    docs.forEach((d) => { try { const g = JSON.parse(d.data().text); if (g && g.id && g.name && Array.isArray(g.members) && g.members.includes(L.me) && !C.some((x) => x.id === g.id)) { C.push(g); add++; if (g.by !== L.me) chBanner("Nowa grupa: " + g.name, "Dodał Cię " + g.by, "CzatMoja_" + g.id + ".dc.html"); } } catch {} });
+    if (add) { chS("iqCGroups", C); chGroupsAll().forEach((g) => chListen(g.gid, g.key, false)); chRefresh(); }
+  }, () => {});
+}
+function chPost(pathId, data) {
+  if (!L.on) return;
+  const { collection, addDoc, serverTimestamp } = L.fs;
+  addDoc(collection(L.db, "sites", pathId, "messages"), Object.assign({ name: L.me, ts: serverTimestamp() }, data)).catch((e) => { L.err = e && e.code || "blad"; console.warn("czat: wysylanie", L.err); });
+}
+function chTarget(key) { return key.startsWith("G:") ? { id: chGroupsAll().find((x) => x.key === key)?.gid } : { id: "dm_" + slug(key), to: key }; }
+const cid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+window.IQ.chat = {
+  list(key) { const a = chJ("iqChat", {})[key] || []; return a.map((m, i) => [m, i]).sort((x, y) => (x[0].ts || 0) - (y[0].ts || 0) || x[1] - y[1]).map((x) => x[0]); },
+  remote(key, text, st) {
+    const t = chTarget(key); if (!t.id || key === "AI") return;
+    const c = cid(); L.sent.add(c); chS("iqSentCids", [...L.sent].slice(-400));
+    chPost(t.id, { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || "…", st: st || null, cid: c, to: t.to || null });
+    return c;
+  },
+  send(key, m) {
+    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker);
+    chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.reply ? { reply: m.reply } : {}));
+    try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch {}
+  },
+  qs(targets, text) { if (!text) return; targets.forEach((n) => { const k = n.replace(/\(.*\)/, "").trim(); if (k && k !== "AI") this.remote(k, text); }); },
+  shareGroup(g) { if (!L.on) return; chPost("meta_groups", { text: JSON.stringify(g).slice(0, 1000) }); },
+  hrefOf: chHrefOf,
+  start(db, fs, me) {
+    if (L.on) return; L.db = db; L.fs = fs; L.me = me; L.on = true;
+    chGroupsAll().forEach((g) => chListen(g.gid, g.key, false));
+    chListen("dm_" + slug(me), null, true);
+    chGroupDefs();
+  },
+  total() { const U = chJ("iqUnread", {}); return Object.values(U).reduce((a, b) => a + (+b || 0), 0); },
+  status() { return L.on ? (L.err ? "blad: " + L.err : "online") : "wyłączony"; }
 };

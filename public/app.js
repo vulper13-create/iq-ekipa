@@ -4,7 +4,7 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=14";
+import { mount, show } from "./runtime.js?v=15";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -44,6 +44,7 @@ function showProto() {
   const p = document.getElementById("proto");
   p.hidden = false;
   if (!protoMounted) { mount(); protoMounted = true; }
+  try { window.IQ.chat.start(db, { collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp }, name); } catch (e) { console.warn("czat start", e); }
   show(location.hash.slice(1).replace(/[^A-Za-z0-9_.]/g, "") || "Main.dc.html");
 }
 function showPilot() {
