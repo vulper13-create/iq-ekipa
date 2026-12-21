@@ -251,7 +251,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=82");
+  const res = await fetch("screens/" + name + "?v=83");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -591,8 +591,10 @@ window.IQ = {
     const pinned = P.g.map((f) => G.find((x) => x[0] === f)).filter(Boolean).filter((g) => g[0] !== cur);
     o.homeOn = pinned.some((g) => g[0] === "Czat.dc.html"); o.homeUn = UN["Czat.dc.html"] || 0; o.hasHomeUn = o.homeUn > 0;
     const right = pinned.filter((g) => g[0] !== "Czat.dc.html");
-    const n = right.length, GAP = 4, AV = 500, H = n ? Math.min(126, Math.floor((AV - (n - 1) * GAP) / n)) : 0, span = n * H + (n - 1) * GAP;
-    o.edgesR = right.map((g, i) => ({ href: g[0], name: g[1], un: g[2] > 99 ? "99+" : g[2], hasUn: g[2] > 0, css: "height:" + H + "px;margin-top:" + Math.round(-span / 2 + i * (H + GAP)) + "px;background:" + g[3] + ";color:" + g[4] + ";font-size:11px" }));
+    const n = right.length, GAP = 4, AV = 400, H = n ? Math.min(142, Math.floor((AV - (n - 1) * GAP) / n)) : 0, span = n * H + (n - 1) * GAP;
+    // nazwa w jednej linii; gdy zakladka za krotka: dwie linie po calych slowach (i bez strzalki)
+    const tabFont = (nm) => { const one = (H - 36) / (nm.length * 0.6); if (one >= 9.5) return "font-size:" + Math.min(11, one).toFixed(1) + "px"; const lw = Math.max(...nm.split(/\s+/).map((x) => x.length)); return "font-size:" + Math.max(8, Math.min(11, (H - 14) / (lw * 0.62))).toFixed(1) + "px;--tl:2;--ar:none"; };
+    o.edgesR = right.map((g, i) => ({ href: g[0], name: g[1], un: g[2] > 99 ? "99+" : g[2], hasUn: g[2] > 0, css: "height:" + H + "px;margin-top:" + Math.round(-span / 2 + i * (H + GAP)) + "px;background:" + g[3] + ";color:" + g[4] + ";" + tabFont(g[1]) }));
     const pmap = (e) => { const on = P.p.includes(e[3]); const ai = e[1] === "ai"; return { href: e[0], cls: e[1], ini: e[2], name: ai ? "Asystent AI" : e[3], first: ai ? "AI" : e[3].split(" ")[0], role: e[4], un: e[5], hasUn: e[5] > 0, isAi: ai, notAi: !ai, on, pill: on ? "Przypięty" : "Przypnij", pbg: on ? "#FFC93C" : "#E3E8F2", lbl: (on ? "Odepnij: " : "Przypnij: ") + (ai ? "Asystent AI" : e[3]),
       tog: () => { if (!on && P.p.length >= MAX) { self.state.pinMsg = "Masz już " + MAX + " przypiętych kafli. Odepnij kogoś (także AI), żeby przypiąć następną."; self.setState({ _p: Date.now() }); return; } upd((p) => { p.p = on ? p.p.filter((x) => x !== e[3]) : p.p.concat(e[3]); }, false); } }; };
     const strip = P.p.map((nm) => PE.find((x) => x[3] === nm)).filter(Boolean);
@@ -1015,7 +1017,7 @@ document.addEventListener("click", (e) => {
   const a = b.getAttribute("data-act"), d = document.documentElement;
   if (a === "fs") {
     const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    try { if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) { toast("Ta przeglądarka nie pozwala na pełny ekran. Przypnij aplikację do ekranu telefonu."); return; } const p = f.call(d); if (p && p.catch) p.catch(() => toast("Przeglądarka odmówiła pełnego ekranu. Przypnij aplikację do ekranu telefonu.")); } } catch { toast("Przeglądarka odmówiła pełnego ekranu."); }
+    try { if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) { toast("Ta przeglądarka nie pozwala na pełny ekran. Przypnij aplikację do ekranu telefonu."); return; } const p = f.call(d); if (p && p.then) p.then(() => toast("Pełny ekran chowa pasek z godziną i baterią. Aby wrócić, dotknij tej ikony jeszcze raz."), () => {}); if (p && p.catch) p.catch(() => toast("Przeglądarka odmówiła pełnego ekranu. Przypnij aplikację do ekranu telefonu.")); } } catch { toast("Przeglądarka odmówiła pełnego ekranu."); }
   } else if (a === "install") {
     if (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches) { toast("Aplikacja jest już przypięta i uruchomiona z ekranu telefonu."); return; }
     if (iqPrompt) { const p = iqPrompt; iqPrompt = null; p.prompt(); return; }

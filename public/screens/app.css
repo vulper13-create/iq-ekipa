@@ -65,3 +65,9 @@ details.dd{position:relative;z-index:30}details.dd .dl2{position:absolute;left:0
 
 .edge .bd{position:absolute;top:-8px;left:-9px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#E5484D;color:#fff;display:grid;place-items:center;font-style:normal;writing-mode:horizontal-tb;border:2px solid #fff;z-index:6}
 .edge.l .bd{left:auto!important;right:-9px!important}
+/* czaty grupowe: tytul zawsze w jednej linii (naglowek i pasek kafli nie skacza), zakladki bez lamania nazw */
+details.dd.top h1{font-size:23px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edge{box-sizing:border-box;padding:7px 0;gap:4px}
+.edge.l{height:142px!important;margin-top:-71px!important}
+.edge svg{flex:none;width:14px;height:14px;display:var(--ar,block)}
+.edge span{flex:0 1 auto;min-height:0;max-width:30px;line-height:14px;text-align:center;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--tl,1);overflow:hidden}
