@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=48");
+  const res = await fetch("screens/" + name + "?v=49");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -787,7 +787,8 @@ window.IQ.share = {
   extras() { return SH.x.slice(); },
   pick(cb) { shSheet({ title: "Wyślij też do", sel: SH.x, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz odbiorców", done: (ks) => { SH.x = ks; cb && cb(); } }); },
   clear() { SH.x = []; },
-  flush(m, cur) { const ks = SH.x.filter((k) => k !== cur); ks.forEach((k) => window.IQ.chat.send(k, { text: m.text || "", sticker: m.sticker })); if (SH.x.length) { SH.x = []; } return ks.length; },
+  shrink: shShrink,
+  flush(m, cur) { const ks = SH.x.filter((k) => k !== cur); if (m.img) { SH.x.forEach((k) => { const g = SH_SITES.find((n) => "G:" + n === k); if (g) { try { const P = chJ("iqSitePhotos", []); P.push({ site: g, img: m.img, text: m.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} } }); } ks.forEach((k) => window.IQ.chat.send(k, { text: m.text || "", sticker: m.sticker, img: m.img })); if (SH.x.length) { SH.x = []; } return ks.length; },
   open(o) {
     shSheet({ title: o.title || (o.fwd ? "Przekaż dalej" : "Wyślij"), anchor: o.anchor, preview: o.pop ? 0 : 1, text: o.text, img: o.img, caption: !o.pop && !!o.img && !o.fwd, cap: o.cap, sites: !o.pop && !!o.img, sel: o.keys || [],
       ok: (n, site) => o.pop ? (n ? "Przekaż (" + n + ")" : "Wybierz odbiorców") : (n || site) ? "Wyślij" + (n ? " do " + n : "") + (site ? " + przypisz do budowy" : "") : "Wybierz odbiorców lub budowę",
