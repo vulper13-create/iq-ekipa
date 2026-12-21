@@ -54,7 +54,9 @@ const PEN=["#C62F3A","#2F6FED","#12805A","#C2410C","#6D4AE8","#14213D","#FFC93C"
 const TODAY="2026-12-20";const DLAB={all:"Cały czas",today:"Dziś","7":"7 dni","30":"30 dni"};const DORD=["all","today","7","30"];
 const NAMES={U:"Usterka",K:"Kolizja",Z:"Zadanie",F:"Zdjęcie",S:"Studnia",P:"Przecisk",M:"Pomiar"};
 const DEF=FS?{x:73,y:-206,s:1.79}:{x:0,y:0,s:1};const DEF0={x:0,y:0,s:1},DEF1={x:73,y:-206,s:1.79};
-const s=this.state||{};
+let s=this.state||{};
+{let G=null;try{G=JSON.parse(sessionStorage.getItem("iqPinGo")||"null");}catch(e){}
+ if(G&&!s._init){const me=this;s=Object.assign({},s,{sheet:G.sh,sel:G.n,_init:1,view:DEF});setTimeout(()=>{try{sessionStorage.removeItem("iqPinGo");}catch(e){}me.setState({sheet:G.sh,sel:G.n,_init:1,view:DEF});},0);}}
 const sheet=s.sheet||0,tool=s.tool||"pan",view=s.view||DEF,filter=s.filter||"all";
 const pins=s.pins||C.pins,strokes=s.strokes||{},meas=s.meas||{},pend=s.pend||null,sel=s.sel||null,showList=!!s.showList;
 const dateF=s.dateF||"all",shape=s.shape||"free",notes0=s.notes||C.notes||[],openNote=s.openNote||0,ndraft=(s.ndraft==null?"Uwaga":s.ndraft);
