@@ -251,7 +251,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=81");
+  const res = await fetch("screens/" + name + "?v=82");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -996,6 +996,7 @@ document.addEventListener("click", (e) => {
   const t = e.target; if (!t || !t.closest) return;
   const inp = t.matches && t.matches("input[type=file][capture]") ? t : (t.closest("label") && t.closest("label").querySelector("input[type=file][capture]"));
   if (!inp || inp.dataset.iqNoCam) return;
+  if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return; /* telefon: systemowy aparat */
   e.preventDefault(); e.stopPropagation(); openCamera(inp);
 }, true);
 /* zdjecie z ekranu Dzis -> zdjecia budowy */
