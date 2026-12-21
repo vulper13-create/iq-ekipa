@@ -245,8 +245,10 @@ function walk(n, sc, parent) {
 }
 
 async function load(name) {
+  const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
+  if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=12");
+  const res = await fetch("screens/" + name + "?v=13");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -550,6 +552,7 @@ window.IQ = {
     const IQ = this, MAX = 5, MAXG = 5;
     const G = [["Czat.dc.html", "Cała firma", 2, "#2F6FED", "#fff"], ["CzatBudowy.dc.html", "Hala Wilanów", 1, "#FFC93C", "#14213D"], ["CzatGrupa.dc.html", "Ekipa z Otwocka", 0, "#6D4AE8", "#fff"], ["CzatBiuro.dc.html", "Biuro", 0, "#12805A", "#fff"],
       ["CzatUrsynow.dc.html", "Światłowód Ursynów", 0, "#0E7490", "#fff"], ["CzatMokotow.dc.html", "Biurowiec Mokotów", 0, "#C2410C", "#fff"], ["CzatSzkola.dc.html", "Szkoła", 0, "#475569", "#fff"], ["CzatReka.dc.html", "RĘKA", 0, "#9D174D", "#fff"]];
+    try { (JSON.parse(localStorage.getItem("iqCGroups") || "[]")).forEach((c) => G.push(["CzatMoja_" + c.id + ".dc.html", c.name, 0, c.color || "#6D4AE8", "#fff"])); } catch (e) {}
     const PE = [["Asystent.dc.html", "ai", "AI", "AI", "asystent AI", 0], ["DmPiotrW.dc.html", "blue", "PW", "Piotr W.", "elektryk", 0], ["DmMateuszP.dc.html", "blue", "MP", "Mateusz P.", "elektryk", 0], ["DmKamilK.dc.html", "blue", "KK", "Kamil K.", "elektryk", 0], ["DmKarolC.dc.html", "blue", "KC", "Karol C.", "elektryk", 0], ["DmKacperN.dc.html", "blue", "KN", "Kacper N.", "elektryk", 0], ["DmJakubD.dc.html", "green", "JD", "Jakub D.", "światłowody", 0], ["DmJaroslawL.dc.html", "green", "JL", "Jarosław L.", "światłowody", 0], ["DmAndrzejM.dc.html", "green", "AM", "Andrzej M.", "spawacz", 0], ["DmPatrykK.dc.html", "green", "PK", "Patryk K.", "kierowca", 0], ["DmKrzysztofA.dc.html", "green", "KA", "Krzysztof A.", "pomocnik", 0], ["DmMichalM.dc.html", "orange", "MM", "Michał M.", "elektryk", 0], ["DmSebastianT.dc.html", "orange", "ST", "Sebastian T.", "pomocnik", 0], ["DmMaciejW.dc.html", "orange", "MW", "Maciej W.", "elektryk SEP", 0], ["DmGuramiJ.dc.html", "orange", "GJ", "Gurami J.", "monter", 0], ["DmStanislawK.dc.html", "orange", "SK", "Stanisław K.", "monter", 0], ["DmPiotrR.dc.html", "orange", "PR", "Piotr R.", "monter", 0], ["DmRafalR.dc.html", "orange", "RR", "Rafał R.", "monter", 0], ["DmJakubO.dc.html", "green", "JO", "Jakub O.", "monter", 0], ["DmBartoszA.dc.html", "green", "BA", "Bartosz A.", "monter", 0], ["DmRuslan.dc.html", "green", "RU", "Rusłan", "monter", 0], ];
     const UD = { "Czat.dc.html": 3, "CzatBudowy.dc.html": 2, "CzatGrupa.dc.html": 5, "CzatBiuro.dc.html": 1, "CzatUrsynow.dc.html": 4, "CzatMokotow.dc.html": 2, "CzatSzkola.dc.html": 7, "CzatReka.dc.html": 1, "DmPiotrW.dc.html": 3, "DmMateuszP.dc.html": 2, "DmKarolC.dc.html": 1, "DmJaroslawL.dc.html": 4, "DmRafalR.dc.html": 1 };
     let UN = {}; try { UN = JSON.parse(localStorage.getItem("iqUnread") || "null") || {}; } catch {}
