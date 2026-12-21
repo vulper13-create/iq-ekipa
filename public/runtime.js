@@ -78,7 +78,7 @@ async function load(name) {
 
 let root, frame, current = null, token = 0;
 
-const isDesk = () => { try { return localStorage.getItem("iqView") === "desk"; } catch { return false; } };
+const isDesk = () => false;
 const IC_PC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 21h8M12 16.5V21"/></svg>';
 const IC_PH = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
 function side() {
