@@ -19,12 +19,12 @@ o.catRows=CL.map((n,i)=>({name:n,ren:(e)=>{CL[i]=e.target.value;saveC();},del:()
 o.netTxt=z(netA);o.vatTxt=z(vatA);o.grossTxt=z(gross);
 o.desc=desc;o.amt=amt;o.site=site;o.photoTxt=s.ph?'✓ Zdjęcie dodane':'';
 o.photo=(e)=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;self.setState({ph:true,ocr:'run',ocrP:-1,ocrMsg:'',err:''});
- import('./ocr.js?v=79').then(m=>m.readReceipt(fl,p=>self.setState({ocrP:p}))).then(r=>{
+ import('./ocr.js?v=80').then(m=>m.readReceipt(fl,p=>self.setState({ocrP:p}))).then(r=>{
   const st={ocr:'done',ocrP:100,invOpen:true},msg=[];
   if(r.total>0){st.amt=String(r.total.toFixed(2)).replace('.',',');msg.push('kwota '+st.amt+' zł'+(r.sure?'':' (sprawdź cyfry!)'));}
   const cur=self.state||{};
-  if(r.seller)st.seller=r.seller;if(r.nip)st.nip=r.nip;if(r.date)st.date=r.date;if(r.no)st.docNo=r.no;if(r.total>0&&r.vat!=null){const q=r.vat/(r.total-r.vat);st.rate=Math.abs(q-.23)<.02?0:Math.abs(q-.08)<.02?1:Math.abs(q-.05)<.02?2:(r.vat===0?3:0);}
-  if(r.seller&&!String(cur.desc||'').trim()){st.desc='Zakupy – '+r.seller;msg.push('sprzedawca '+r.seller);}
+  if(r.seller)st.seller=r.seller;if(r.nip)st.nip=r.nip;if(r.bnip)st.bnip=r.bnip;if(r.date)st.date=r.date;if(r.no)st.docNo=r.no;if(r.total>0&&r.vat!=null){const q=r.vat/(r.total-r.vat);st.rate=Math.abs(q-.23)<.02?0:Math.abs(q-.08)<.02?1:Math.abs(q-.05)<.02?2:(r.vat===0?3:0);}
+  if(r.fuel){if(!String(cur.desc||'').trim())st.desc='Paliwo';st.cat=2;}
   if(r.pay==='karta'){st.pay=0;msg.push('płatność kartą');}else if(r.pay==='gotówka'){st.pay=2;msg.push('gotówka');}
   if(r.nip)msg.push('NIP '+r.nip+(r.nipValid?'':' (?)'));if(r.date)msg.push('data '+r.date);if(r.vat!=null)msg.push('VAT '+String(r.vat.toFixed(2)).replace('.',',')+' zł');
   st.ocrMsg=msg.length?('✓ Odczytano ze zdjęcia – sprawdź dane.'+(r.total>0&&!r.sure?' Kwota niepewna!':'')+(r.nip&&!r.nipValid?' NIP niepewny!':'')+((r.fixes||[]).length?' Poprawiono: '+r.fixes.join(', ')+'.':'')):'Nie udało się odczytać danych. Wpisz je ręcznie albo zrób wyraźniejsze zdjęcie (od góry, bez cienia).';

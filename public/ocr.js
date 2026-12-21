@@ -40,6 +40,14 @@ export function parseReceipt(text, today = new Date()) {
   }
   /* NIP */
   for (const l of lines) { const m = l.match(/NIP[:\s.]*([0-9OoIl\- ]{10,16})/i); if (m) { const d = m[1].replace(/[Oo]/g, "0").replace(/[Il]/g, "1").replace(/\D/g, ""); if (d.length === 10) { res.nip = d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5, 7) + "-" + d.slice(7); res.nipValid = nipOk(d); break; } } }
+  /* NIP nabywcy: linia z "nabywca/odbiorca" + NIP (ta sama lub nastepne), albo drugi, rozny NIP na paragonie */
+  { const fmt = (d) => d.slice(0, 3) + "-" + d.slice(3, 5) + "-" + d.slice(5, 7) + "-" + d.slice(7), clean = (x) => x.replace(/[Oo]/g, "0").replace(/[Il]/g, "1").replace(/\D/g, "");
+    const found = []; lines.forEach((l, i) => { const re = /NIP\s*(?:nabywcy|odbiorcy|kupuj[aą]cego)?[:\s.\-]*([0-9OoIl][0-9OoIl\- ]{8,14})/gi; let m; while ((m = re.exec(l))) { const d = clean(m[1]); if (d.length === 10) found.push({ i, d, ctx: (lines[i - 1] || "") + " " + l.slice(0, m.index) + " " + m[0].slice(0, 20) }); } });
+    const buy = found.find((x) => /nabywc|odbiorc|kupuj/i.test(x.ctx)) || found.find((x) => x.d !== found[0].d && found[0] && x.i > found[0].i);
+    if (buy && (!found[0] || buy !== found[0] || /nabywc|odbiorc/i.test(buy.ctx))) { res.bnip = fmt(buy.d); res.bnipValid = nipOk(buy.d); }
+    if (res.bnip && res.nip && res.bnip === res.nip) { res.bnip = ""; res.bnipValid = false; } }
+  /* paliwo */
+  res.fuel = /(\bPB ?9[58]\b|\bON\b.*(l|ltr)|diesel|benzyn|olej nap[eę]dowy|\bLPG\b|\bpaliwo\b|\bVERVA\b|\bE ?95\b|\bUnleaded\b)/i.test(raw) || /\b(orlen|bp|shell|circle k|moya|lotos|amic)\b/i.test(lines.slice(0, 4).join(" "));
   /* data */
   const ok = (y, mo, d) => { const dt = new Date(y, mo - 1, d); return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt - today < 1000 * 3600 * 24 && today - dt < 1000 * 3600 * 24 * 800 ? dt : null; };
   const p2 = (n) => String(n).padStart(2, "0");
