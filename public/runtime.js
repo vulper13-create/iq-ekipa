@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=34");
+  const res = await fetch("screens/" + name + "?v=35");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -781,6 +781,7 @@ function shSheet(cfg) {
 }
 function shRefresh() { try { chRefresh(); chScroll(); if (current && current.setState) current.setState({ _r: Date.now() }); } catch {} }
 window.IQ.share = {
+  close() { const o = document.getElementById("iqShare"); if (o) o.remove(); },
   extras() { return SH.x.slice(); },
   pick(cb) { shSheet({ title: "Wyślij też do", sel: SH.x, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz odbiorców", done: (ks) => { SH.x = ks; cb && cb(); } }); },
   clear() { SH.x = []; },
