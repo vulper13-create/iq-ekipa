@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=46");
+  const res = await fetch("screens/" + name + "?v=47");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -927,3 +927,13 @@ document.addEventListener("click", (e) => {
   }
   setInterval(tick, 500);
 })();
+
+/* ---------- Dotkniecie pustego pola czatu zamyka menu, dymki i panele ---------- */
+document.addEventListener("click", (e) => {
+  if (!/^(Czat|Dm)/.test(location.hash.slice(1))) return;
+  const t = e.target; if (!t.closest || !t.closest("#frame")) return;
+  if (t.closest("button,a,input,textarea,label,select,svg,img,[data-qt],[data-sid],#iqShare,#iqUnr,#iqTabs,summary,details")) return;
+  if (!t.closest(".body,.chat,[data-chat],[data-mid]")) return;
+  window.IQ.share.close();
+  try { if (current && current.setState) current.setState({ sel: 0, emoji: false, attach: false, rm: {}, rec: false }); } catch {}
+}, false);
