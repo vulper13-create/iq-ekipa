@@ -5,7 +5,8 @@ import * as DD from "./desk-data.js";
 import { htmlModal, $, esc, nf, zl, pc, short, norm, chip, bar, UI, saveFold, card, kpi, sub2, TB, tbl, csv, download, bars, line, donut, hbars, openForm, confirmBox, modalClick, closeModal, toast } from "./desk-ui.js";
 const { SITES, WORKERS, BRIG, E, MAT, MOVES, REQ, FIN, MONTHS, INV, TASKS, PROT, DOCS, CATS, STAGES, STAGE_IDX, TODAY, iso, D, addD, mLabel, labCost, SUPPLIERS, ORDERS, DIARY, CO, EQUIP, LEAVE, PLAN, APPR, AUDIT, uid, log, persist, recompute, resetDB, mergeForms } = DD;
 
-const auth = getAuth(initializeApp(firebaseConfig));
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
 onAuthStateChanged(auth, (u) => { if (!u) location.replace("index.html"); else boot(); });
 
 /* ---------- stan, role ---------- */
@@ -263,19 +264,150 @@ V.zlecenia = () => {
   return tabs + `<div class="grid g4">${kpi("Zlecenia", rows.length, sub2("Aktywne", rows.filter((s) => s.status === "W toku" || s.status === "Odbiory").length))}${kpi("Wartość zleceń", zl(val), "")}${kpi("Średni postęp (ważony)", pc(pw), "")}${kpi("W opóźnieniu", late, "", late ? "neg" : "pos")}</div>` + tools([e && B("+ Nowe zlecenie", 'data-add="sites"')]) + card("Harmonogram budów", `<svg viewBox="0 0 ${Wd} ${30 + rows.length * RH}" width="100%" style="max-height:${40 + rows.length * 34}px">${g}</svg>`) + tbl("zlecenia", cols, rows, { title: "Lista zleceń", row: (s) => s.id, sel: (s) => s.id === S.sel, ent: "sites", can: e }) + det;
 };
 
+/* ---------- Planer przydzialow: wykres Gantta (kafelki w kolorze budowy) ---------- */
+const SITE_COLS = { W: "#2F6FED", U: "#12805A", M: "#C2410C", S: "#7C3AED", R: "#0E7490" };
+const COL_FALL = ["#B45309", "#9D174D", "#475569", "#0369A1", "#4D7C0F"];
+const sCol = (id) => { const x = SITES.find((q) => q.id === id); if (!x) return "#9AA6BD"; return x.c || SITE_COLS[id] || COL_FALL[SITES.indexOf(x) % COL_FALL.length]; };
+const PS = { sel: new Set(), anchor: null, brush: null, undo: [] };
+const pkey = (w, d) => w + "|" + d;
+const pparse = (k) => { const i = k.lastIndexOf("|"); return [k.slice(0, i), k.slice(i + 1)]; };
+const planDays = () => { const base = D(TODAY), dow = (base.getUTCDay() + 6) % 7, start = addD(base, -dow + 7 * (S.pw || 0)), out = []; for (let i = 0; i < 14; i++) { const d = addD(start, i), wd = d.getUTCDay(); if (wd !== 0 && wd !== 6) out.push(iso(d)); } return out; };
+const planLeave = (w, d) => LEAVE.find((l) => l.w === w && l.st === "Zatwierdzony" && l.from <= d && l.to >= d);
+const planGet = (w, d) => { if (planLeave(w, d)) return "#"; const v = PLAN[pkey(w, d)]; if (v !== undefined) return v; const wk = WORKERS.find((x) => x.n === w); return wk ? (wk.site || "") : ""; };
+const planCtx = () => ({ days: planDays(), ws: WORKERS.filter((w) => !fv("b") || w.b === fv("b")) });
+const PX = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("iqPlanX") || "{}"); } catch {} return Object.assign({ pub: {}, pubAt: null, pubBy: null, sent: {}, sentAt: null, log: [], out: [], auto: "man" }, o); })();
+const pxSave = () => { try { localStorage.setItem("iqPlanX", JSON.stringify(PX)); } catch {} };
+const nowStr = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return p(d.getDate()) + "." + p(d.getMonth() + 1) + " " + p(d.getHours()) + ":" + p(d.getMinutes()); };
+const defOf = (w) => { const wk = WORKERS.find((x) => x.n === w); return wk ? (wk.site || "") : ""; };
+const snapGet = (snap, k) => { const v = snap[k]; if (v !== undefined) return v; return defOf(pparse(k)[0]); };
+const siteN = (v) => v === "#" ? "urlop" : v ? (SITES.find((x) => x.id === v) || { n: v }).n : "wolne";
+const diffKeys = (a, b) => { const ks = new Set([...Object.keys(a), ...Object.keys(b)]), out = []; ks.forEach((k) => { const [w, d] = pparse(k); if (planLeave(w, d)) return; if (snapGet(a, k) !== snapGet(b, k)) out.push(k); }); return out.sort((x, y) => pparse(x)[0].localeCompare(pparse(y)[0]) || pparse(x)[1].localeCompare(pparse(y)[1])); };
+const planDirty = () => diffKeys(PX.pub, PLAN);
+const planUnsent = () => diffKeys(PX.sent, PX.pub);
+const planApply = (changes, txt) => { const prev = [], items = []; let n = 0; changes.forEach(([k, v]) => { const [w, d] = pparse(k); if (planLeave(w, d)) return; const was = planGet(w, d); if (was === v) return; prev.push([k, PLAN[k]]); items.push({ k, a: was, b: v }); PLAN[k] = v; n++; }); if (!n) return 0; PS.undo.push(prev); if (PS.undo.length > 60) PS.undo.shift(); PX.log.unshift({ ts: nowStr(), who: S.role, txt: txt || "zmieniono", items }); PX.log = PX.log.slice(0, 200); pxSave(); after("Plan przydziałów: " + (txt || "zmieniono") + " (" + n + " kafli)"); return n; };
+const planUndo = () => { const p = PS.undo.pop(); if (!p) return toast("Nie ma czego cofnąć."); const items = []; p.forEach(([k, v]) => { const [w, d] = pparse(k); items.push({ k, a: planGet(w, d), b: v === undefined ? defOf(w) : v }); if (v === undefined) delete PLAN[k]; else PLAN[k] = v; }); PX.log.unshift({ ts: nowStr(), who: S.role, txt: "cofnięto zmianę", items }); pxSave(); after("Plan przydziałów: cofnięto zmianę"); };
+const msgFor = (w, keys) => { const rows = keys.filter((k) => pparse(k)[0] === w).map((k) => { const d = pparse(k)[1], dd = D(d); return ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "So"][dd.getUTCDay()] + " " + dm(d) + ": " + siteN(snapGet(PX.pub, k)); }); return "📅 Zmiana w planie pracy – " + w + "\n" + rows.slice(0, 14).join("\n") + (rows.length > 14 ? "\n… i " + (rows.length - 14) + " więcej" : "") + "\n(zatwierdził: " + PX.pubBy + ", " + PX.pubAt + ")"; };
+async function planSend(auto) {
+  const keys = planUnsent(); if (!keys.length) return toast("Brak nowych zatwierdzonych zmian do wysłania.");
+  const who = [...new Set(keys.map((k) => pparse(k)[0]))], ok = [], fail = [];
+  let fm = null; try { fm = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"); } catch {}
+  const db = fm ? (() => { try { return fm.getFirestore(fbApp); } catch { return null; } })() : null;
+  const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/Ł/g, "L").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase();
+  for (const w of who) {
+    const text = msgFor(w, keys).slice(0, 1000);
+    try { if (!db) throw 0; await fm.addDoc(fm.collection(db, "sites", "dm_" + slug(w), "messages"), { name: "Piotr W.", text, st: null, cid: "pl" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), to: w, ts: fm.serverTimestamp() }); ok.push(w); } catch { fail.push(w); }
+  }
+  const at = nowStr(); PX.out.unshift({ ts: at, auto: !!auto, ok, fail, n: keys.length, role: S.role });
+  PX.out = PX.out.slice(0, 50); if (!fail.length) { PX.sent = Object.assign({}, PX.pub); PX.sentAt = at; }
+  PX.log.unshift({ ts: at, who: auto ? "automat" : S.role, txt: "wysłano zmiany do: " + (ok.join(", ") || "nikt") + (fail.length ? " · błąd: " + fail.join(", ") : ""), items: [] });
+  pxSave(); after("Plan przydziałów: wysłano zmiany do " + ok.length + " osób"); toast(fail.length ? "Nie wysłano do: " + fail.join(", ") + ". Spróbuj ponownie." : "Wysłano do " + ok.length + " osób (czat w telefonach).");
+}
+function planApprove() {
+  const d = planDirty(); if (!d.length) return toast("Brak zmian do zatwierdzenia.");
+  PX.pub = Object.assign({}, PLAN); PX.pubAt = nowStr(); PX.pubBy = S.role;
+  PX.log.unshift({ ts: PX.pubAt, who: S.role, txt: "ZATWIERDZONO plan (" + d.length + " zmian)", items: [] }); pxSave(); after("Plan przydziałów: zatwierdzono (" + d.length + " zmian)");
+  if (PX.auto === "auto") planSend(true);
+}
+function planDiscard() { const d = planDirty(); Object.keys(PLAN).forEach((k) => { if (k.includes("|")) delete PLAN[k]; }); Object.assign(PLAN, PX.pub); PS.undo = []; PS.sel.clear(); PX.log.unshift({ ts: nowStr(), who: S.role, txt: "odrzucono niezatwierdzone zmiany (" + d.length + ")", items: [] }); pxSave(); after("Plan przydziałów: odrzucono zmiany"); }
+function planner(e) {
+  const { days, ws } = planCtx(), act = SITES.filter((x) => x.status !== "Zakończona"), nSel = PS.sel.size;
+  const WD = ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "So"];
+  const legend = act.map((x) => `<button class="lg ${PS.brush === x.id ? "on" : ""}" data-pbr="${x.id}" style="--c:${sCol(x.id)}" title="${nSel ? "Przypisz zaznaczone do tej budowy" : "Pędzel: maluj kafelki tą budową"}"><i></i>${esc(x.n)}</button>`).join("") + `<button class="lg ${PS.brush === "" ? "on" : ""}" data-pbr="_free" style="--c:#C9D2E3"><i></i>Wolne</button>`;
+  const head = `<div class="ph0"></div>` + days.map((d) => `<div class="ph ${d === TODAY ? "today" : ""}" data-pcol="${d}">${WD[D(d).getUTCDay()]} ${dm(d)}</div>`).join("");
+  const body = ws.map((w) => {
+    const vals = days.map((d) => planGet(w.n, d));
+    return `<div class="pw" data-prow="${esc(w.n)}"><b>${esc(w.n)}</b><span class="note">${esc(BRIG[w.b].split(" – ")[0])}</span></div>` + days.map((d, i) => {
+      const v = vals[i], k = pkey(w.n, d);
+      if (v === "#") { const l = planLeave(w.n, d); return `<div class="pc"><div class="pt lv" data-pk="${esc(k)}">${esc(l.type)}</div></div>`; }
+      const jl = i > 0 && v && vals[i - 1] === v, jr = i < days.length - 1 && v && vals[i + 1] === v, st = SITES.find((x) => x.id === v);
+      return `<div class="pc"><div class="pt ${v ? "" : "free"} ${PS.sel.has(k) ? "sel" : ""} ${jl ? "jl" : ""} ${jr ? "jr" : ""}" data-pk="${esc(k)}" style="--c:${v ? sCol(v) : "#C9D2E3"}" title="${esc(w.n)} · ${dm(d)} · ${esc(st ? st.n : "wolne")}">${jl ? "&nbsp;" : esc(st ? st.n : "wolne")}</div></div>`;
+    }).join("");
+  }).join("");
+  const sums = act.map((x) => `<div class="pf"><i style="background:${sCol(x.id)}"></i>${esc(x.n)}</div>` + days.map((d) => { const c = ws.filter((w) => planGet(w.n, d) === x.id).length; return `<div class="pf n">${c || "·"}</div>`; }).join("")).join("");
+  const tot = `<div class="pf t">Razem w pracy</div>` + days.map((d) => `<div class="pf n t">${ws.filter((w) => { const v = planGet(w.n, d); return v && v !== "#"; }).length}</div>`).join("");
+  const tools = e ? `<div class="plbar"><span class="note">Zaznaczono: <b>${nSel}</b></span>${nSel === 2 ? `<button class="btn sm" data-psw="1">⇄ Zamień miejscami</button>` : ""}${nSel ? `<button class="btn sm" data-pfree="1">Wolne (Del)</button><button class="btn sm" data-pclr="1">Odznacz (Esc)</button>` : ""}${PS.undo.length ? `<button class="btn sm" data-pundo="1">↶ Cofnij (Ctrl+Z)</button>` : ""}<span style="flex:1"></span><button class="btn sm" data-pwk="-1">‹ Wcześniej</button><button class="btn sm" data-pwk="0">Ten tydzień</button><button class="btn sm" data-pwk="1">Później ›</button></div>` : `<div class="plbar"><span style="flex:1"></span><button class="btn sm" data-pwk="-1">‹ Wcześniej</button><button class="btn sm" data-pwk="0">Ten tydzień</button><button class="btn sm" data-pwk="1">Później ›</button></div>`;
+  const help = e ? `Kliknij kafel, aby go zaznaczyć (Ctrl = dodaj, Shift = zakres). Nazwisko zaznacza cały wiersz, data całą kolumnę. Przeciągnij kafel(e) na inny, aby przenieść lub zamienić miejscami (Alt = kopiuj). Kolor budowy z listy przypisuje zaznaczone kafle. Bez zaznaczenia kolor działa jak pędzel.` : `Podgląd planu. Edycja wymaga uprawnień kierownika.`;
+  const dirty = planDirty(), unsent = planUnsent(), nw = new Set(unsent.map((k) => pparse(k)[0])).size;
+  const status = dirty.length ? `<div class="pst y"><b>Wersja robocza</b> · ${dirty.length} niezatwierdzonych zmian (${new Set(dirty.map((k) => pparse(k)[0])).size} os.)${e && canApprove() ? ` <button class="btn sm p" data-papp="1">✔ Zatwierdź plan</button><button class="btn sm d" data-pdis="1">Odrzuć zmiany</button>` : e ? ` <span class="note">Zatwierdzić może kierownik lub właściciel.</span>` : ""}</div>` : `<div class="pst g"><b>Plan zatwierdzony ✓</b> ${PX.pubAt ? "· " + esc(PX.pubAt) + " · " + esc(PX.pubBy) : "· wersja wyjściowa"}${unsent.length && e && canApprove() ? ` · <b>${nw}</b> os. czeka na powiadomienie <button class="btn sm p" data-psend="1">Wyślij zmiany ekipie</button>` : unsent.length ? "" : PX.sentAt ? " · wysłano ekipie " + esc(PX.sentAt) : ""}</div>`;
+  const setts = e ? `<div class="plbar"><label class="note">Wysyłanie zmian ludziom:&nbsp;<select data-paut="1"><option value="man" ${PX.auto === "man" ? "selected" : ""}>Ręcznie (przyciskiem)</option><option value="auto" ${PX.auto === "auto" ? "selected" : ""}>Automatycznie po zatwierdzeniu</option></select></label><span class="note">Osoba dostaje wiadomość na czacie w telefonie ze swoimi zmienionymi dniami.</span></div>` : "";
+  const hist = `<details class="phist"><summary>Historia zmian (${PX.log.length})</summary>${PX.log.length ? PX.log.slice(0, 40).map((l) => `<div class="phr"><b>${esc(l.ts)}</b> · ${esc(l.who)} · ${esc(l.txt)}${l.items.length ? `<div class="note">${l.items.slice(0, 8).map((i) => { const [w, d] = pparse(i.k); return esc(w) + " " + dm(d) + ": " + esc(siteN(i.a)) + " → " + esc(siteN(i.b)); }).join(" · ")}${l.items.length > 8 ? " · … +" + (l.items.length - 8) : ""}</div>` : ""}</div>`).join("") : `<div class="note">Brak zmian.</div>`}${PX.out.length ? `<div class="note" style="margin-top:8px"><b>Wysłane powiadomienia:</b> ${PX.out.slice(0, 5).map((o) => esc(o.ts) + (o.auto ? " (auto)" : "") + " → " + o.ok.length + " os.").join(" · ")}</div>` : ""}</details>`;
+  return card("Plan przydziału ludzi do budów", status + setts + `<div class="plbar"><span class="note" style="margin-right:4px">Budowy:</span>${legend}</div>${tools}<div class="note" style="margin-bottom:8px">${help}</div><div class="pgwrap"><div class="pgrid ${e ? "" : "ro"}" style="grid-template-columns:170px repeat(${days.length},minmax(66px,1fr))">${head}${body}${sums}${tot}</div></div>` + hist);
+}
+function wirePlan() {
+  let drag = null, ghost = null, hot = null;
+  const tileAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest(".pt[data-pk]") : null; };
+  const idxOf = (k) => { const { days, ws } = planCtx(), [w, d] = pparse(k); return [ws.findIndex((x) => x.n === w), days.indexOf(d), ws, days]; };
+  const paintDom = (t, v) => { t.style.setProperty("--c", v ? sCol(v) : "#C9D2E3"); t.classList.toggle("free", !v); };
+  const selectRect = (a, b) => { const [r1, c1] = idxOf(a), [r2, c2, ws, days] = idxOf(b); const out = new Set(); for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) { if (r < 0 || c < 0) continue; const k = pkey(ws[r].n, days[c]); if (planGet(ws[r].n, days[c]) !== "#") out.add(k); } return out; };
+  document.addEventListener("mousedown", (ev) => {
+    const t = ev.target.closest && ev.target.closest(".pt[data-pk]"); if (!t || ev.button !== 0 || !canE() || t.classList.contains("lv")) return;
+    ev.preventDefault();
+    if (PS.brush !== null && !PS.sel.size) { drag = { mode: "paint", seen: new Map() }; const k = t.dataset.pk; drag.seen.set(k, 1); paintDom(t, PS.brush); return; }
+    drag = { mode: "move", k: t.dataset.pk, sx: ev.clientX, sy: ev.clientY, on: false, ctrl: ev.ctrlKey || ev.metaKey, shift: ev.shiftKey };
+  });
+  document.addEventListener("mousemove", (ev) => {
+    if (!drag) return;
+    if (drag.mode === "paint") { const t = tileAt(ev.clientX, ev.clientY); if (t && !t.classList.contains("lv") && !drag.seen.has(t.dataset.pk)) { drag.seen.set(t.dataset.pk, 1); paintDom(t, PS.brush); } return; }
+    if (!drag.on) {
+      if (Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 5) return;
+      drag.on = true; drag.alt = ev.altKey;
+      if (!PS.sel.has(drag.k)) { PS.sel = new Set([drag.k]); PS.anchor = drag.k; view(); }
+      ghost = document.createElement("div"); ghost.className = "pghost"; const [w, d] = pparse(drag.k), v = planGet(w, d); ghost.style.setProperty("--c", v ? sCol(v) : "#14213D"); document.body.appendChild(ghost);
+    }
+    ghost.textContent = (ev.altKey ? "⧉ Kopiuj " : "") + PS.sel.size + (PS.sel.size === 1 ? " kafel" : " kafli"); ghost.style.left = ev.clientX + 14 + "px"; ghost.style.top = ev.clientY + 10 + "px";
+    const t = tileAt(ev.clientX, ev.clientY); if (hot && hot !== t) hot.classList.remove("pdrop"); hot = t; if (t && !t.classList.contains("lv")) t.classList.add("pdrop");
+  });
+  document.addEventListener("mouseup", (ev) => {
+    if (!drag) return; const d0 = drag; drag = null;
+    if (ghost) { ghost.remove(); ghost = null; } if (hot) { hot.classList.remove("pdrop"); hot = null; }
+    if (d0.mode === "paint") { planApply([...d0.seen.keys()].map((k) => [k, PS.brush]), "pędzel"); return view(); }
+    if (!d0.on) {
+      const k = d0.k;
+      if (d0.shift && PS.anchor) PS.sel = selectRect(PS.anchor, k);
+      else if (d0.ctrl) { if (PS.sel.has(k)) PS.sel.delete(k); else PS.sel.add(k); PS.anchor = k; }
+      else { PS.sel = new Set([k]); PS.anchor = k; }
+      return view();
+    }
+    const t = tileAt(ev.clientX, ev.clientY); if (!t) return view();
+    const [sr, sc, ws, days] = idxOf(d0.k), [tr, tc] = idxOf(t.dataset.pk); if (tr < 0 || tc < 0) return view();
+    const dr = tr - sr, dc = tc - sc, src = [...PS.sel].map((k) => ({ k, r: idxOf(k)[0], c: idxOf(k)[1] })), copy = ev.altKey;
+    const keyAt = (r, c) => (r < 0 || c < 0 || r >= ws.length || c >= days.length) ? null : pkey(ws[r].n, days[c]);
+    const tg = src.map((s) => keyAt(s.r + dr, s.c + dc));
+    if (tg.some((k) => !k) || tg.some((k) => { const [w, d] = pparse(k); return planGet(w, d) === "#"; })) { toast("Nie można przenieść: cel poza planem albo urlop."); return view(); }
+    const old = (k) => { const [w, d] = pparse(k); return planGet(w, d); };
+    const ch = new Map(), srcSet = new Set(src.map((s) => s.k)), tgSet = new Set(tg);
+    src.forEach((s, i) => ch.set(tg[i], old(s.k)));
+    if (!copy) { const vac = src.filter((s) => !tgSet.has(s.k)).map((s) => s.k), disp = tg.filter((k) => !srcSet.has(k)); vac.forEach((k, i) => ch.set(k, old(disp[i]))); }
+    planApply([...ch.entries()], copy ? "skopiowano" : (src.length === 1 ? "zamieniono" : "przeniesiono"));
+    PS.sel = new Set(tg); PS.anchor = tg[0]; view();
+  });
+  document.addEventListener("click", (ev) => {
+    const t = ev.target, c = (s) => t.closest && t.closest(s); let x;
+    if ((x = c("[data-pbr]"))) { if (!canE()) return; const v = x.dataset.pbr === "_free" ? "" : x.dataset.pbr; if (PS.sel.size) { planApply([...PS.sel].map((k) => [k, v]), v ? "przypisano " + (SITES.find((q) => q.id === v) || {}).n : "wolne"); } else { PS.brush = PS.brush === v ? null : v; } return view(); }
+    if (c("[data-papp]")) return planApprove();
+    if (c("[data-pdis]")) return planDiscard();
+    if (c("[data-psend]")) return planSend(false);
+    if (c("[data-pclr]")) { PS.sel.clear(); return view(); }
+    if (c("[data-pfree]")) { planApply([...PS.sel].map((k) => [k, ""]), "wolne"); return view(); }
+    if (c("[data-pundo]")) return planUndo();
+    if (c("[data-psw]")) { const [a, b] = [...PS.sel]; if (!a || !b) return; const [wa, da] = pparse(a), [wb, db] = pparse(b), va = planGet(wa, da), vb = planGet(wb, db); if (va === "#" || vb === "#") return toast("Urlopu nie można zamienić."); planApply([[a, vb], [b, va]], "zamieniono"); return view(); }
+    if ((x = c("[data-pwk]"))) { const n = +x.dataset.pwk; S.pw = n === 0 ? 0 : (S.pw || 0) + n; return view(); }
+    if ((x = c("[data-prow]")) && canE()) { const { days } = planCtx(), w = x.dataset.prow, ks = days.filter((d) => planGet(w, d) !== "#").map((d) => pkey(w, d)); if (ev.ctrlKey || ev.metaKey) ks.forEach((k) => PS.sel.add(k)); else PS.sel = new Set(ks); PS.anchor = ks[0] || null; return view(); }
+    if ((x = c("[data-pcol]")) && canE()) { const { ws } = planCtx(), d = x.dataset.pcol, ks = ws.filter((w) => planGet(w.n, d) !== "#").map((w) => pkey(w.n, d)); if (ev.ctrlKey || ev.metaKey) ks.forEach((k) => PS.sel.add(k)); else PS.sel = new Set(ks); PS.anchor = ks[0] || null; return view(); }
+  });
+  document.addEventListener("change", (ev) => { const t = ev.target; if (t && t.dataset && t.dataset.paut) { PX.auto = t.value; pxSave(); toast(t.value === "auto" ? "Zmiany będą wysyłane automatycznie po zatwierdzeniu." : "Wysyłanie ręczne."); view(); } });
+  document.addEventListener("keydown", (ev) => {
+    if (!document.querySelector(".pgrid") || /^(INPUT|TEXTAREA|SELECT)$/.test((ev.target.tagName || ""))) return;
+    if (ev.key === "Escape") { PS.sel.clear(); PS.brush = null; view(); }
+    else if ((ev.key === "Delete" || ev.key === "Backspace") && PS.sel.size && canE()) { ev.preventDefault(); planApply([...PS.sel].map((k) => [k, ""]), "wolne"); view(); }
+    else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z" && canE()) { ev.preventDefault(); planUndo(); }
+  });
+}
 V.pracownicy = () => {
   if (lvl() < 1) return noAccess();
   const t = tab("lista"), e = canE(), tabs = tabsHtml([["lista", "Lista pracowników"], ["przyd", "Przydziały na tydzień"], ["upr", "Uprawnienia i badania"], ["urlop", "Urlopy i nieobecności"]], t);
   const today = Object.fromEntries(E.filter((x) => x.d === TODAY).map((x) => [x.w, x]));
-  if (t === "przyd") {
-    const dsx = ["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"];
-    const opts = (cur) => `<option value="">— wolne</option>` + SITES.filter((s) => s.status !== "Zakończona").map((s) => `<option value="${s.id}" ${cur === s.id ? "selected" : ""}>${esc(s.n)}</option>`).join("");
-    const ws = WORKERS.filter((w) => !fv("b") || w.b === fv("b"));
-    const lv = (w, d) => LEAVE.find((l) => l.w === w.n && l.st === "Zatwierdzony" && l.from <= d && l.to >= d);
-    const rows = ws.map((w) => `<tr><td><b>${esc(w.n)}</b><div class="note">${esc(BRIG[w.b].split(" – ")[0])}</div></td>${dsx.map((d) => { const l = lv(w, d), k = w.n + "|" + d, cur = PLAN[k] !== undefined ? PLAN[k] : w.site; return `<td>${l ? chip(l.type, "y") : `<select data-plan="${esc(k)}" ${e ? "" : "disabled"} style="min-width:130px;min-height:32px;padding:4px 6px">${opts(cur)}</select>`}</td>`; }).join("")}</tr>`).join("");
-    const cnt = dsx.map((d) => ws.filter((w) => !lv(w, d) && (PLAN[w.n + "|" + d] !== undefined ? PLAN[w.n + "|" + d] : w.site)).length);
-    return tabs + card("Plan przydziału ludzi do budów", `<div class="note" style="margin-bottom:8px">Wybierz budowę dla każdej osoby i dnia. Zatwierdzone urlopy blokują dzień automatycznie. Zmiany zapisują się od razu.</div><div class="scroll"><table><thead><tr><th>Pracownik</th>${dsx.map((d) => `<th>${dm(d)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Osób w pracy</td>${cnt.map((c) => `<td>${c}</td>`).join("")}</tr></tfoot></table></div>`);
-  }
+  if (t === "przyd") return tabs + planner(e);
   if (t === "upr") {
     const rows = WORKERS.filter((w) => !fv("b") || w.b === fv("b"));
     const cols = [{ k: "n", h: "Pracownik", f: (w) => `<b>${esc(w.n)}</b>` }, { k: "role", h: "Rola" }, { k: "sep", h: "SEP", f: (w) => expChip(w.sep) }, { k: "bhp", h: "BHP", f: (w) => expChip(w.bhp) }, { k: "med", h: "Badania lekarskie", f: (w) => expChip(w.med) }, { k: "comp", h: "Kompetencje", v: (w) => (w.comp || []).join(", "), f: (w) => (w.comp || []).map((c) => chip(c)).join(" ") }];
@@ -570,7 +702,7 @@ function doSearch(v) {
 let wired = false, dragId = null;
 function setF(k, v) { (S.f[S.mod] = S.f[S.mod] || {})[k] = v; }
 function boot() {
-  if (!wired) { wired = true; wire(); }
+  if (!wired) { wired = true; wire(); wirePlan(); }
   mergeForms(); recompute(); view();
 }
 function wire() {
