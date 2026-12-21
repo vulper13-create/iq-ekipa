@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=27");
+  const res = await fetch("screens/" + name + "?v=28");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -742,19 +742,28 @@ function shShrink(file, cb) {
 function shSheet(cfg) {
   const host = document.getElementById("frame") || document.body; let ov = document.getElementById("iqShare"); if (ov) ov.remove();
   const me = shMe(), sel = new Set(cfg.sel || []), grp = chGroupsAll().map((g) => ({ k: g.key, n: g.name, g: 1 })), ppl = CREW.filter((n) => n !== me).map((n) => ({ k: n, n }));
-  let site = "", q = "";
+  let site = "", q = "", view = "p";
   ov = document.createElement("div"); ov.id = "iqShare"; ov.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;z-index:300;background:rgba(20,33,61,.5);display:flex;align-items:flex-end;font-family:'Plus Jakarta Sans',sans-serif";
   const draw = () => {
     const f = (a) => a.filter((x) => !q || x.n.toLowerCase().includes(q.toLowerCase()));
     const row = (x) => `<button data-k="${shEsc(x.k)}" style="flex:none;border:1px solid ${sel.has(x.k) ? "#2F6FED" : "#DDE3EE"};background:${sel.has(x.k) ? "#2F6FED" : "#fff"};color:${sel.has(x.k) ? "#fff" : "#14213D"};border-radius:99px;min-height:30px;padding:0 11px;font:700 12px 'Plus Jakarta Sans',sans-serif;white-space:nowrap">${x.g ? "# " : ""}${shEsc(x.n)}</button>`;
     const prev = cfg.img ? `<img src="${shEsc(cfg.img)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">` : "";
-    const pop = !cfg.preview && !cfg.caption && !cfg.sites; ov.style.alignItems = pop ? "flex-end" : "flex-end"; ov.style.background = pop ? "rgba(20,33,61,.18)" : "rgba(20,33,61,.4)";
+    const pop = !cfg.preview && !cfg.caption && !cfg.sites;
+    if (pop) {
+      ov.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;z-index:300;background:rgba(20,33,61,.12);font-family:'Plus Jakarta Sans',sans-serif";
+      const fr = host.getBoundingClientRect(), an = host.querySelector('[aria-label="Wyślij do kilku osób"]'), ar = an ? an.getBoundingClientRect() : null;
+      const bot = ar ? Math.max(8, fr.bottom - ar.top + 10) : 76, tx = ar ? Math.min(Math.max(ar.left + ar.width / 2 - fr.left - 12 - 8, 12), 330) : 300;
+      ov.innerHTML = `<div style="position:absolute;left:12px;right:12px;bottom:${bot}px;background:#fff;border-radius:16px;padding:10px 12px 12px;box-shadow:0 6px 22px rgba(20,33,61,.28);display:flex;flex-direction:column;gap:8px;box-sizing:border-box"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;font:800 14px 'Plus Jakarta Sans',sans-serif;color:#14213D">${view === "p" ? "Wyślij też do osób" : "Wyślij też do grup"}</div><button data-v="1" aria-label="${view === "p" ? "Pokaż grupy" : "Pokaż osoby"}" style="border:0;border-radius:99px;background:#EEF1F7;color:#14213D;font:800 12px 'Plus Jakarta Sans',sans-serif;height:28px;padding:0 10px">${view === "p" ? "Grupy ›" : "‹ Osoby"}</button><button data-x="1" aria-label="Zamknij" style="border:0;border-radius:50%;background:#EEF1F7;color:#14213D;font:800 15px sans-serif;width:28px;height:28px;padding:0">×</button></div><div style="display:flex;flex-wrap:wrap;gap:5px">${(view === "p" ? ppl : grp).map(row).join("")}</div><button data-ok="1" style="border:0;border-radius:12px;background:${sel.size ? "#FFC93C" : "#EEF1F7"};color:#14213D;min-height:38px;font:800 13.5px 'Plus Jakarta Sans',sans-serif">${shEsc(cfg.ok(sel.size, site))}</button><i style="position:absolute;bottom:-6px;left:${tx}px;width:14px;height:14px;background:#fff;transform:rotate(45deg);box-shadow:3px 3px 6px rgba(20,33,61,.12)"></i></div>`;
+      return;
+    }
+    ov.style.alignItems = pop ? "flex-end" : "flex-end"; ov.style.background = pop ? "rgba(20,33,61,.18)" : "rgba(20,33,61,.4)";
     ov.innerHTML = `<div style="${pop ? "position:absolute;left:12px;right:12px;bottom:76px;width:auto;max-height:300px;border-radius:16px;box-shadow:0 6px 22px rgba(20,33,61,.28)" : "width:100%;max-height:88%;border-radius:20px 20px 0 0;box-shadow:0 -8px 26px rgba(20,33,61,.28)"};overflow:auto;background:#fff;padding:10px 12px 10px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font:800 14px 'Plus Jakarta Sans',sans-serif;color:#14213D">${shEsc(cfg.title)}</div><button data-x="1" aria-label="Zamknij" style="border:0;border-radius:50%;background:#EEF1F7;color:#14213D;font:800 14px sans-serif;width:28px;height:28px;padding:0">×</button></div>${cfg.preview ? `<div style="display:flex;gap:10px;align-items:center;background:#F2F5FA;border-radius:12px;padding:8px">${prev}<div style="flex:1;min-width:0;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;max-height:54px;overflow:hidden">${cfg.text ? shEsc(cfg.text) : (cfg.img ? "Zdjęcie" : "")}</div></div>` : ""}${cfg.caption ? `<input data-cap="1" value="${shEsc(cfg.cap || "")}" placeholder="Dodaj opis (opcjonalnie)" aria-label="Opis zdjęcia" style="border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;min-height:42px;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box">` : ""}${cfg.sites ? `<div style="font:700 11px 'Plus Jakarta Sans',sans-serif;color:#6B7690">Przypisz do budowy</div><div style="display:flex;flex-wrap:wrap;gap:6px">${SH_SITES.map((n) => `<button data-s="${shEsc(n)}" style="border:2px solid ${site === n ? "#2F6FED" : "#E3E8F2"};background:${site === n ? "#2F6FED" : "#fff"};color:${site === n ? "#fff" : "#14213D"};border-radius:99px;min-height:30px;padding:0 10px;font:700 12px 'Plus Jakarta Sans',sans-serif">📍 ${shEsc(n)}</button>`).join("")}</div>` : ""}<input data-q="1" value="${shEsc(q)}" placeholder="Szukaj…" aria-label="Szukaj osoby lub grupy" style="border:1px solid #DDE3EE;border-radius:99px;padding:0 12px;min-height:32px;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box"><div style="display:flex;flex-wrap:wrap;gap:5px">${f(grp).map(row).join("")}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${f(ppl).map(row).join("")}</div><button data-ok="1" style="border:0;border-radius:12px;background:${sel.size || site ? "#FFC93C" : "#EEF1F7"};color:#14213D;min-height:38px;font:800 13.5px 'Plus Jakarta Sans',sans-serif;position:sticky;bottom:0">${shEsc(cfg.ok(sel.size, site))}</button></div>`;
     const qi = ov.querySelector("[data-q]"); if (qi && cfg._f) { qi.focus(); try { qi.setSelectionRange(q.length, q.length); } catch {} }
   };
   ov.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (e.target === ov) return ov.remove(); if (!t) return;
     if (t.dataset.x) return ov.remove();
+    if (t.dataset.v) { view = view === "p" ? "g" : "p"; return draw(); }
     if (t.dataset.k != null) { sel.has(t.dataset.k) ? sel.delete(t.dataset.k) : sel.add(t.dataset.k); cfg._f = 0; const cp = ov.querySelector("[data-cap]"); if (cp) cfg.cap = cp.value; return draw(); }
     if (t.dataset.s != null) { site = site === t.dataset.s ? "" : t.dataset.s; const cp = ov.querySelector("[data-cap]"); if (cp) cfg.cap = cp.value; return draw(); }
     if (t.dataset.ok) { if (!sel.size && !site) return; const cp = ov.querySelector("[data-cap]"); ov.remove(); cfg.done([...sel], cp ? cp.value.trim() : "", site); }
