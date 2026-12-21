@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=54");
+  const res = await fetch("screens/" + name + "?v=55");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -940,3 +940,20 @@ document.addEventListener("click", (e) => {
   try { if (current && current.setState) current.setState({ sel: 0, emoji: false, attach: false, rm: {}, rec: false }); } catch {}
 }, false);
 document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target.closest("[data-mid],[data-sid]")) e.preventDefault(); }, true);
+
+/* ---------- Sprawdzanie, czy jest nowsza wersja aplikacji (pamiec podreczna przegladarki) ---------- */
+(function () {
+  let B = 0; try { B = +new URL(import.meta.url).searchParams.get("v") || 0; } catch {}
+  if (!B) return;
+  const chk = async () => {
+    try {
+      const r = await fetch("version.txt?t=" + Date.now(), { cache: "no-store" }); const n = +(await r.text());
+      if (n > B && !document.getElementById("iqNew")) {
+        const b = document.createElement("button"); b.id = "iqNew"; b.textContent = "Jest nowa wersja aplikacji – dotknij, aby odświeżyć";
+        b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99998;border:0;border-radius:99px;background:#FFC93C;color:#14213D;font:800 13px 'Plus Jakarta Sans',sans-serif;padding:11px 18px;box-shadow:0 6px 20px rgba(20,33,61,.35)";
+        b.onclick = () => location.reload(); document.body.appendChild(b);
+      }
+    } catch {}
+  };
+  setTimeout(chk, 4000); setInterval(chk, 60000);
+})();
