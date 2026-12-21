@@ -1,4 +1,13 @@
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
+// --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
+(function(){
+  const map={};const origC=URL.createObjectURL.bind(URL);const origSet=Storage.prototype.setItem;
+  const fix=v=>{if(typeof v!=="string"||v.indexOf("blob:")<0)return v;return v.replace(/blob:[^"'\s)]+/g,m=>map[m]||m);};
+  Storage.prototype.setItem=function(k,v){let nv=fix(v);try{origSet.call(this,k,nv);}catch(e){if(nv!==v||/blob:/.test(v)){try{origSet.call(this,k,v.replace(/blob:[^"'\s)]+/g,""));}catch(_){}}}};
+  const rewrite=(b,d)=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);const v=localStorage.getItem(k);if(v&&v.indexOf(b)>=0)origSet.call(localStorage,k,v.split(b).join(d));}}catch(e){}};
+  URL.createObjectURL=function(o){const u=origC(o);try{if(o&&/^image\//.test(o.type||"")){const im=new Image();im.onload=()=>{try{const M=900,r=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);const d=c.toDataURL("image/jpeg",0.7);map[u]=d;rewrite(u,d);}catch(e){}};im.src=u;}}catch(e){}return u;};
+  document.addEventListener("change",e=>{const t=e.target;if(t&&t.type==="file"&&t.files&&t.files[0]){let n=document.getElementById("iqToast");if(!n){n=document.createElement("div");n.id="iqToast";n.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14213D;color:#fff;font:700 13px sans-serif;padding:10px 16px;border-radius:14px;z-index:99999;max-width:80%";document.body.appendChild(n);}n.textContent="Wybrano: "+t.files[0].name;n.style.display="block";clearTimeout(n._t);n._t=setTimeout(()=>n.style.display="none",2200);}},true);
+})();
 const FRAME_W = 390, FRAME_H = 844;
 const cache = {};
 const seenHead = new Set();
@@ -200,6 +209,12 @@ export async function show(name) {
       if (el) { el.focus(); try { el.setSelectionRange(ss, se); } catch {} }
     }
   };
+  if (/^(Czat|Dm|Zdjecia)/.test(name)) {
+    const PK = ["added", "edits", "dels", "reacts"], key = "iqSt:" + name;
+    try { Object.assign(inst.state, JSON.parse(localStorage.getItem(key) || "{}")); } catch {}
+    const ss0 = inst.setState.bind(inst);
+    inst.setState = (p) => { ss0(p); try { const o = {}; for (const k of PK) if (inst.state[k] !== undefined) o[k] = inst.state[k]; localStorage.setItem(key, JSON.stringify(o)); } catch {} };
+  }
   inst.__render = render;
   current = inst;
   render();
