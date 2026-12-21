@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=15");
+  const res = await fetch("screens/" + name + "?v=16");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -629,6 +629,7 @@ function chAdd(key, m) {
 function chUnread(key, n) {
   const href = chHrefOf(key), U = chJ("iqUnread", {}); U[href] = (U[href] || 0) + n; chS("iqUnread", U);
 }
+function chMuted(key) { try { const A = chJ("iqGrp", {}), g = A[String(key).replace(/^G:/, "")]; const m = g && g.mute; return m === true || !!(m && (m.u === "always" || m.u > Date.now())); } catch { return false; } }
 function chBanner(title, text, href) {
   let b = document.getElementById("iqBn");
   if (!b) {
@@ -673,6 +674,7 @@ function chListen(pathId, key, isInbox) {
     if (touched.size) chRefresh();
     if (newCnt && last) {
       if (chHrefOf(last.k) === open && !document.hidden) { chScroll(); return; }
+      if (chMuted(last.k)) return;
       const g = !isInbox;
       chBanner(g ? last.m.name + " · " + chNameOf(last.k) : last.m.name, newCnt > 1 ? "Nowe wiadomości: " + newCnt + ". Ostatnia: " + (last.m.st ? "naklejka" : last.m.text) : (last.m.st ? "naklejka" : last.m.text), chHrefOf(last.k));
     }
