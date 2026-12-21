@@ -37,6 +37,7 @@ function recFields(frame) {
   const f = [];
   frame.querySelectorAll(".card").forEach((c) => { const l = c.querySelector(".s"), t = c.querySelector(":scope > .t"); if (l && t && !c.closest(".tabs") && !c.querySelector(".day")) { const lb = l.textContent.trim(); if (!/Kto zobaczy|Tak zobaczy|Historia/.test(lb)) f.push([lb, t.textContent.trim()]); } });
   frame.querySelectorAll("textarea,input:not([type=file])").forEach((e) => { const v = (e.value || "").trim(); if (v) f.push([e.getAttribute("aria-label") || (e.closest("div") && e.closest("div").querySelector(".s") ? e.closest("div").querySelector(".s").textContent : "Pole"), v]); });
+  frame.querySelectorAll("select[aria-label]").forEach((e) => { if (e.selectedOptions[0]) f.push([e.getAttribute("aria-label"), e.selectedOptions[0].text]); });
   frame.querySelectorAll(".seg").forEach((s) => { const on = [...s.children].filter((x) => x.classList.contains("on") && x.getAttribute("href") === "#"); if (on.length) f.push(["Wybór", on.map((x) => x.textContent.trim()).join(", ")]); });
   const ch = [...frame.querySelectorAll(".ch.on")].map((x) => x.textContent.trim()); if (ch.length) f.push(["Kondygnacja", ch.join(", ")]);
   const tm = frame.querySelector(".row .tool.yellow"); if (tm) f.push(["Będę około", tm.textContent.trim()]);
@@ -250,7 +251,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=65");
+  const res = await fetch("screens/" + name + "?v=66");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
