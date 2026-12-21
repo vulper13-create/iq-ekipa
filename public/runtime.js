@@ -78,9 +78,27 @@ async function load(name) {
 
 let root, frame, current = null, token = 0;
 
+const isDesk = () => { try { return localStorage.getItem("iqView") === "desk"; } catch { return false; } };
+const IC_PC = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8 21h8M12 16.5V21"/></svg>';
+const IC_PH = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
+function side() {
+  let sd = document.getElementById("iqSide");
+  if (!isDesk()) { if (sd) sd.remove(); return; }
+  if (!sd) { sd = document.createElement("div"); sd.id = "iqSide"; root.prepend(sd); }
+  const L = [["Dziś", "Main.dc.html"], ["Tablica", "Tablica.dc.html"], ["Budowa", "Budowa.dc.html"], ["Czat", "Czat.dc.html"], ["Więcej", "Wiecej.dc.html"]];
+  sd.style.cssText = "position:fixed;left:0;top:0;bottom:0;width:220px;background:#14213D;color:#fff;display:flex;flex-direction:column;gap:6px;padding:18px 14px;box-sizing:border-box;font:800 15px 'Plus Jakarta Sans',sans-serif;z-index:50";
+  sd.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><span style="font-size:18px">IQ Ekipa</span><button data-view="mob" aria-label="Wersja mobilna" title="Wersja mobilna" style="width:42px;height:42px;border-radius:12px;border:0;background:#FFC93C;color:#14213D;display:grid;place-items:center;cursor:pointer">' + IC_PH + '</button></div>' +
+    L.map(([n, h]) => '<a href="' + h + '" style="color:#fff;text-decoration:none;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.08)">' + n + '</a>').join("") +
+    '<div style="margin-top:auto;font:500 12px sans-serif;opacity:.7">Wersja komputerowa</div>';
+}
 function fit() {
-  const s = Math.min(window.innerWidth / FRAME_W, window.innerHeight / FRAME_H, 1.5);
+  const d = isDesk(), w = window.innerWidth - (d ? 220 : 0);
+  const s = Math.min(w / FRAME_W, window.innerHeight / FRAME_H, d ? 1.6 : 1.5);
   frame.style.transform = `scale(${s})`;
+  root.style.paddingLeft = d ? "220px" : "";
+  root.style.boxSizing = "border-box";
+  if (d) root.style.background = "#E3E8F2"; else root.style.background = "";
+  side();
 }
 
 export function mount() {
@@ -90,6 +108,8 @@ export function mount() {
   fit();
   window.addEventListener("resize", fit);
   root.addEventListener("click", (ev) => {
+    const vb = ev.target.closest && ev.target.closest("[data-view]");
+    if (vb) { ev.preventDefault(); try { localStorage.setItem("iqView", vb.getAttribute("data-view") === "desk" ? "desk" : "mob"); } catch {} fit(); return; }
     const a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     const h = a.getAttribute("href");
