@@ -11,7 +11,7 @@ o.docs=mk(D,doc,'doc');o.rates=mk(R,rate,'rate');o.cats=mk(C,cat,'cat');o.buyers
 o.netTxt=z(netA);o.vatTxt=z(vatA);o.grossTxt=z(gross);
 o.desc=desc;o.amt=amt;o.site=site;o.photoTxt=s.ph?'✓ Zdjęcie dodane':'Zrób zdjęcie aparatem albo wybierz gotowe z galerii';
 o.photo=(e)=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;self.setState({ph:true,ocr:'run',ocrP:-1,ocrMsg:'',err:''});
- import('./ocr.js?v=61').then(m=>m.readReceipt(fl,p=>self.setState({ocrP:p}))).then(r=>{
+ import('./ocr.js?v=62').then(m=>m.readReceipt(fl,p=>self.setState({ocrP:p}))).then(r=>{
   const st={ocr:'done',ocrP:100},msg=[];
   if(r.total>0){st.amt=String(r.total.toFixed(2)).replace('.',',');msg.push('kwota '+st.amt+' zł'+(r.sure?'':' (sprawdź cyfry!)'));}
   const cur=self.state||{};

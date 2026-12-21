@@ -250,7 +250,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=61");
+  const res = await fetch("screens/" + name + "?v=62");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -959,3 +959,37 @@ document.addEventListener("dragstart", (e) => { if (e.target.closest && e.target
   };
   setTimeout(chk, 4000); setInterval(chk, 60000);
 })();
+
+/* ---------- wlasny podglad aparatu (getUserMedia) dla przyciskow "Zrob zdjecie" ---------- */
+function openCamera(input) {
+  return new Promise((done) => {
+    const fb = () => { input.dataset.iqNoCam = "1"; input.click(); setTimeout(() => delete input.dataset.iqNoCam, 500); done(); };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return fb();
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 } }, audio: false }).then((stream) => {
+      const w = document.createElement("div"); w.id = "iqCam";
+      w.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0B1220;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px";
+      w.innerHTML = '<video autoplay playsinline muted style="max-width:100%;max-height:78vh;border-radius:14px;background:#000"></video><div style="display:flex;gap:16px;align-items:center"><button data-c="x" style="min-height:52px;padding:0 20px;border:0;border-radius:14px;background:#E3E8F2;color:#14213D;font:800 15px sans-serif">Anuluj</button><button data-c="s" aria-label="Zrób zdjęcie" style="width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#FFC93C"></button></div>';
+      document.body.appendChild(w); const v = w.querySelector("video"); v.srcObject = stream;
+      const end = () => { try { stream.getTracks().forEach((t) => t.stop()); } catch {} w.remove(); done(); };
+      w.addEventListener("click", (e) => {
+        const c = e.target.closest("[data-c]"); if (!c) return;
+        if (c.dataset.c === "x" || !v.videoWidth) return end();
+        const cv = document.createElement("canvas"), k = Math.min(1, 2000 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+        cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+        cv.toBlob((bl) => { try { const f = new File([bl], "zdjecie-" + Date.now() + ".jpg", { type: "image/jpeg" }), dt = new DataTransfer(); dt.items.add(f); input.files = dt.files; input.dispatchEvent(new Event("change", { bubbles: true })); } catch {} end(); }, "image/jpeg", 0.9);
+      });
+    }, fb);
+  });
+}
+document.addEventListener("click", (e) => {
+  const t = e.target; if (!t || !t.closest) return;
+  const inp = t.matches && t.matches("input[type=file][capture]") ? t : (t.closest("label") && t.closest("label").querySelector("input[type=file][capture]"));
+  if (!inp || inp.dataset.iqNoCam) return;
+  e.preventDefault(); e.stopPropagation(); openCamera(inp);
+}, true);
+/* zdjecie z ekranu Dzis -> zdjecia budowy */
+document.addEventListener("change", async (e) => {
+  const t = e.target; if (!t || t.getAttribute("aria-label") !== "Zrób zdjęcie aparatem" || !t.files || !t.files[0]) return;
+  try { const d = await small(t.files[0], 720), P = JSON.parse(localStorage.getItem("iqSitePhotos") || "[]"), st = IQ.st(); P.push({ site: st.site, img: d, text: "", by: st.me ? st.me.name : "", ts: Date.now() }); localStorage.setItem("iqSitePhotos", JSON.stringify(P)); toast("Zdjęcie zapisane w zdjęciach budowy: " + st.site); } catch { toast("Nie udało się zapisać zdjęcia."); }
+  t.value = "";
+}, true);
