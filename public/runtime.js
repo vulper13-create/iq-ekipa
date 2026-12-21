@@ -251,7 +251,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=74");
+  const res = await fetch("screens/" + name + "?v=75");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -1021,4 +1021,12 @@ document.addEventListener("click", (e) => {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     toast(ios ? "Dotknij Udostępnij → „Do ekranu początkowego”." : "Otwórz menu przeglądarki ⋮ → „Zainstaluj aplikację” albo „Dodaj do ekranu głównego” (najlepiej w Chrome).");
   }
+}, true);
+
+/* Enter / "zatwierdz" na klawiaturze systemowej wysyla wiadomosc */
+document.addEventListener("keydown", (e) => {
+  const t = e.target; if (e.key !== "Enter" || e.isComposing || !t || t.tagName !== "INPUT" || t.getAttribute("aria-label") !== "Wiadomość") return;
+  const wrap = t.closest("#frame"); if (!wrap) return;
+  const b = wrap.querySelector('button[aria-label="Wyślij"]'); if (!b) return;
+  e.preventDefault(); if (t.value.trim() || wrap.querySelector('[data-stg],[data-phi]')) b.click();
 }, true);
