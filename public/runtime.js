@@ -248,7 +248,7 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=25");
+  const res = await fetch("screens/" + name + "?v=26");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");
@@ -779,3 +779,41 @@ window.IQ.share = {
   },
   photo(file, o) { shShrink(file, (u) => { if (!u) return; this.open({ img: u, cap: o.caption, keys: o.keys || [], done: o.done }); }); }
 };
+
+/* ---------- Naklejki: przeciaganie miedzy tematami ---------- */
+(function () {
+  let d = null, ghost = null, hot = null, tm = null, supp = 0;
+  const hit = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.closest ? e.closest("[data-tc]") : null; };
+  const pt = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+  function begin(btn, x, y) {
+    d = { id: btn.dataset.sid, btn, x, y, on: false }; if (!d.id) d = null;
+  }
+  function start() {
+    if (!d || d.on) return; d.on = true;
+    const im = d.btn.querySelector("img"); ghost = document.createElement("div");
+    ghost.style.cssText = "position:fixed;z-index:99999;pointer-events:none;width:72px;height:72px;border-radius:14px;background:#fff;box-shadow:0 8px 22px rgba(20,33,61,.4);display:grid;place-items:center;opacity:.95;transform:translate(-50%,-60%)";
+    if (im) { const c = document.createElement("img"); c.src = im.src; c.style.cssText = "width:64px;height:64px;object-fit:contain"; ghost.appendChild(c); }
+    document.body.appendChild(ghost); d.btn.style.opacity = ".35"; try { navigator.vibrate && navigator.vibrate(15); } catch {}
+  }
+  function move(x, y) {
+    if (!d) return; if (!d.on) return;
+    ghost.style.left = x + "px"; ghost.style.top = y + "px";
+    const t = hit(x, y); if (hot && hot !== t) { hot.style.outline = ""; } hot = t && t.dataset.tc ? t : null; if (hot) hot.style.outline = "3px solid #FFC93C";
+    const st = document.getElementById("iqTabs"); if (st) { const r = st.getBoundingClientRect(); if (y > r.top - 20 && y < r.bottom + 20) { if (x > r.right - 36) st.scrollLeft += 12; else if (x < r.left + 36) st.scrollLeft -= 12; } }
+  }
+  function end() {
+    if (!d) return; const was = d; d = null; clearTimeout(tm);
+    if (!was.on) return;
+    supp = Date.now(); if (ghost) { ghost.remove(); ghost = null; } was.btn.style.opacity = "";
+    const h = hot; if (hot) { hot.style.outline = ""; hot = null; }
+    if (h && h.dataset.tc && window.IQ.stkSetCat) { window.IQ.stkSetCat(was.id, h.dataset.tc); try { current && current.setState && current.setState({ stv: Date.now(), stmv: "" }); } catch {} }
+  }
+  document.addEventListener("mousedown", (e) => { const b = e.target.closest && e.target.closest("[data-sid]"); if (!b || e.button !== 0) return; begin(b, e.clientX, e.clientY); e.preventDefault(); }, true);
+  document.addEventListener("mousemove", (e) => { if (!d) return; if (!d.on && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) start(); move(e.clientX, e.clientY); }, true);
+  document.addEventListener("mouseup", () => end(), true);
+  document.addEventListener("touchstart", (e) => { const b = e.target.closest && e.target.closest("[data-sid]"); if (!b) return; const p = pt(e); begin(b, p.clientX, p.clientY); tm = setTimeout(() => { if (d) { start(); move(d.x, d.y); } }, 320); }, { capture: true, passive: true });
+  document.addEventListener("touchmove", (e) => { if (!d) return; const p = pt(e); if (!d.on) { if (Math.hypot(p.clientX - d.x, p.clientY - d.y) > 10) { clearTimeout(tm); d = null; } return; } e.preventDefault(); move(p.clientX, p.clientY); }, { capture: true, passive: false });
+  document.addEventListener("touchend", () => end(), true);
+  document.addEventListener("touchcancel", () => { if (d && d.on) { if (ghost) ghost.remove(); ghost = null; d.btn.style.opacity = ""; } clearTimeout(tm); d = null; }, true);
+  document.addEventListener("click", (e) => { if (Date.now() - supp < 450 && e.target.closest && e.target.closest("[data-sid]")) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
