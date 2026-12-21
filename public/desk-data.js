@@ -154,3 +154,17 @@ export const DOCS = [];
   } });
   DOCS.sort((a, b) => (a.d < b.d ? 1 : -1));
 }
+
+// ---- dane wpisane w aplikacji mobilnej (ta sama przegladarka / telefon) ----
+try {
+  const F = JSON.parse(localStorage.getItem("iqForms") || "[]");
+  const sid = (txt) => { const m = SITES.find((s) => String(txt || "").includes(s.n)); return m ? m.id : "W"; };
+  const fv = (r, re) => ((r.fields || []).find((f) => re.test(f[0])) || [0, ""])[1];
+  F.slice().reverse().forEach((r) => {
+    const d = (r.ts || TODAY).slice(0, 10), site = sid(r.site);
+    if (r.kind === "ZglosMaterial") REQ.unshift({ d, site, item: fv(r, /Materia/) || "Zgłoszenie z budowy", qty: fv(r, /Ilo/) || "—", who: r.who || "—", st: "Nowe" });
+    else if (r.kind === "NoweZadanie") TASKS.unshift({ id: 1000 + TASKS.length, type: "Checklista", title: fv(r, /Zadanie/) || "Nowe zadanie", site, who: r.who || "—", prio: "Średni", st: "Otwarte", due: d });
+    else if (r.kind === "ZglosInne") TASKS.unshift({ id: 2000 + TASKS.length, type: "Usterka", title: fv(r, /Opisz|problem/) || "Zgłoszenie", site, who: r.who || "—", prio: "Średni", st: "Otwarte", due: d });
+    else if (r.kind === "WczytajPlan") DOCS.unshift({ name: fv(r, /Nazwa planu/) || (r.files && r.files[0] && r.files[0].name) || "Plan", type: "Schemat", site, who: r.who || "—", d, ext: "PDF", kb: r.files && r.files[0] ? Math.round(r.files[0].size / 1024) : 0 });
+  });
+} catch (e) {}

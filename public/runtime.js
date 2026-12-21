@@ -8,6 +8,123 @@
   URL.createObjectURL=function(o){const u=origC(o);try{if(o&&/^image\//.test(o.type||"")){const im=new Image();im.onload=()=>{try{const M=900,r=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext("2d").drawImage(im,0,0,c.width,c.height);const d=c.toDataURL("image/jpeg",0.7);map[u]=d;rewrite(u,d);}catch(e){}};im.src=u;}}catch(e){}return u;};
   document.addEventListener("change",e=>{const t=e.target;if(t&&t.type==="file"&&t.files&&t.files[0]){let n=document.getElementById("iqToast");if(!n){n=document.createElement("div");n.id="iqToast";n.style.cssText="position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14213D;color:#fff;font:700 13px sans-serif;padding:10px 16px;border-radius:14px;z-index:99999;max-width:80%";document.body.appendChild(n);}n.textContent="Wybrano: "+t.files[0].name;n.style.display="block";clearTimeout(n._t);n._t=setTimeout(()=>n.style.display="none",2200);}},true);
 })();
+
+/* ---------- Formularze, zapisy, GPS, kalendarz ---------- */
+const FORMS = { ZglosMaterial: "Zgłoszenie materiału", ZglosInne: "Inne zgłoszenie", PrzyjmijTowar: "Przyjęcie towaru", PrzelozTowar: "Przełożenie towaru", Nieobecnosc: "Wniosek urlopowy", NieobecnoscDzis: "Spóźnienie / nieobecność", L4Wypadki: "L4 / wypadek", NoweZadanie: "Nowe zadanie", WczytajPlan: "Wczytany plan" };
+const SHOW = { Wnioski: ["Nieobecnosc", "NieobecnoscDzis", "L4Wypadki"], Tablica: ["ZglosInne", "ZglosMaterial", "NieobecnoscDzis", "L4Wypadki", "Meldunek"], Magazyn: ["PrzyjmijTowar", "PrzelozTowar"], Materialy: ["ZglosMaterial"], Zadania: ["NoweZadanie"], Dokumenty: ["WczytajPlan", "DodajDokument"] };
+const SITE_LOC = { "Hala Wilanów": [52.1573, 21.0907], "Światłowód Ursynów": [52.141, 21.064], "Biurowiec Mokotów": [52.188, 20.996], "Szkoła": [52.105, 21.261], "RĘKA": [52.172, 20.807] };
+const lj = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch { return JSON.parse(d); } };
+const pad2 = (n) => ("0" + n).slice(-2);
+const nowStr = () => { const d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
+const toast = (t) => { let n = document.getElementById("iqToast"); if (!n) { n = document.createElement("div"); n.id = "iqToast"; n.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14213D;color:#fff;font:700 13px sans-serif;padding:10px 16px;border-radius:14px;z-index:99999;max-width:80%"; document.body.appendChild(n); } n.textContent = t; n.style.display = "block"; clearTimeout(n._t); n._t = setTimeout(() => (n.style.display = "none"), 2600); };
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open("iqFiles", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbPut = async (id, blob) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("f", "readwrite"); t.objectStore("f").put(blob, id); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
+const idbGet = async (id) => { const db = await idb(); return new Promise((res) => { const r = db.transaction("f").objectStore("f").get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); };
+const small = (file, M = 700) => new Promise((res) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const r = Math.min(1, M / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", 0.6)); URL.revokeObjectURL(u); }; im.onerror = () => res(""); im.src = u; });
+const addRec = (rec) => { const L = lj("iqForms", "[]"); L.unshift(Object.assign({ id: Date.now() + "" + Math.floor(Math.random() * 1000), ts: nowStr(), who: localStorage.getItem("iqName") || "" }, rec)); try { localStorage.setItem("iqForms", JSON.stringify(L.slice(0, 80))); } catch { try { localStorage.setItem("iqForms", JSON.stringify(L.slice(0, 20))); } catch {} } };
+const DRAFT = {}, PEND = {};
+const hav = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); };
+
+function formPage(frame, base) {
+  const dr = (DRAFT[base] = DRAFT[base] || { t: {}, s: {} });
+  const eds = [...frame.querySelectorAll(".card > .t, .tiles .card .t")].filter((e) => { const l = e.previousElementSibling; return l && l.classList.contains("s") && !/Kto zobaczy|Tak zobaczy|Teraz jest/.test(l.textContent) && !e.closest(".row"); });
+  eds.forEach((e, i) => { e.contentEditable = "true"; e.style.cssText += ";outline:0;border-bottom:1.5px dashed #9DB8F5;min-width:40px"; if (dr.t[i] != null) e.textContent = dr.t[i]; e.dataset.ef = i; });
+  const tg = [...frame.querySelectorAll('a.sg[href="#"], .ch')];
+  tg.forEach((e, i) => { e.dataset.tg = i; if (dr.s[i] != null) e.classList.toggle("on", dr.s[i]); });
+  frame.querySelectorAll("textarea,input:not([type=file])").forEach((e, i) => { const k = "i" + i; if (dr.t[k] != null) e.value = dr.t[k]; e.dataset.ik = k; });
+}
+function recFields(frame) {
+  const f = [];
+  frame.querySelectorAll(".card").forEach((c) => { const l = c.querySelector(".s"), t = c.querySelector(":scope > .t"); if (l && t && !c.closest(".tabs") && !c.querySelector(".day")) { const lb = l.textContent.trim(); if (!/Kto zobaczy|Tak zobaczy|Historia/.test(lb)) f.push([lb, t.textContent.trim()]); } });
+  frame.querySelectorAll("textarea,input:not([type=file])").forEach((e) => { const v = (e.value || "").trim(); if (v) f.push([e.getAttribute("aria-label") || (e.closest("div") && e.closest("div").querySelector(".s") ? e.closest("div").querySelector(".s").textContent : "Pole"), v]); });
+  frame.querySelectorAll(".seg").forEach((s) => { const on = [...s.children].filter((x) => x.classList.contains("on") && x.getAttribute("href") === "#"); if (on.length) f.push(["Wybór", on.map((x) => x.textContent.trim()).join(", ")]); });
+  const ch = [...frame.querySelectorAll(".ch.on")].map((x) => x.textContent.trim()); if (ch.length) f.push(["Kondygnacja", ch.join(", ")]);
+  const tm = frame.querySelector(".row .tool.yellow"); if (tm) f.push(["Będę około", tm.textContent.trim()]);
+  return f;
+}
+function recordsCard(frame, base) {
+  const kinds = SHOW[base]; if (!kinds) return;
+  const body = frame.querySelector(".body"); if (!body) return;
+  const L = lj("iqForms", "[]").filter((r) => kinds.includes(r.kind)).slice(0, 8);
+  const old = frame.querySelector("#iqRecs"); if (old) old.remove();
+  if (!L.length) return;
+  const c = document.createElement("div"); c.id = "iqRecs"; c.className = "card";
+  c.innerHTML = '<div class="t">Moje zapisane zgłoszenia</div>' + L.map((r) => '<div style="border-top:1px solid #E3E8F2;margin-top:8px;padding-top:8px"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:14px">' + esc2(r.title) + '</b><span data-rdel="' + r.id + '" style="color:#C2410C;font-weight:800;cursor:pointer" aria-label="Usuń">✕</span></div><div class="s">' + esc2(r.ts) + (r.who ? " · " + esc2(r.who) : "") + '</div>' + (r.fields || []).map((f) => '<div class="s"><b>' + esc2(f[0]) + ':</b> ' + esc2(f[1]) + "</div>").join("") + (r.photos || []).map((p) => '<img src="' + p + '" style="width:64px;height:64px;object-fit:cover;border-radius:8px;margin:6px 6px 0 0">').join("") + (r.files || []).map((x) => '<div class="s" data-fid="' + x.id + '" data-fn="' + esc2(x.name) + '" style="color:#2F6FED;font-weight:800;cursor:pointer">📎 ' + esc2(x.name) + " (" + Math.round(x.size / 1024) + " KB)</div>").join("") + "</div>").join("");
+  body.appendChild(c);
+}
+const esc2 = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+function gpsCard(frame, base) {
+  const body = frame.querySelector(".body"); if (!body) return;
+  const h1 = frame.querySelector("h1"), sm = frame.querySelector(".top small");
+  const site = Object.keys(SITE_LOC).find((n) => (h1 && h1.textContent.indexOf(n) >= 0) || (sm && sm.textContent.indexOf(n) >= 0)) || ({ Budowa: "Hala Wilanów", BudowaMokotow: "Biurowiec Mokotów", BudowaReka: "RĘKA", BudowaSzkola: "Szkoła", BudowaUrsynow: "Światłowód Ursynów" }[base]);
+  if (!site || frame.querySelector("#iqGps")) return;
+  const last = lj("iqForms", "[]").find((r) => r.kind === "Meldunek" && r.site === site);
+  const c = document.createElement("div"); c.id = "iqGps"; c.className = "card"; c.dataset.site = site;
+  c.innerHTML = '<div class="t">Lokalizacja (GPS)</div><div class="s" id="iqGpsOut">' + (last ? "Ostatni meldunek: " + esc2(last.ts) + " · " + esc2(last.fields[0][1]) : "Zamelduj się na budowie, żeby ekipa wiedziała, że tam jesteś.") + '</div><div style="display:flex;gap:8px;margin-top:8px"><button data-gps="in" style="flex:1;min-height:44px;border:0;border-radius:12px;background:#FFC93C;color:#14213D;font:800 14px sans-serif">Jestem na budowie</button><button data-gps="set" style="min-height:44px;border:0;border-radius:12px;background:#E3E8F2;color:#14213D;font:800 13px sans-serif;padding:0 12px">Zapisz to miejsce</button></div>';
+  body.insertBefore(c, body.firstChild);
+}
+function gps(mode, site, out) {
+  if (!navigator.geolocation) { out.textContent = "Ta przeglądarka nie obsługuje lokalizacji."; return; }
+  out.textContent = "Szukam pozycji… (zezwól na lokalizację)";
+  navigator.geolocation.getCurrentPosition((p) => {
+    const la = p.coords.latitude, lo = p.coords.longitude, acc = Math.round(p.coords.accuracy);
+    const loc = lj("iqSiteLoc", "{}"); const ref = loc[site] || SITE_LOC[site];
+    if (mode === "set") { loc[site] = [la, lo]; localStorage.setItem("iqSiteLoc", JSON.stringify(loc)); out.textContent = "Zapisano lokalizację budowy (±" + acc + " m)."; return; }
+    const d = Math.round(hav(la, lo, ref[0], ref[1])), near = d <= Math.max(300, acc);
+    const txt = near ? "Na budowie (" + d + " m od punktu, ±" + acc + " m)" : "Poza budową: " + (d >= 1000 ? (d / 1000).toFixed(1) + " km" : d + " m") + " od punktu";
+    addRec({ kind: "Meldunek", title: "Meldunek na budowie", site, fields: [["Wynik", txt], ["Pozycja", la.toFixed(5) + ", " + lo.toFixed(5)]] });
+    out.textContent = txt + (loc[site] ? "" : ". Punkt budowy jest przybliżony – dotknij „Zapisz to miejsce”, gdy stoisz na budowie.");
+  }, (e) => { out.textContent = e.code === 1 ? "Brak zgody na lokalizację. Włącz ją w ustawieniach przeglądarki." : "Nie udało się ustalić pozycji (" + e.message + ")."; }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+}
+const ICS = (ev, file) => { const esc = (s) => String(s).replace(/([,;\\])/g, "\\$1").replace(/\n/g, "\\n"); const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//IQ Ekipa//PL", "CALSCALE:GREGORIAN"]; ev.forEach((e, i) => { L.push("BEGIN:VEVENT", "UID:iq-" + e.s + "-" + i + "@iq-ekipa", "DTSTAMP:" + e.s, "DTSTART:" + e.s, "DTEND:" + e.e, "SUMMARY:" + esc(e.t), e.d ? "DESCRIPTION:" + esc(e.d) : "", e.l ? "LOCATION:" + esc(e.l) : "", "END:VEVENT"); }); L.push("END:VCALENDAR"); const b = new Blob([L.filter(Boolean).join("\r\n")], { type: "text/calendar" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = file; a.click(); };
+const hmm = (m) => pad2(Math.floor(m / 60)) + pad2(m % 60) + "00";
+function icsBtn(frame) {
+  const body = frame.querySelector(".body"); if (!body || frame.querySelector("#iqIcs")) return;
+  const b = document.createElement("button"); b.id = "iqIcs"; b.dataset.ics = "1"; b.textContent = "Dodaj do kalendarza telefonu (.ics)"; b.style.cssText = "min-height:46px;border:0;border-radius:14px;background:#E3E8F2;color:#14213D;font:800 14px sans-serif;margin:6px 0";
+  body.appendChild(b);
+}
+function exportCal() {
+  const days = (window.IQ && IQ.st && IQ.st().days) || {}, ev = [];
+  Object.keys(days).forEach((k) => (days[k] || []).forEach((e) => { const d = k.replace(/-/g, ""); ev.push({ s: d + "T" + hmm(e.f), e: d + "T" + hmm(e.t), t: "Praca – " + (e.s || "budowa"), l: (SITE_LOC[e.s] ? "" : "") }); }));
+  const rem = lj("iqRem", "[]");
+  if (!ev.length) { toast("Brak wpisów godzin do wyeksportowania."); return; }
+  ICS(ev, "iq-kalendarz.ics"); toast("Pobrano plik .ics – otwórz go w aplikacji Kalendarz.");
+}
+function forms(frame, name) {
+  const base = String(name).replace(".dc.html", "");
+  if (FORMS[base]) formPage(frame, base);
+  recordsCard(frame, base);
+  if (/^Budowa(Mokotow|Reka|Szkola|Ursynow)?$/.test(base)) gpsCard(frame, base);
+  if (base === "ProfilMiesiac") icsBtn(frame);
+}
+function formsWire(frame) {
+  const cur = () => String(location.hash.replace("#", "")).replace(".dc.html", "");
+  frame.addEventListener("input", (e) => { const b = cur(), dr = DRAFT[b]; if (!dr) return; const t = e.target; if (t.dataset.ef != null) dr.t[t.dataset.ef] = t.textContent; else if (t.dataset.ik) dr.t[t.dataset.ik] = t.value; });
+  frame.addEventListener("change", async (e) => {
+    const t = e.target; if (t.type !== "file" || !t.files || !t.files[0]) return; const b = cur(); if (!FORMS[b]) return;
+    const f = t.files[0], P = (PEND[b] = PEND[b] || []);
+    if (/^image\//.test(f.type)) P.push(small(f).then((d) => ({ photo: d }))); else { const id = "f" + Date.now() + Math.floor(Math.random() * 1000); P.push(idbPut(id, f).then(() => ({ file: { id, name: f.name, size: f.size, type: f.type } }), () => ({ file: { id: "", name: f.name, size: f.size, type: f.type } }))); }
+  }, true);
+  frame.addEventListener("click", async (e) => {
+    const b = cur(), t = e.target;
+    const tg = t.closest && t.closest("[data-tg]");
+    if (tg && FORMS[b]) { e.preventDefault(); const sib = tg.classList.contains("ch") ? [...tg.parentElement.children] : [...tg.parentElement.children].filter((x) => x.dataset && x.dataset.tg != null); const on = !tg.classList.contains("on"); sib.forEach((x) => { x.classList.remove("on"); DRAFT[b].s[x.dataset.tg] = false; }); tg.classList.toggle("on", on); DRAFT[b].s[tg.dataset.tg] = on; return; }
+    const g = t.closest && t.closest("[data-gps]"); if (g) { const c = g.closest("#iqGps"); gps(g.dataset.gps, c.dataset.site, c.querySelector("#iqGpsOut")); return; }
+    if (t.closest && t.closest("[data-ics]")) { exportCal(); return; }
+    const rd = t.closest && t.closest("[data-rdel]"); if (rd) { const L = lj("iqForms", "[]").filter((r) => r.id !== rd.dataset.rdel); localStorage.setItem("iqForms", JSON.stringify(L)); const rc = frame.querySelector("#iqRecs"); if (rc) rc.remove(); recordsCard(frame, cur()); return; }
+    const fd = t.closest && t.closest("[data-fid]"); if (fd) { const bl = fd.dataset.fid && await idbGet(fd.dataset.fid); if (!bl) { toast("Plik nie jest dostępny na tym urządzeniu."); return; } const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = fd.dataset.fn || "plik"; a.click(); return; }
+    const aa = t.closest && t.closest("a"); const big = (t.closest && t.closest("a.big, button.big")) || (b === "WczytajPlan" && aa && /Wczytaj plan/.test(aa.textContent) && aa.getAttribute("href") !== "#" ? aa : null); if (!big || !FORMS[b]) return;
+    const fields = recFields(frame), P = PEND[b] || [];
+    const needText = frame.querySelector("textarea"); const txtOk = !needText || needText.value.trim();
+    if (b === "WczytajPlan" && !P.length) { e.preventDefault(); e.stopPropagation(); toast("Najpierw wybierz plik planu."); return; }
+    if (!txtOk && !P.length) { e.preventDefault(); e.stopPropagation(); toast("Uzupełnij opis zgłoszenia."); return; }
+    const sm = frame.querySelector(".top small"); const h1 = frame.querySelector("h1");
+    const res = await Promise.all(P); PEND[b] = []; DRAFT[b] = { t: {}, s: {} };
+    addRec({ kind: b, title: FORMS[b], site: sm ? sm.textContent.trim() : "", fields, photos: res.filter((x) => x.photo).map((x) => x.photo), files: res.filter((x) => x.file).map((x) => x.file) });
+    toast("Zapisano: " + FORMS[b]);
+  });
+}
+
 const FRAME_W = 390, FRAME_H = 844;
 const cache = {};
 const seenHead = new Set();
@@ -105,7 +222,7 @@ export function mount() {
   root = document.getElementById("proto");
   root.innerHTML = `<div id="frame"></div>`;
   frame = document.getElementById("frame");
-  fit();
+  fit(); formsWire(frame);
   window.addEventListener("resize", fit);
   root.addEventListener("click", (ev) => {
     const vb = ev.target.closest && ev.target.closest("[data-view]");
@@ -223,6 +340,7 @@ export async function show(name) {
     frame.replaceChildren(frag);
     collapsible(frame, name);
     flt(frame);
+    forms(frame, name);
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
       const el = frame.querySelectorAll("input,textarea,select")[idx];
