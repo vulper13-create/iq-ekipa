@@ -77,18 +77,84 @@ export function between(g, p, q, tol) {
 export function inside(T, B) {
   const L = T.filter((t) => t.x >= B.x0 && t.x <= B.x1 && t.y >= B.y0 && t.y <= B.y1).sort((a, b) => a.y - b.y || a.x - b.x), M = new Map();
   L.forEach((t) => { if (!/[A-Za-z]/.test(t.s) || !/\d/.test(t.s) || /m\s*[²2]\s*$/.test(t.s)) return; const k = t.s.replace(/\s+/g, "").replace(/\d+/g, "#"); M.set(k, (M.get(k) || 0) + 1); });
-  return { T: L.map((t) => t.s), G: [...M.entries()].filter((q) => q[1] > 1).sort((a, b) => b[1] - a[1]) };
+  const all = [...M.entries()].sort((a, b) => b[1] - a[1]); return { T: L.map((t) => t.s), G: all.filter((q) => q[1] > 1), G1: all };
 }
+/* male prostokaty (ramki symboli), a: bok 0.1-2.5 m; zwraca { x0, y0, x1, y1, c } */
+export function boxes(S, mpu) {
+  const u = 1 / mpu, e = 0.03 * u, k = (v) => Math.round(v / e), H = new Map(), V = new Map(), R = [], add = (M, a, b, p, c) => { const q = k(a) + ":" + k(b); if (!M.has(q)) M.set(q, []); M.get(q).push([a, b, p, c]); }, ok = (l) => l > 0.1 * u && l < 2.5 * u;
+  const get = (M, a, b) => { const o = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) (M.get((k(a) + i) + ":" + (k(b) + j)) || []).forEach((q) => { if (Math.abs(q[0] - a) <= e && Math.abs(q[1] - b) <= e) o.push(q); }); return o; };
+  for (const s of S) { if (Math.abs(s[1] - s[3]) < e / 3) { const a = Math.min(s[0], s[2]), b = Math.max(s[0], s[2]); if (ok(b - a)) add(H, a, b, s[1], s[4]); } else if (Math.abs(s[0] - s[2]) < e / 3) { const a = Math.min(s[1], s[3]), b = Math.max(s[1], s[3]); if (ok(b - a)) add(V, a, b, s[0], s[4]); } }
+  const seen = new Set(); for (const L of H.values()) for (const [a, b, y, c] of L) for (const q of get(H, a, b)) { const d = q[2] - y; if (d <= e || !ok(d) || q[3] !== c) continue; const w = get(V, y, q[2]); if (!w.some((z) => Math.abs(z[2] - a) <= e && z[3] === c) || !w.some((z) => Math.abs(z[2] - b) <= e && z[3] === c)) continue; const id = [a, b, y, q[2]].map(k).join(); if (seen.has(id)) continue; seen.add(id); R.push({ x0: a, y0: y, x1: b, y1: q[2], c }); }
+  return R;
+}
+/* symbol pod palcem: najmniejsza ramka wokol punktu z zawartoscia, a bez ramki kreski stykajace sie z dotknieta */
+export function symbol(S, B, p, mpu, tol) {
+  const u = 1 / mpu, m = 0.02 * u, inR = (s, r) => Math.min(s[0], s[2]) >= r.x0 - m && Math.max(s[0], s[2]) <= r.x1 + m && Math.min(s[1], s[3]) >= r.y0 - m && Math.max(s[1], s[3]) <= r.y1 + m, col = (L) => L.some((s) => !gray(s[4]));
+  const r = B.filter((q) => p.x >= q.x0 - tol / 3 && p.x <= q.x1 + tol / 3 && p.y >= q.y0 - tol / 3 && p.y <= q.y1 + tol / 3).sort((a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - (b.x1 - b.x0) * (b.y1 - b.y0)).find((q) => col(S.filter((s) => inR(s, q))));
+  if (r) return { L: S.filter((s) => inR(s, r)), r };
+  const N = S.filter((s) => Math.hypot(s[0] - s[2], s[1] - s[3]) < 1.2 * u && near(s, p)[3] < 1.5 * u); let f = null; for (const s of N) { if (gray(s[4])) continue; const d = near(s, p)[3]; if (d < tol && (!f || d < f.d)) f = { s, d }; } if (!f) return null;
+  const L = [f.s], T = new Set(L); for (let i = 0; i < L.length && L.length < 200; i++) for (const s of N) if (!T.has(s) && [[s[0], s[1]], [s[2], s[3]]].some(([x, y]) => near(L[i], { x, y })[3] < m) | [[L[i][0], L[i][1]], [L[i][2], L[i][3]]].some(([x, y]) => near(s, { x, y })[3] < m)) { T.add(s); L.push(s); }
+  return L.length > 1 ? { L, r: bound(L) } : null;
+}
+const bound = (L) => ({ x0: Math.min(...L.map((s) => Math.min(s[0], s[2]))), x1: Math.max(...L.map((s) => Math.max(s[0], s[2]))), y0: Math.min(...L.map((s) => Math.min(s[1], s[3]))), y1: Math.max(...L.map((s) => Math.max(s[1], s[3]))) });
+/* te same symbole na calym rzucie, takze obrocone i odbite: zgadza sie co najmniej 80% kresek */
+export function same(S, Y, mpu) {
+  const e = 0.025 / mpu, len = (s) => Math.hypot(s[0] - s[2], s[1] - s[3]), key = (x, y) => Math.floor(x / e) + ":" + Math.floor(y / e), L = Y.L.length > 80 ? Y.L.slice().sort((a, b) => len(b) - len(a)).slice(0, 80) : Y.L, M = new Map(), big = Math.max(...L.map(len)) + e;
+  const P = S.filter((s) => len(s) <= big); P.forEach((s) => { const q = key((s[0] + s[2]) / 2, (s[1] + s[3]) / 2); if (!M.has(q)) M.set(q, []); M.get(q).push(s); });
+  const has = (x, y, l, c) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of M.get(key(x + i * e, y + j * e)) || []) if (s[4] === c && Math.abs(len(s) - l) <= e && Math.hypot((s[0] + s[2]) / 2 - x, (s[1] + s[3]) / 2 - y) <= e) return true; return false; };
+  /* kotwica: kreska, ktorej na rzucie jest najmniej, ale nie za krotka */
+  const like = (a) => P.filter((s) => s[4] === a[4] && Math.abs(len(s) - len(a)) <= e / 2), long = L.filter((s) => len(s) >= big / 4); let a = null, C = null; for (const s of long.slice(0, 12)) { const q = like(s); if (!C || q.length < C.length) { a = s; C = q; } }
+  const an = Math.atan2(a[3] - a[1], a[2] - a[0]), cx = (Y.r.x0 + Y.r.x1) / 2, cy = (Y.r.y0 + Y.r.y1) / 2, T = L.map((s) => [(s[0] + s[2]) / 2 - a[0], (s[1] + s[3]) / 2 - a[1], len(s), s[4]]), out = [], w = Y.r.x1 - Y.r.x0, h = Y.r.y1 - Y.r.y0, near2 = Math.max(e * 4, Math.min(w, h) / 2);
+  for (const s of C.slice(0, 20000)) for (const [ox, oy, tx, ty] of [[s[0], s[1], s[2], s[3]], [s[2], s[3], s[0], s[1]]]) for (const f of [1, -1]) {
+    const t = Math.atan2(ty - oy, tx - ox) - f * an, co = Math.cos(t), si = Math.sin(t), go = (x, y) => [ox + co * x - si * f * y, oy + si * x + co * f * y]; let ok = 0, no = 0; const lim = T.length * 0.2;
+    for (const q of T) { const z = go(q[0], q[1]); if (has(z[0], z[1], q[2], q[3])) ok++; else if (++no > lim) break; } if (no > lim) continue;
+    const z = go(cx - a[0], cy - a[1]); if (out.some((o) => Math.hypot(o.x - z[0], o.y - z[1]) < near2)) continue; const R = Math.abs(si) > 0.7 ? [h, w] : [w, h]; out.push({ x: z[0], y: z[1], x0: z[0] - R[0] / 2, x1: z[0] + R[0] / 2, y0: z[1] - R[1] / 2, y1: z[1] + R[1] / 2 });
+  }
+  return out;
+}
+/* obwody i panele z opisow gniazd. Obwod: opis, ktorego wzor powtarza sie w calosci przy kilku gniazdach (LTK/01/F4.5).
+   Panel: poczatek opisu z zakresem portow (GPD/3/1-2 -> GPD/3). */
+export function circuits(T) {
+  const A = T.map((t) => ({ t, s: t.s.replace(/\s+/g, "") })).filter((q) => /^[A-Z][A-Z0-9_.\/\-]{2,24}$/i.test(q.s) && /\d/.test(q.s) && /[\/.]/.test(q.s)), pat = (s) => s.replace(/\d+/g, "#"), C = new Map(), P = new Map(), rep = new Set(), one = new Map(); const put = (M, k, t) => { if (!M.has(k)) M.set(k, []); M.get(k).push(t); };
+  A.forEach((q) => { const r = /^(.*)\/\d+-\d+$/.exec(q.s); if (r) put(P, r[1], q.t); else { if (one.has(q.s)) rep.add(pat(q.s)); one.set(q.s, 1); } });
+  A.forEach((q) => { if (rep.has(pat(q.s)) && !/\d-\d+$/.test(q.s)) put(C, q.s, q.t); }); const srt = (M, kind) => [...M.entries()].map(([k, L]) => ({ k, kind, L })).sort((a, b) => a.k.localeCompare(b.k, "pl", { numeric: true })); return srt(C, "obwód").concat(srt(P, "panel"));
+}
+/* ramka symbolu, do ktorego nalezy opis: najblizsza wzdluz linii tekstu */
+export function owner(B, t, lim) { let b = null; for (const r of B) { const dx = Math.max(0, r.x0 - t.x, t.x - r.x1), dy = Math.max(0, r.y0 - t.y, t.y - r.y1), d = t.r ? dx * 3 + Math.max(0, dy - (t.w || 0) / 2) : dy * 3 + Math.max(0, dx - (t.w || 0) / 2), m = Math.hypot((r.x0 + r.x1) / 2 - t.x, (r.y0 + r.y1) / 2 - t.y) * 0.05; if (d <= lim && (!b || d + m < b.d)) b = { r, d: d + m }; } return b && b.r; }
+export const ports = (L) => L.reduce((a, s) => { const m = /(\d+)-(\d+)$/.exec(s.replace(/\s+/g, "")), n = m ? +m[2] - +m[1] + 1 : 1; return a + (n > 0 && n < 100 ? n : 1); }, 0);
 export const area = (P) => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p.x * q.y - q.x * p.y; }, 0)) / 2;
 export const along = (P) => P.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - P[i].x, p.y - P[i].y), 0);
 
-/* opis pokoju przy punkcie: powierzchnia, numer i nazwa z tekstow rzutu. T: [{ s, x, y }], lim: zasieg w jednostkach planu */
-export function room(T, p, lim) {
-  const d = (t) => Math.hypot(t.x - p.x, t.y - p.y), A = [];
-  T.forEach((t) => { const m = /(\d{1,4}[.,]\d{1,2})\s*m\s*(²|2)(?!\d)/.exec(t.s); if (m) A.push({ t, v: parseFloat(m[1].replace(",", ".")) }); else if (/^\s*\d{1,4}[.,]\d{1,2}\s*$/.test(t.s)) { const u = T.find((q) => /^\s*m\s*(²|2)/.test(q.s) && Math.abs(q.y - t.y) < lim * 0.06 && q.x > t.x && q.x - t.x < lim * 0.35); if (u) A.push({ t, v: parseFloat(t.s.replace(",", ".")) }); } });
-  const a = A.sort((x, y) => d(x.t) - d(y.t))[0], ok = a && d(a.t) <= lim, c = ok ? a.t : p, dc = (t) => Math.hypot(t.x - c.x, t.y - c.y), R = lim * 0.45;
-  const n = T.filter((t) => /^\s*\d{1,4}[a-zA-Z]?\s*$/.test(t.s) && dc(t) < (ok ? R : lim)).sort((x, y) => dc(x) - dc(y))[0], w = T.filter((t) => /^[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż .\-]{4,40}$/.test(t.s.trim()) && dc(t) < R).sort((x, y) => dc(x) - dc(y))[0];
-  return { v: ok ? a.v : 0, no: n ? n.s.trim() : "", name: w ? w.s.trim() : "", at: ok ? { x: a.t.x, y: a.t.y } : null };
+/* opisy powierzchni na rzucie: "49,6m²", "49,6 m" + osobne "2", "49,6" + "m2". Rura "L=0,70 m" nie zaczyna sie od liczby, wiec odpada */
+export function areas(T, lim) {
+  const sure = [], maybe = [];
+  T.forEach((t) => { const v = (m) => parseFloat(m[1].replace(",", ".")); let m = /(\d{1,4}[.,]\d{1,2})\s*m\s*(²|2)(?!\d)/.exec(t.s); if (m) return void sure.push({ x: t.x, y: t.y, v: v(m) }); m = /^\s*(\d{1,4}[.,]\d{1,2})\s*(m\s*\S?)?\s*$/.exec(t.s); if (!m) return;
+    const by = T.some((q) => q !== t && (m[2] ? /^\s*(²|2)\s*$/ : /^\s*m\s*(²|2)/).test(q.s) && Math.abs(q.y - t.y) < lim * 0.06 && q.x > t.x && q.x - t.x < lim * 0.35); (by ? sure : m[2] && /m\s*[^\s.,;)]$/.test(t.s.trim()) ? sure : maybe).push({ x: t.x, y: t.y, v: v(m), u: !!m[2] }); });
+  return sure.length ? sure : maybe.filter((q) => q.u && q.v >= 1);
+}
+/* pokoj przy punkcie. known: numery sal znane z projektu; bez nich liczba obok to moze byc wymiar, wiec jej nie zgadujemy */
+export function room(T, p, lim, known) {
+  const L = areas(T, lim), D = (q) => Math.hypot(q.x - p.x, q.y - p.y), a = L.sort((x, y) => D(x) - D(y))[0], ok = a && D(a) <= lim; return { v: ok ? a.v : 0, ...label(T, ok ? a : p, ok ? lim * 0.45 : lim, known, ok), at: ok ? { x: a.x, y: a.y } : null };
+}
+export function label(T, c, R, known, stamp) {
+  const d = (t) => Math.hypot(t.x - c.x, t.y - c.y), near = T.filter((t) => d(t) < R).sort((x, y) => d(x) - d(y)), N = near.filter((t) => /^\s*\d{1,4}[a-zA-Z]?\s*$/.test(t.s)), k = N.find((t) => known && known.has(t.s.trim().toLowerCase())), n = k || (stamp && !(known && known.size) ? N[0] : null), w = near.find((t) => /^[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż .\-]{4,40}$/.test(t.s.trim()));
+  return { no: n ? n.s.trim() : "", name: w ? w.s.trim() : "" };
+}
+/* prostokatny pokoj wokol punktu, zmierzony ze scian: sciana to dluga szara linia, za ktora jest druga, rownolegla (grubosc 6-70 cm).
+   Z kilku mozliwych ukladow wygrywa ten, ktorego wymiary sa podpisane na rysunku w centymetrach (np. 573 i 861). sure = potwierdzone oba. */
+export function walls(S, p, mpu, T = []) {
+  const u = 1 / mpu, far = 16 * u, e = 0.02 * u, A = [[], []];
+  for (const s of S) { if (!gray(s[4]) || Math.max(s[0], s[2]) < p.x - far || Math.min(s[0], s[2]) > p.x + far || Math.max(s[1], s[3]) < p.y - far || Math.min(s[1], s[3]) > p.y + far) continue; if (Math.hypot(s[0] - s[2], s[1] - s[3]) < 0.1 * u) continue; if (Math.abs(s[0] - s[2]) < e * 0.5) A[0].push([(s[0] + s[2]) / 2, Math.min(s[1], s[3]), Math.max(s[1], s[3])]); else if (Math.abs(s[1] - s[3]) < e * 0.5) A[1].push([(s[1] + s[3]) / 2, Math.min(s[0], s[2]), Math.max(s[0], s[2])]); }
+  A.forEach((L) => L.sort((a, b) => a[0] - b[0]));
+  const from = (L, c) => { let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (L[m][0] < c) a = m + 1; else b = m; } return a; };
+  const cov = (L, c, lo, hi) => { const Q = []; for (let i = from(L, c - e); i < L.length && L[i][0] <= c + e; i++) if (L[i][2] > lo && L[i][1] < hi) Q.push([Math.max(lo, L[i][1]), Math.min(hi, L[i][2])]); Q.sort((a, b) => a[0] - b[0]); let r = 0, z = lo; for (const [a, b] of Q) if (b > z) { r += b - Math.max(a, z); z = b; } return r / (hi - lo); };
+  const pick = (L, c0, sg, lo, hi, k) => { const P = L.map((q) => q[0]).filter((c) => (c - c0) * sg > 0.3 * u).sort((a, b) => (a - b) * sg).filter((c, i, z) => !i || Math.abs(c - z[i - 1]) > e / 2), R = []; for (const x of P) { if (R.length > 3) break; if (cov(L, x, lo, hi) < k) continue; const y = P.find((q) => (q - x) * sg >= 0.06 * u && (q - x) * sg <= 0.7 * u && cov(L, q, lo, hi) >= 0.3); if (y !== undefined) R.push(x); } return R; };
+  const near = (sg) => { for (const [w, k] of [[1.5, 0.55], [3, 0.45], [0.8, 0.6]]) { const R = pick(A[0], p.x, sg, p.y - w * u, p.y + w * u, k); if (R.length) return R; } return []; };
+  const D = T.filter((t) => /^\s*\d{3,4}\s*$/.test(t.s) && Math.abs(t.x - p.x) < far && Math.abs(t.y - p.y) < far).map((t) => +t.s), dim = (v) => D.some((d) => Math.abs(v * mpu * 100 - d) <= 2);
+  let best = null; const X0 = near(-1), X1 = near(1);
+  X0.forEach((a, i) => X1.forEach((b, j) => { const w = b - a; if (w > far) return; const Y0 = pick(A[1], p.y, -1, a, b, 0.55), Y1 = pick(A[1], p.y, 1, a, b, 0.55);
+    Y0.forEach((c, k) => Y1.forEach((d, l) => { if (cov(A[0], a, c, d) < 0.4 || cov(A[0], b, c, d) < 0.4) return; const n = (dim(w) ? 1 : 0) + (dim(d - c) ? 1 : 0), q = n * 2 - 0.3 * (i + j + k + l); if (!best || q > best.q) best = { x0: a, x1: b, y0: c, y1: d, q, sure: n === 2 }; })); }));
+  return best;
 }
 /* gniazda przy scianach: W = [[p, q], ...], n sztuk, co najmniej min metrow od siebie, mar metrow od koncow sciany */
 export function sockets(W, n, min, mpu, side = 1, mar = 0.3) {

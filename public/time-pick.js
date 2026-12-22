@@ -27,4 +27,9 @@ function list(title, val, cb, from) {
   for (let m = from == null ? 0 : from + 15; m < 1440 && (from == null || m - from <= 1080); m += 15) { const on = m === val, b = el("button", `flex:none;border:0;border-radius:12px;min-height:46px;padding:0 16px;background:${on ? "#14213D" : m % 60 ? "#fff" : "#F2F5FA"};color:${on ? "#fff" : "#14213D"};display:flex;align-items:center;justify-content:space-between;font:${m % 60 ? 600 : 800} 17px ${F};cursor:pointer`); b.append(el("span", "", txt(m))); if (from != null) b.append(el("span", "font-size:13px;opacity:.8", txt(m - from) + " h")); if (on) b.setAttribute("aria-current", "true"); b.addEventListener("click", () => { cb(txt(m)); S.close(true); }); S.b.append(b); if (Math.abs(m - aim) < d0) { d0 = Math.abs(m - aim); cur = b; } }
   S.b.style.gap = "2px"; if (!cur) S.b.append(el("div", `font:600 14px ${F};color:#4A5568;padding:12px`, "Najpierw ustaw wcześniejszą godzinę „Od”.")); else cur.scrollIntoView({ block: "center" });
 }
-window.IQ.tp = { clock, list };
+/* przeniesienie wpisu godzin na inny dzien */
+function move(day, e, done) {
+  const IQ = window.IQ, S = IQ.L.sheet("Przenieś wpis", e.s + " · " + txt(e.f) + "–" + txt(e.t), null), i = el("input", `box-sizing:border-box;width:100%;height:52px;border:2px solid #C9D2E3;border-radius:14px;padding:0 12px;font:700 17px ${F};color:#14213D;background:#fff`), ok = el("button", `border:0;border-radius:14px;min-height:50px;background:#FFC93C;color:#14213D;font:800 15px ${F};cursor:pointer`, "Przenieś"); S.x.textContent = "Anuluj";
+  i.type = "date"; i.value = day; i.max = IQ.TODAY; i.setAttribute("aria-label", "Nowy dzień"); ok.addEventListener("click", () => { if (!IQ.okD(i.value) || i.value > IQ.TODAY) return IQ.toast("Wybierz dziś albo wcześniejszy dzień."); if (IQ.move(day, e.id, i.value)) IQ.toast("Przeniesiono na: " + IQ.dl(i.value)); S.close(true); done(); }); S.b.append(i, ok);
+}
+window.IQ.tp = { clock, list, move };

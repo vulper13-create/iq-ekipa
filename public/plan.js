@@ -62,7 +62,7 @@ function pages(site, now, cb) {
 /* wyjscie z PRO, zanim zmieni sie ekran */
 const leave = (f) => { const v = window.IQ.plan.view; if (v) { v.quit(); setTimeout(f, 60); } else f(); };
 /* prosty widok: wybrana strona */
-const fresh = (self) => { self._own = 0; self._live = null; Object.assign(self.state, { sheet: null, pins: undefined, notes: undefined, strokes: {}, meas: {}, revPick: {}, hist: [], showRev: false, delAsk: null, sel: null, view: null, cmp: false, pend: null, np: null }); };
+const fresh = (self) => { self._own = 0; self._live = null; self._ai = null; if (self.state.tool === "ai") self.state.tool = "pan"; Object.assign(self.state, { sheet: null, pins: undefined, notes: undefined, strokes: {}, meas: {}, revPick: {}, hist: [], showRev: false, delAsk: null, sel: null, view: null, cmp: false, pend: null, np: null }); };
 async function jump(self, x) { if (tm) await flush(); if (x.demo !== undefined) { setLast(DEMO, "demo" + x.demo); fresh(self); return redraw(); } if (x.p) setLast(x.p.site, x.p.id); else { toast("Otwieram stronę…"); if (!(await openPage(x.m, x.n))) return; } fresh(self); redraw(); }
 const idNow = (self) => { const L = self._pl; return L.p ? L.p.id : "demo" + L.sheet; };
 const pick = (self) => pages(self._pl.site, idNow(self), (x) => jump(self, x));

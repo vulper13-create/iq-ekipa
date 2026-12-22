@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=95";
+import { S } from "./sites.js?v=96";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -317,7 +317,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=95");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=96");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -525,7 +525,6 @@ export async function show(name) {
 }
 
 /* ---------- Wspolny magazyn danych (localStorage) dla ekranow ---------- */
-const TODAY = "2026-12-21"; // "dzis" w prototypie
 const SITES_INFO = [
   { n: "Hala Wilanów", t: "elektryka", a: "ul. Przyczółkowa 15, Warszawa", task: "Układanie tras kablowych", c: "#2F6FED" },
   { n: "Światłowód Ursynów", t: "światłowód", a: "ul. Kajakowa 7, Warszawa", task: "Spawanie włókien", c: "#12805A" },
@@ -544,21 +543,41 @@ const SEED = {
 };
 const SKEY = "iqD2";
 const pad = (n) => String(n).padStart(2, "0");
-const dkey = (d) => `2026-12-${pad(d)}`;
-function seed() {
+/* dni sa zapisane jako RRRR-MM-DD; "dzis" liczymy za kazdym razem, bo aplikacja bywa otwarta przez polnoc */
+const isoD = (d = new Date()) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const okD = (v) => /^\d{4}-\d\d-\d\d$/.test(v || "") && isoD(new Date(v + "T12:00:00")) === v;
+const dkey = (d) => (okD(d) ? d : isoD());
+const plusD = (k, n) => { const d = new Date(k + "T12:00:00"); d.setDate(d.getDate() + n); return isoD(d); };
+const MG = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"], ML = ["styczniu", "lutym", "marcu", "kwietniu", "maju", "czerwcu", "lipcu", "sierpniu", "wrześniu", "październiku", "listopadzie", "grudniu"], WDN = ["Poniedziałek", "Wtorek", "Środa", "Czwartek", "Piątek", "Sobota", "Niedziela"];
+const dl = (k) => { k = dkey(k); return WDN[dow(k)] + ", " + +k.slice(8) + " " + MG[+k.slice(5, 7) - 1] + (k.slice(0, 4) === isoD().slice(0, 4) ? "" : " " + k.slice(0, 4)); };
+/* dni ustawowo wolne w Polsce, razem z ruchomymi */
+const holiday = (k) => {
+  if (["01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-24", "12-25", "12-26"].includes(k.slice(5))) return true;
+  const y = +k.slice(0, 4), a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114, e = y + "-" + pad(Math.floor(n / 31)) + "-" + pad(n % 31 + 1);
+  return [e, plusD(e, 1), plusD(e, 49), plusD(e, 60)].includes(k);
+};
+const monthDays = (ym = isoD().slice(0, 7)) => Array.from({ length: new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate() }, (_, i) => ym + "-" + pad(i + 1));
+/* przykladowe wpisy z dawnej makiety; sluza tylko do usuniecia ich z telefonow, na ktorych juz sa */
+function sample() {
   const days = {};
   let id = 1;
   for (const [d, list] of Object.entries(SEED)) {
     let t = hm(7);
-    days[dkey(d)] = list.map(([s, m]) => { const e = { id: id++, s, f: t, t: t + m }; t += m; return e; });
+    days["2026-12-" + pad(d)] = list.map(([s, m]) => { const e = { id: id++, s, f: t, t: t + m }; t += m; return e; });
   }
-  return { site: W, days, nid: id, me: { name: "Piotr Wiśniewski", role: "Elektryk", rate: 40 }, exp: null, crew: null };
+  return days;
+}
+const seed = () => ({ v: 2, site: W, days: {}, nid: 1, me: { name: "Piotr Wiśniewski", role: "Elektryk", rate: 40 }, exp: null, crew: null });
+function clean(x) {
+  if (x.v >= 2) return x; const P = sample();
+  Object.keys(P).forEach((k) => { if (!x.days[k]) return; x.days[k] = x.days[k].filter((e) => !P[k].some((q) => q.id === e.id && q.f === e.f && q.t === e.t)); if (!x.days[k].length) delete x.days[k]; });
+  x.v = 2; try { localStorage.setItem(SKEY, JSON.stringify(x)); } catch {} return x;
 }
 let _st = null;
 function st() {
   if (_st) return _st;
   try { _st = JSON.parse(localStorage.getItem(SKEY)); } catch { _st = null; }
-  if (!_st || !_st.days) _st = seed();
+  _st = !_st || !_st.days ? seed() : clean(_st);
   return _st;
 }
 function save() { try { localStorage.setItem(SKEY, JSON.stringify(_st)); } catch {} }
@@ -571,7 +590,7 @@ const parseT = (s) => {
 };
 const fmt = (min) => `${Math.floor(min / 60)}:${pad(min % 60)}`;
 const fmtT = (min) => `${Math.floor(min / 60)}:${pad(min % 60)}`;
-const dow = (d) => (new Date(2026, 11, d).getDay() + 6) % 7; // 0 = pn
+const dow = (d) => (new Date(dkey(d) + "T12:00:00").getDay() + 6) % 7; // 0 = pn
 const dayMin = (d) => (st().days[dkey(d)] || []).reduce((a, e) => a + (e.t - e.f), 0);
 const dayPay = (d) => {
   const m = dayMin(d);
@@ -618,16 +637,18 @@ window.IQ = {
   addRec(r) { addRec(r); },
   STK, stSrc, stkAll, stkDel, stkSetCat, stkAdd, stkRestore, stkDelCount, stkCats, stkCatAdd, stkCatRename, stkCatDel, stkCatMove,
   SITE_PAL, siteCols, setSiteCol, COL_L4: "#F7C9CC", COL_URLOP: "#E6DEFB",
-  TODAY, get SITES() { return siteInfos(); }, S, entryKind: (n) => (eAll()[n] || {}).kind, st, save, parseT, fmt, fmtT, dow, dayMin, dayPay, dkey, pad,
+  get TODAY() { return isoD(); }, okD, plusD, dl, holiday, monthDays, monthLoc: () => ML[new Date().getMonth()], get SITES() { return siteInfos(); }, S, entryKind: (n) => (eAll()[n] || {}).kind, st, save, parseT, fmt, fmtT, dow, dayMin, dayPay, dkey, pad,
   siteInfo: (n) => { const L = siteInfos(); return L.find((s) => s.n === n) || L[0]; },
   setSite(n) { st().site = n; save(); },
   add(d, site, f, t) { const s = st(); const k = dkey(d); (s.days[k] = s.days[k] || []).push({ id: s.nid++, s: site, f, t }); save(); },
   del(d, id) { const s = st(); const k = dkey(d); s.days[k] = (s.days[k] || []).filter((e) => e.id !== id); save(); },
-  sel(v) { try { if (v === undefined) return +localStorage.getItem("iqSel") || 21; localStorage.setItem("iqSel", String(v)); } catch { return 21; } },
-  addDate(v) { try { if (v === undefined) return +localStorage.getItem("iqAddD") || 21; localStorage.setItem("iqAddD", String(v)); } catch { return 21; } },
-  monthMin() { let a = 0; for (let d = 1; d <= 31; d++) a += dayMin(d); return a; },
-  weekMin() { let a = 0; for (let d = 15; d <= 21; d++) a += dayMin(d); return a; },
-  bySite() { const r = {}; for (const [k, l] of Object.entries(st().days)) for (const e of l) r[e.s] = (r[e.s] || 0) + (e.t - e.f); return r; },
+  sel(v) { try { if (v === undefined) { const k = localStorage.getItem("iqSel"); return okD(k) ? k : isoD(); } localStorage.setItem("iqSel", v); } catch { return isoD(); } },
+  /* dzien wybrany w kalendarzu czeka tylko na najblizsze otwarcie "Dodaj godziny" */
+  addDate(v) { this._ad = okD(v) ? v : ""; }, takeDate() { const v = this._ad; this._ad = ""; return v || isoD(); },
+  monthMin(ym) { return monthDays(ym).reduce((a, k) => a + dayMin(k), 0); },
+  weekMin() { let a = 0; for (let i = 0; i < 7; i++) a += dayMin(plusD(isoD(), -i)); return a; },
+  bySite() { const r = {}; for (const k of monthDays()) for (const e of st().days[k] || []) r[e.s] = (r[e.s] || 0) + (e.t - e.f); return r; },
+  move(a, id, b) { const s = st(), e = (s.days[a] || []).find((x) => x.id === id); if (!e || !okD(b) || a === b) return false; s.days[a] = s.days[a].filter((x) => x !== e); if (!s.days[a].length) delete s.days[a]; (s.days[b] = s.days[b] || []).push(e); save(); return true; },
   expList() {
     const s = st();
     if (!s.exp) s.exp = [
