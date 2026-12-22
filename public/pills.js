@@ -22,7 +22,7 @@ const LISTS = {
 };
 const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
-const row = (id) => Object.assign({ n: {}, x: [], a: [] }, rd("iqPills", {})[id]);
+const row = (id) => Object.assign({ n: {}, x: [], a: [], r: {} }, rd("iqPills", {})[id]);
 const setLocal = (id, r) => { const A = rd("iqPills", {}); A[id] = r; wr("iqPills", A); };
 const put = (id, r) => { setLocal(id, r); C.push(id); };
 
@@ -31,7 +31,8 @@ const txt = (v) => typeof v === "string" && v.length > 0 && v.length <= 60;
 const clean = (r) => {
   if (!r || typeof r !== "object") return null; const n = {};
   Object.entries(r.n || {}).slice(0, 200).forEach(([k, v]) => { if (txt(v)) n[k] = v; });
-  return { n, x: (Array.isArray(r.x) ? r.x : []).filter(txt), a: (Array.isArray(r.a) ? r.a : []).filter((q) => Array.isArray(q) && txt(q[0]) && txt(q[1])).slice(0, 100).map((q) => [q[0], q[1], /^#[0-9a-f]{6}$/i.test(q[2]) ? q[2] : "#475569"]) };
+  const t = {}; Object.entries(r.r || {}).slice(0, 200).forEach(([k, v]) => { if (txt(k) && Array.isArray(v)) t[k] = v.filter(txt).slice(0, 40); });
+  return { n, r: t, x: (Array.isArray(r.x) ? r.x : []).filter(txt), a: (Array.isArray(r.a) ? r.a : []).filter((q) => Array.isArray(q) && txt(q[0]) && txt(q[1])).slice(0, 100).map((q) => [q[0], q[1], /^#[0-9a-f]{6}$/i.test(q[2]) ? q[2] : "#475569"]) };
 };
 const C = {
   st: "off", t: {},
@@ -81,6 +82,24 @@ function sheet(title, sub, onClose) {
   return { b, x, close };
 }
 
+/* kto dostaje zgloszenie: osoby i czaty przypisane do pigulki; "@budowa" = czat budowy, ktorej dotyczy zgloszenie */
+const SITE = "@budowa", TO0 = { "Kierownik i ekipa z budowy": [SITE, "Kierownik"], "Cała firma": ["G:Cała firma"], "Biuro i księgowość": ["G:Biuro"], "Kierownik budowy": ["Kierownik"], "Kierownik budowy i magazyn": ["Kierownik"], "Kierownik budowy i opiekun floty": ["Kierownik"], "Projektant i kierownik budowy": ["Kierownik"] };
+const to = (k) => row("kto").r[k] || TO0[k] || [];
+const toName = (t, site) => (t === SITE ? "czat budowy" + (site ? " " + site : "") : t.startsWith("G:") ? "czat " + t.slice(2) : t);
+const toTxt = (k, site) => { const T = to(k); return T.length ? "Dostaną: " + T.map((t) => toName(t, site)).join(", ") : "Nikt nie jest przypisany, nikt tego nie dostanie."; };
+function toBox(k) {
+  const w = el("div", "display:flex;flex-direction:column;gap:6px;margin:0 0 6px 20px"), b = el("button", `border:0;background:none;padding:4px 0;min-height:32px;text-align:left;font:700 12.5px/1.35 ${F};color:#2F6FED;cursor:pointer`), p = el("div", "display:none;flex-wrap:wrap;gap:6px");
+  const T = window.IQ.people ? window.IQ.people() : { p: [], g: [] };
+  const paint = () => {
+    const cur = to(k), open = p.style.display !== "none"; b.textContent = toTxt(k) + (open ? " ▴" : " ▾"); b.style.color = cur.length ? "#2F6FED" : "#9B1C26"; b.setAttribute("aria-expanded", String(open)); p.replaceChildren(); if (!open) return;
+    const chip = (t, n) => { const on = to(k).includes(t), c = el("button", `border:2px solid #C9D2E3;background:${on ? "#14213D" : "#fff"};color:${on ? "#fff" : "#14213D"};border-radius:99px;min-height:38px;padding:0 12px;font:700 13px ${F};cursor:pointer`, n); c.setAttribute("aria-pressed", String(on));
+      c.addEventListener("click", () => { const q = row("kto"), A = to(k); q.r[k] = on ? A.filter((x) => x !== t) : A.concat([t]); put("kto", q); paint(); }); p.append(c); };
+    const head = (t) => p.append(el("span", "width:100%;font-size:12px;font-weight:800;color:#6B7690;margin-top:2px", t));
+    head("Osoby"); T.p.forEach((n) => chip(n, n)); head("Czaty grupowe"); chip(SITE, "Czat tej budowy"); T.g.forEach((n) => chip("G:" + n, n));
+  };
+  b.addEventListener("click", () => { p.style.display = p.style.display === "none" ? "flex" : "none"; paint(); }); paint(); w.append(b, p); return w;
+}
+
 function edit(id) {
   const L = LISTS[id]; let add = null;
   const commitAdd = () => {
@@ -100,7 +119,7 @@ function edit(id) {
       i.addEventListener("blur", () => { if (!i.value.trim()) i.value = find(id, x.k).n; });
       i.addEventListener("keydown", (e) => { if (e.key === "Enter") i.blur(); });
       d.addEventListener("click", () => { const q = row(id); q.x.push(x.k); put(id, q); msg.textContent = ""; draw(); });
-      r.append(el("span", `flex:none;width:12px;height:12px;border-radius:50%;background:${x.c}`), i, d); list.append(r);
+      r.append(el("span", `flex:none;width:12px;height:12px;border-radius:50%;background:${x.c}`), i, d); list.append(r); if (id === "kto") list.append(toBox(x.k));
     });
     if (off.length) {
       const c = el("div", "display:flex;flex-wrap:wrap;gap:6px;align-items:center"); c.append(el("span", "font-size:12.5px;font-weight:700;color:#4A5568;width:100%", "Usunięte, dotknij, aby przywrócić:"));
@@ -134,7 +153,8 @@ const on = () => localStorage.getItem("iqDev") === "1";
 const KTO1 = { ZglosMaterial: "Kierownik budowy i magazyn", ZglosUsterka: "Kierownik budowy i opiekun floty", ZglosPytanie: "Projektant i kierownik budowy" };
 const kto = (base) => { const own = KTO1[base], sp = Object.values(KTO1), R = get("kto").filter((x) => !sp.includes(x.k) || x.k === own); return R.filter((x) => x.k === own).concat(R.filter((x) => x.k !== own)); };
 window.IQ.L = {
-  gkey, hasG: () => !!localStorage.getItem("iqGKey"), kto,
+  gkey, hasG: () => !!localStorage.getItem("iqGKey"), kto, toTxt,
+  targets: (k, site) => [...new Set(to(k).map((t) => (t === SITE ? "G:" + site : t)))],
   start: C.start, shared: () => C.st === "on",
   info: () => (C.st === "on" ? "Zmiany widzi cała ekipa." : C.st === "denied" ? "Zmiany zapisują się na razie tylko na tym telefonie. Wspólny zapis czeka na zgodę w Firebase." : "Brak połączenia ze wspólną bazą. Zmiany zapisują się na tym telefonie."),
   on, toggle() { try { localStorage.setItem("iqDev", on() ? "0" : "1"); } catch { } }, edit, pick,
