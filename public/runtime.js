@@ -466,8 +466,14 @@ const KEEPS = [[/^(Czat|Dm|Zdjecia\.)/, ["added", "edits", "dels", "reacts"]], [
 const DEMO = { FirmaFaktury: 1, FirmaFinanse: 1, FirmaWydatki: 1, FirmaZakupy: 1, Centrum: 1, MapaFlota: 2, MapaSprzet: 2, Mapa: 2, FinansePremie: 1, HarmonogramDzien: 1, ProfilHarmonogram: 1, Ekipy: 1, Zamowienie: 1, Przeczytali: 1, Zadanie: 1, Integracje: 3 };
 const demoBar = (frame, name) => { const d = DEMO[name.replace(".dc.html", "")], b = d && frame.querySelector(".body"); if (!b) return; const e = document.createElement("div"); e.id = "iqDemo"; e.style.cssText = "flex:none;border-radius:12px;background:#FFF1C2;color:#14213D;padding:8px 12px;font:700 12.5px/1.35 'Plus Jakarta Sans',sans-serif"; e.textContent = d === 2 ? "Przykład: prawdziwe pozycje pojawią się po podłączeniu nadajników GPS." : d === 3 ? "Przykład: połączenia zadziałają po uruchomieniu serwera firmy." : "Przykładowe dane. Prawdziwe pojawią się po uruchomieniu serwera firmy."; b.prepend(e); };
 
+/* zakladka Plany: od razu ostatnio otwarty plan albo strona projektu */
+const planTab = (name) => {
+  const b = name === "ProjektReka.dc.html", x = S.by(S.curId()); if (name !== "PlanyBudowy.dc.html" && !b) return name; const n = b ? "RĘKA" : (x || {}).n || "Hala Wilanów";
+  if (b && !window.IQ.plan.lastOf(n) && !window.IQ.plan.forSite(n).length && !window.IQ.prj.forSite(n).length) return name;
+  const t = n === "Hala Wilanów" ? "Projekt.dc.html" : "PlanMoj.dc.html"; try { sessionStorage.setItem("iqPlanSite", n); } catch {} history.replaceState(history.state, "", "#" + t); return t;
+};
 export async function show(name) {
-  const my = ++token;
+  name = planTab(name); const my = ++token;
   let pg;
   try { pg = await load(name); }
   catch (e) { frame.innerHTML = `<div style="padding:30px;font-family:sans-serif">Nie znaleziono ekranu.<br><a href="#Main.dc.html">Wróć do początku</a></div>`; return; }

@@ -11,30 +11,89 @@ let list = null, busy = 0;
 const load = async () => { if (list || busy) return; busy = 1; try { list = await tx("m", "readonly", (t) => t.objectStore("m").getAll()); } catch { list = []; } busy = 0; redraw(); };
 const put = (p) => tx("m", "readwrite", (t) => t.objectStore("m").put(p, p.id)).catch(() => toast("Brak miejsca w telefonie. Zmian na planie nie zapisano."));
 const lvl = (f) => { const t = f.toLowerCase(); return /piwnic|garaż|podziem|^-\d/.test(t) ? -1 : /parter/.test(t) ? 0 : /^iii\b|^3/.test(t) ? 3 : /^ii\b|^2/.test(t) ? 2 : /^iv\b|^4/.test(t) ? 4 : /^i\b|^1/.test(t) ? 1 : /dach/.test(t) ? 99 : 50; };
-const forSite = (n) => { load(); return (list || []).filter((p) => p.site === n).sort((a, b) => lvl(a.floor) - lvl(b.floor) || a.ts - b.ts); };
+const forSite = (n) => { load(); return (list || []).filter((p) => p.site === n && !p.px).sort((a, b) => lvl(a.floor) - lvl(b.floor) || a.ts - b.ts); };
 const last = (p) => p.revs[p.revs.length - 1];
 const units = (r) => Math.min(1000 / r.w, 560 / r.h); /* jednostki planu (1000 x 560) na piksel obrazu */
 
+/* ---------- strony projektow PDF: ten sam zapis pinezek i miary co przy zwyklym planie ---------- */
+const lastOf = (site) => { try { return JSON.parse(localStorage.getItem("iqPlanLast") || "{}")[site] || ""; } catch { return ""; } };
+const setLast = (site, id) => { try { localStorage.setItem("iqPlanLast", JSON.stringify({ ...JSON.parse(localStorage.getItem("iqPlanLast") || "{}"), [site]: id })); } catch {} };
+const LIM = 14e6; /* piksele: wiecej nie miesci plotno na iPhonie */
+const kOf = (v) => Math.min(4500 / Math.max(v.width, v.height), Math.sqrt(LIM / (v.width * v.height)));
+const proj = (id) => window.IQ.prj.all().find((m) => m.id === id);
+/* skala z tabelki rysunkowej; tylko gdy na stronie jest jedna */
+async function scaleOf(P) { try { const S = new Set(); (await P.getTextContent()).items.forEach((i) => { const q = /(?:^|[^\d])1\s*:\s*(10|20|25|50|75|100|125|150|200|250|500|1000)(?!\d)/.exec(i.str); if (q) S.add(+q[1]); }); return S.size === 1 ? [...S][0] : 0; } catch { return 0; } }
+/* wpis strony projektu; powstaje przy pierwszym otwarciu */
+async function rec(m, n) {
+  if (m.own) return m.own[n - 1]; if (!list) await load(); const id = "x" + m.id + "-" + n; let p = list.find((x) => x.id === id); if (p) return p;
+  const P = await (await window.IQ.prj.docOf(m.id)).getPage(n), v = P.getViewport({ scale: 1 }), k = kOf(v), g = m.pages[n - 1], w = Math.round(v.width * k), h = Math.round(v.height * k), sc = g.draw ? await scaleOf(P) : 0, d = new Date();
+  p = list.find((x) => x.id === id); if (p) return p;
+  p = { id, site: m.site, px: { m: m.id, n }, floor: g.title, ts: Date.now(), revs: [{ k: "r", id: g.no || "str. " + n, d: "strona " + n, by: m.name, name: g.title, w, h, mpu: sc ? (0.0254 / 72) * sc / Math.min(1000 / v.width, 560 / v.height) : 0, cal: sc ? "skala 1:" + sc + " z rysunku" : "" }], w: {} }; list.push(p); await put(p); return p;
+}
+async function pagePng(p) { const m = proj(p.px.m); if (!m) throw new Error("brak projektu"); const P = await (await window.IQ.prj.docOf(m.id)).getPage(p.px.n), v = P.getViewport({ scale: 1 }), c = document.createElement("canvas"); c.width = p.revs[0].w; c.height = p.revs[0].h; await P.render({ canvasContext: c.getContext("2d"), viewport: P.getViewport({ scale: c.width / v.width }), background: "#fff" }).promise; const b = await toBlob(c); c.width = c.height = 0;
+  try { await tx("f", "readwrite", (t) => t.objectStore("f").put(b, p.id + ":r")); const old = list.filter((x) => x.px && x !== p && x.seen).sort((a, z) => z.seen - a.seen).slice(7); if (old.length) await tx("f", "readwrite", (t) => { old.forEach((x) => t.objectStore("f").delete(x.id + ":r")); return t.objectStore("f").count(); }); } catch {} return b; }
+async function openPage(m, n) { try { const p = await rec(m, n); p.seen = Date.now(); if (p.px) put(p); setLast(p.site, p.id); return p; } catch (e) { console.warn("strona", e); toast("Nie udało się otworzyć strony."); return null; } }
+/* plany z pliku jako "projekt", zeby wersja PRO umiala je pokazac i nakladac */
+const asProj = (site) => { const own = forSite(site); return own.length ? { id: "own:" + site, own, site, name: "Wczytane plany", n: own.length, pages: own.map((p, i) => ({ p: i + 1, title: p.floor + " · " + last(p).name, no: "Rev. " + last(p).id, floor: p.floor, bld: "", cats: ["rzut"], draw: true })), th: {}, sockets: [], txt: own.map((p) => (p.floor + " " + last(p).name).toLowerCase()) } : null; };
+const SRC = { async docOf(id) { if (!id.startsWith("own:")) return window.IQ.prj.docOf(id); const own = forSite(id.slice(4)); return { async getPage(n) { const p = own[n - 1], r = last(p), b = await tx("f", "readonly", (t) => t.objectStore("f").get(p.id + ":" + r.k)), im = await createImageBitmap(b), u = units(r), w = r.w * u, h = r.h * u;
+  const vp = ({ scale = 1, rotation = 0 }) => { const f = rotation % 180, W = (f ? h : w) * scale, H = (f ? w : h) * scale; return { width: W, height: H, scale, rotation, convertToViewportPoint: (a, c) => [a * scale, c * scale] }; };
+  return { rotate: 0, getViewport: vp, getTextContent: async () => ({ items: [] }), render({ canvasContext: g, viewport: v, transform: t }) { g.save(); if (t) g.transform(...t); const R = v.rotation; if (R) { g.translate(v.width / 2, v.height / 2); g.rotate(R * Math.PI / 180); g.drawImage(im, -w * v.scale / 2, -h * v.scale / 2, w * v.scale, h * v.scale); } else g.drawImage(im, 0, 0, w * v.scale, h * v.scale); g.restore(); return { promise: Promise.resolve(), cancel() {} }; } }; } }; } };
+
+/* ---------- lista stron zamiast przewijania ---------- */
+function pages(site, now, cb) {
+  const S = window.IQ.L.sheet("Plany i strony projektu", site, null), I = el("input", `flex:none;box-sizing:border-box;width:100%;height:46px;border:1px solid #C9D2E3;border-radius:14px;padding:0 14px;font:600 16px ${F};color:#14213D;background:#fff`), box = el("div", "display:flex;flex-direction:column;gap:6px"), open = {}; I.placeholder = "Szukaj: 225, GPD, RZ_12…"; I.setAttribute("aria-label", "Szukaj strony"); S.b.append(I, box); S.x.textContent = "Zamknij";
+  const row = (t, s, on, th, go) => { const b = el("button", `flex:none;border:2px solid ${on ? "#14213D" : "#E3E8F2"};border-radius:14px;background:${on ? "#F2F5FA" : "#fff"};color:#14213D;padding:7px 10px;min-height:52px;display:flex;align-items:center;gap:10px;text-align:left;font-family:${F};cursor:pointer`), i = el("span", `flex:none;width:66px;height:46px;border-radius:8px;border:1px solid #E3E8F2;background:#F8FAFD center/contain no-repeat;display:grid;place-items:center;font:800 12px ${F};color:#4A5568`, th && th.length > 9 ? "" : th), x = el("span", "flex:1;min-width:0"); if (th && th.length > 9) { i.style.backgroundImage = "url('" + th + "')"; i.style.backgroundColor = "#fff"; } x.append(el("span", "display:block;font-weight:800;font-size:13.5px;line-height:1.3", t), el("span", "display:block;font-weight:600;font-size:12px;color:#4A5568", s)); b.append(i, x); if (on) b.setAttribute("aria-current", "true"); b.addEventListener("click", () => { S.close(true); go(); }); return b; };
+  const head = (t) => el("div", `font:800 13px ${F};color:#4A5568;margin-top:8px`, t), pr = (m, p) => row(p.title, [p.no, p.floor, "strona " + p.p].filter(Boolean).join(" · "), now === "x" + m.id + "-" + p.p, m.th[p.p] || String(p.p), () => cb({ m, n: p.p }));
+  const draw = () => {
+    const q = I.value.trim().toLowerCase(), own = forSite(site), P = window.IQ.prj.forSite(site), out = [];
+    if (!q) { const R = (list || []).filter((x) => x.px && x.site === site && x.seen && proj(x.px.m)).sort((a, b) => b.seen - a.seen).slice(0, 4); if (R.length > 1) { out.push(head("Ostatnio otwarte")); R.forEach((x) => { const m = proj(x.px.m); out.push(pr(m, m.pages[x.px.n - 1])); }); } }
+    const O = own.filter((p) => !q || (p.floor + " " + last(p).name).toLowerCase().includes(q)); if (O.length) { out.push(head("Wczytane plany")); O.forEach((p) => out.push(row(p.floor, last(p).name + " · Rev. " + last(p).id + " · pinezek: " + ((p.w || {}).pins || []).length, now === p.id, "Plan", () => cb({ p })))); }
+    if (site === DEMO && !q) { out.push(head("Przykładowe rzuty")); ["Parter", "I piętro", "II piętro"].forEach((t, i) => out.push(row(t, "rysunek pokazowy", now === "demo" + i, "Demo", () => cb({ demo: i })))); }
+    P.forEach((m) => {
+      if (q) { const r = window.IQ.prj.search(m, q); if (r && r.pg.length) { out.push(head(m.name + " · znaleziono stron: " + r.pg.length)); r.pg.slice(0, 40).forEach((p) => out.push(pr(m, p))); } return; }
+      out.push(head(m.name + " · " + m.n + " stron")); window.IQ.prj.groups(m).forEach((g, i) => { const k = m.id + g.k, has = g.p.some((p) => now === "x" + m.id + "-" + p.p), o = open[k] === undefined ? has || (i === 0 && !String(now).startsWith("x" + m.id)) : open[k], b = el("button", `flex:none;border:0;border-radius:14px;background:#EEF1F7;color:#14213D;min-height:46px;padding:0 12px;display:flex;align-items:center;gap:10px;text-align:left;font:800 14px ${F};cursor:pointer`); b.setAttribute("aria-expanded", String(o)); b.append(el("span", `flex:none;width:12px;height:12px;border-radius:50%;background:${g.c}`), el("span", "flex:1", g.n), el("span", "color:#4A5568;font-size:13px", g.p.length + (o ? " ▴" : " ▾"))); b.addEventListener("click", () => { open[k] = !o; draw(); }); out.push(b); if (o) g.p.forEach((p) => out.push(pr(m, p))); });
+    });
+    if (!out.length) out.push(el("div", `font:600 14px ${F};color:#4A5568;text-align:center;padding:16px`, q ? "Nic nie znaleziono." : "Nie ma jeszcze planów tej budowy."));
+    if (!q) { const d = el("div", "display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"); [["+ Wczytaj plan", "WczytajPlan"], ["+ Cały projekt PDF", "Projekty"]].forEach(([t, h]) => { const b = btn(t, "#FFC93C", "#14213D"); b.addEventListener("click", () => { S.close(true); leave(() => { location.hash = h + ".dc.html"; }); }); d.append(b); }); out.push(d); }
+    box.replaceChildren(...out);
+  };
+  I.addEventListener("input", draw); draw(); const c = box.querySelector("[aria-current]"); if (c) c.scrollIntoView({ block: "center" });
+}
+/* wyjscie z PRO, zanim zmieni sie ekran */
+const leave = (f) => { const v = window.IQ.plan.view; if (v) { v.quit(); setTimeout(f, 60); } else f(); };
+/* prosty widok: wybrana strona */
+const fresh = (self) => { self._own = 0; self._live = null; Object.assign(self.state, { sheet: null, pins: undefined, notes: undefined, strokes: {}, meas: {}, revPick: {}, hist: [], showRev: false, delAsk: null, sel: null, view: null, cmp: false, pend: null, np: null }); };
+async function jump(self, x) { if (tm) await flush(); if (x.demo !== undefined) { setLast(DEMO, "demo" + x.demo); fresh(self); return redraw(); } if (x.p) setLast(x.p.site, x.p.id); else { toast("Otwieram stronę…"); if (!(await openPage(x.m, x.n))) return; } fresh(self); redraw(); }
+const idNow = (self) => { const L = self._pl; return L.p ? L.p.id : "demo" + L.sheet; };
+const pick = (self) => pages(self._pl.site, idNow(self), (x) => jump(self, x));
+async function pro(self) {
+  const L = self._pl, site = L.site; if (tm) await flush(); if (!L.p) { const P = window.IQ.prj.forSite(site)[0], o = asProj(site); if (!P && !o) return toast("PRO działa na Twoich planach. Wczytaj plan albo cały projekt PDF."); if (L.demo) return toast("To rysunek pokazowy. Wybierz z listy swój plan, a potem PRO."); return; }
+  const m = L.p.px ? proj(L.p.px.m) : asProj(site); if (!m) return toast("Projekt tej strony został usunięty z telefonu.");
+  const n = L.p.px ? L.p.px.n : m.own.indexOf(L.p) + 1; window.IQ.prj.view({ m, n, q: "", done: () => { if (/^#?(Projekt|PlanMoj)\./.test(location.hash)) { fresh(self); redraw(); } } });
+}
 /* ---------- ogladanie ---------- */
 const moj = () => /^#?PlanMoj/.test(location.hash);
 const ctx = () => (moj() ? sessionStorage.getItem("iqPlanSite") || "" : DEMO);
-const go = (site, id) => { try { sessionStorage.setItem("iqPlanSite", site); if (id) localStorage.setItem("iqPlanLast", JSON.stringify({ ...JSON.parse(localStorage.getItem("iqPlanLast") || "{}"), [site]: id })); } catch {} location.hash = site === DEMO ? "Projekt.dc.html" : "PlanMoj.dc.html"; };
+const go = (site, id) => { try { sessionStorage.setItem("iqPlanSite", site); if (id) setLast(site, id); } catch {} location.hash = site === DEMO ? "Projekt.dc.html" : "PlanMoj.dc.html"; };
 let showCmp = "";
 function join(C, self) {
-  const site = ctx(), own = forSite(site), demo = site === DEMO, n0 = C.sheets.length, L = {};
+  load();
+  const site = ctx(), lid = lastOf(site), rdy = !!list && window.IQ.prj.ready(), xp = !rdy ? null : list.find((p) => p.px && p.id === lid && p.site === site && proj(p.px.m)), own = !rdy ? [] : (xp ? [xp] : []).concat(forSite(site)), demo = site === DEMO, n0 = C.sheets.length, L = {};
   if (!demo) { C.pins = []; C.notes = []; C.changes = []; }
   if (demo && own.length) C.sheets.forEach((s) => { s.label = "Przykład · " + s.label; });
-  own.forEach((p, i) => { L[p.floor] = (L[p.floor] || 0) + 1; const r = last(p), k = n0 + i, W = p.w || {}; C.sheets.push({ label: p.floor + (L[p.floor] > 1 ? " (" + L[p.floor] + ")" : ""), short: "P", sub: "Rev. " + r.id + " · " + r.d }); C.pins = C.pins.concat((W.pins || []).map((q) => ({ ...q, sh: k }))); C.notes = (C.notes || []).concat((W.notes || []).map((q) => ({ ...q, sh: k }))); });
+  own.forEach((p, i) => { L[p.floor] = (L[p.floor] || 0) + 1; const r = last(p), k = n0 + i, W = p.w || {}; C.sheets.push({ label: (p.px ? window.IQ.prj.short(proj(p.px.m).pages[p.px.n - 1]) : p.floor) + (L[p.floor] > 1 ? " (" + L[p.floor] + ")" : ""), short: "P", sub: p.px ? p.revs[0].id + " · " + r.d : "Rev. " + r.id + " · " + r.d }); C.pins = C.pins.concat((W.pins || []).map((q) => ({ ...q, sh: k }))); C.notes = (C.notes || []).concat((W.notes || []).map((q) => ({ ...q, sh: k }))); });
   C.ns = 3; const nav = own.map((p, i) => n0 + i).concat(demo ? C.sheets.slice(0, n0).map((s, i) => i) : []);
-  let st = nav[0] || 0; try { const id = JSON.parse(localStorage.getItem("iqPlanLast") || "{}")[site], i = own.findIndex((p) => p.id === id); if (i >= 0) st = n0 + i; } catch {}
+  let st = nav[0] || 0; try { const id = JSON.parse(localStorage.getItem("iqPlanLast") || "{}")[site], i = own.findIndex((p) => p.id === id); if (i >= 0) st = n0 + i; else if (demo && /^demo\d$/.test(id)) st = +id.slice(4); } catch {}
   const s = self.state || (self.state = {}); let DM = {}; if (demo) try { DM = JSON.parse(localStorage.getItem("iqPlanDemo") || "{}"); } catch {}
   if (DM.pins) C.pins = DM.pins.concat(C.pins.filter((q) => q.sh >= n0)); if (DM.notes) C.notes = DM.notes.concat(C.notes.filter((q) => q.sh >= n0));
-  if (list && !self._own) { self._own = 1; const a = { ...(DM.strokes || {}), ...(s.strokes || {}) }, b = { ...(DM.meas || {}), ...(s.meas || {}) }; own.forEach((p, i) => { a[n0 + i] = (p.w || {}).strokes || []; b[n0 + i] = (p.w || {}).meas || []; }); s.strokes = a; s.meas = b; self._ref = [s.pins, s.notes, a, b]; if (showCmp && own.some((p) => p.id === showCmp)) s.cmp = true; showCmp = ""; }
+  if (rdy && !self._own) { self._own = 1; const a = { ...(DM.strokes || {}), ...(s.strokes || {}) }, b = { ...(DM.meas || {}), ...(s.meas || {}) }; own.forEach((p, i) => { a[n0 + i] = (p.w || {}).strokes || []; b[n0 + i] = (p.w || {}).meas || []; }); s.strokes = a; s.meas = b; self._ref = [s.pins, s.notes, a, b]; if (showCmp && own.some((p) => p.id === showCmp)) s.cmp = true; showCmp = ""; }
   const sheet = s.sheet == null ? st : s.sheet, p = own[sheet - n0] || null; self._sheet = sheet;
   const pick = (s.revPick || {})[sheet], r = p && (p.revs.find((x) => x.id === pick) || last(p)), ri = p ? p.revs.indexOf(r) : -1;
   const PL = { site, moj: moj(), own, demo, nav, n0, sheet, p, r, ri, mpu: p ? r.mpu || 0 : C.mpu, none: !nav.length,
     def(FS, d) { if (!p) return d; const u = units(r) * K0, w = r.w * u, h = r.h * u, VW = FS ? 844 : 390, VH = FS ? 390 : 434, k = Math.max(0.8, Math.min(8, Math.min((VW - 16) / w, (VH - (FS ? 20 : 70)) / h))); return { s: k, x: VW / 2 - 195 * k, y: (FS ? VH / 2 : VH / 2 + 22) - (TOP + 280 * K0) * k }; } };
-  self._pl = PL; return PL;
+  PL.long = !!(p && p.px) || window.IQ.prj.forSite(site).length > 0 || nav.length > 4; self._pl = PL;
+  if (rdy && !lid && !own.length && !self._first) { const m = window.IQ.prj.forSite(site)[0]; if (m) { self._first = 1; const g = m.pages.find((x) => x.cats[0] === "rzut") || m.pages.find((x) => x.draw) || m.pages[0]; setTimeout(() => jump(self, { m, n: g.p })); } }
+  return PL;
 }
 /* zapis pinezek, dymkow, rysunkow i pomiarow przy planie */
 const small = async (u) => { if (!/^blob:/.test(u)) return u; try { const b = await createImageBitmap(await (await fetch(u)).blob()), k = Math.min(1, 900 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.75); } catch { return ""; } };
@@ -49,11 +108,11 @@ function keep(self) {
 window.addEventListener("pagehide", () => { if (tm) flush(); });
 /* obraz planu: jeden element na cale ogladanie, zeby nie dekodowac go przy kazdym odswiezeniu */
 const IM = new Map();
-const image = (key) => { if (IM.has(key)) return IM.get(key); const im = new Image(); im.alt = ""; IM.set(key, im); while (IM.size > 3) { const k = IM.keys().next().value; URL.revokeObjectURL(IM.get(k).src); IM.delete(k); } tx("f", "readonly", (t) => t.objectStore("f").get(key)).then((b) => { if (b) im.src = URL.createObjectURL(b); else im.dataset.bad = "1"; }).catch(() => {}); return im; };
+const image = (key, p) => { if (IM.has(key)) return IM.get(key); const im = new Image(); im.alt = ""; IM.set(key, im); while (IM.size > 3) { const k = IM.keys().next().value; URL.revokeObjectURL(IM.get(k).src); IM.delete(k); } tx("f", "readonly", (t) => t.objectStore("f").get(key)).then((b) => b || (p && p.px ? pagePng(p) : null)).then((b) => { if (b) im.src = URL.createObjectURL(b); }).catch((e) => { console.warn("obraz", e); toast("Nie udało się pokazać planu."); }); return im; };
 function mount(frame, inst) {
   const PL = inst && inst._pl; if (!PL) return;
   const box = frame.querySelector("#iqOwn");
-  if (box && PL.p) { const cmp = inst.state.cmp && PL.r.diff, im = image(PL.p.id + ":" + PL.r.k + (cmp ? ":d" : "")), u = units(PL.r) * K0, w = PL.r.w * u, h = PL.r.h * u; im.style.cssText = `position:absolute;left:${(390 - w) / 2}px;top:${(218.4 - h) / 2}px;width:${w}px;height:${h}px;max-width:none;box-shadow:0 0 0 .5px #9AA6BD;background:#fff`; box.replaceChildren(im); }
+  if (box && PL.p) { const cmp = inst.state.cmp && PL.r.diff, im = image(PL.p.id + ":" + PL.r.k + (cmp ? ":d" : ""), PL.p), u = units(PL.r) * K0, w = PL.r.w * u, h = PL.r.h * u; im.style.cssText = `position:absolute;left:${(390 - w) / 2}px;top:${(218.4 - h) / 2}px;width:${w}px;height:${h}px;max-width:none;box-shadow:0 0 0 .5px #9AA6BD;background:#fff`; box.replaceChildren(im); }
   if (!PL.moj) return;
   const x = window.IQ.S.all().find((s) => s.n === PL.site), h = frame.querySelector(".top h1"); if (h) h.textContent = PL.site; if (!x) return; if (window.IQ.S.curId() !== x.id) window.IQ.S.pick(x.id);
   const map = { "Budowa.dc.html": x.page, "Harmonogram.dc.html": "HarmonogramBudowy.dc.html", "Zdjecia.dc.html": "ZdjeciaBudowy.dc.html", "Historia.dc.html": "HistoriaBudowy.dc.html", "Projekt.dc.html": "PlanMoj.dc.html" };
@@ -75,14 +134,13 @@ const drop = async (id) => { const p = list.find((x) => x.id === id); if (!p) re
 /* ---------- wczytywanie ---------- */
 const N = () => ({ site: "", title: "", floor: "", other: "", ver: null, scale: "1:100", rep: true, cmp: true, ntf: false, cal: null, page: 1 });
 let W = N();
-const LIM = 14e6; /* piksele: wiecej nie miesci plotno na iPhonie */
 const release = () => { if (W.doc) try { W.doc.destroy(); } catch {} if (W.url) URL.revokeObjectURL(W.url); };
 const toBlob = (c) => new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("obraz"))), "image/png"));
 async function raster() {
   const job = (W.job = {}); W.busy = "Przygotowuję plan…"; W.err = ""; W.cal = null; redraw();
   try {
     let c = document.createElement("canvas"), pt = 0;
-    if (W.doc) { const pg = await W.doc.getPage(W.page), v1 = pg.getViewport({ scale: 1 }), k = Math.min(4500 / Math.max(v1.width, v1.height), Math.sqrt(LIM / (v1.width * v1.height))), vp = pg.getViewport({ scale: k }); c.width = Math.round(vp.width); c.height = Math.round(vp.height); await pg.render({ canvasContext: c.getContext("2d"), viewport: vp, background: "#fff" }).promise; pt = v1.width / c.width; pg.cleanup(); }
+    if (W.doc) { const pg = await W.doc.getPage(W.page), v1 = pg.getViewport({ scale: 1 }), k = kOf(v1), vp = pg.getViewport({ scale: k }); c.width = Math.round(vp.width); c.height = Math.round(vp.height); await pg.render({ canvasContext: c.getContext("2d"), viewport: vp, background: "#fff" }).promise; pt = v1.width / c.width; pg.cleanup(); }
     else { const b = await createImageBitmap(W.file), k = Math.min(1, 4500 / Math.max(b.width, b.height), Math.sqrt(LIM / (b.width * b.height))); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height); b.close(); }
     if (W.job !== job) return; const blob = await toBlob(c); if (W.job !== job) return; if (W.url) URL.revokeObjectURL(W.url); Object.assign(W, { blob, url: URL.createObjectURL(blob), w: c.width, h: c.height, pt, busy: "" }); c.width = c.height = 0;
   } catch (e) { if (W.job !== job) return; W.busy = ""; W.err = "Nie udało się otworzyć tego pliku."; W.blob = null; }
@@ -182,5 +240,5 @@ function form() {
   o.tgs = [tg("rep", !!p, "Zastąp poprzednią wersję", W.rep ? "Pinezki i rysunki przejdą na nowy plan. Rev. " + (p ? last(p).id : "") + " zostanie w historii." : "Będzie osobnym arkuszem, bez pinezek.", none), tg("cmp", !!p && W.rep, "Pokaż zmiany między wersjami", "Zielone: doszło. Czerwone: zniknęło.", p ? "Działa razem z „Zastąp poprzednią wersję”." : none), tg("ntf", canNtf(), "Powiadom ekipę", "Wiadomość na czacie budowy. Sam plan zostaje na Twoim telefonie.", "Ta budowa nie ma jeszcze swojego czatu.")];
   o.save = save; o.saveOp = W.blob && !W.busy ? "1" : ".6"; return o;
 }
-window.IQ.plan = { join, keep, mount, calib, form, forSite, go, drop, today: iso, ago: (n) => iso(new Date(Date.now() - n * 864e5)),
+window.IQ.plan = { SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, lastOf, units, num, async dropProj(id) { if (!list) await load(); const D = list.filter((p) => p.px && p.px.m === id); list = list.filter((p) => !D.includes(p)); await tx(["m", "f"], "readwrite", (t) => { D.forEach((p) => { t.objectStore("m").delete(p.id); t.objectStore("f").delete(p.id + ":r"); }); return t.objectStore("m").count(); }).catch(() => {}); }, join, keep, mount, calib, form, forSite, go, drop, today: iso, ago: (n) => iso(new Date(Date.now() - n * 864e5)),
   async rename(a, b) { if (!list) { await load(); } for (const p of list || []) if (p.site === a) { p.site = b; await put(p); } } };
