@@ -1,6 +1,6 @@
 // AI na planie: pytania o rzut (serwer worker/index.js) i narzedzia liczone dokladnie z linii PDF (plan-geo.js), a nie zgadywane przez AI.
-import * as G from "./plan-geo.js?v=101";
-import * as Y from "./symbols.js?v=101";
+import * as G from "./plan-geo.js?v=102";
+import * as Y from "./symbols.js?v=102";
 const F = "'Plus Jakarta Sans',sans-serif", K0 = 0.39, Q = () => window.IQ, VIO = "#7C3AED";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const fx = (v, d = 1) => v.toFixed(d).replace(".", ","), f1 = (v) => v.toFixed(1), fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -13,7 +13,7 @@ async function data(p) {
   const pr = (async () => {
     lib = lib || (await import("./vendor/pdfjs/pdf.min.js")); const P = await (await Q().prj.docOf(p.px.m)).getPage(p.px.n), v = P.getViewport({ scale: 1 }), k = Math.min(1000 / v.width, 560 / v.height), ox = (1000 - v.width * k) / 2, oy = (560 - v.height * k) / 2, t = v.transform, B = [t[0] * k, t[1] * k, t[2] * k, t[3] * k, t[4] * k + ox, t[5] * k + oy];
     const [ops, tc] = [await P.getOperatorList(), await P.getTextContent()], T = [];
-    for (const i of tc.items) { if (!i.str || !i.str.trim()) continue; const a = i.transform, w = i.width / 2, l = Math.hypot(a[0], a[1]) || 1, x = a[4] + a[0] / l * w, y = a[5] + a[1] / l * w; const ax = B[0] * a[0] + B[2] * a[1], ay = B[1] * a[0] + B[3] * a[1]; T.push({ s: i.str.trim(), w: i.width * k, r: Math.abs(ay) > Math.abs(ax), x: B[0] * x + B[2] * y + B[4], y: B[1] * x + B[3] * y + B[5] }); }
+    for (const i of tc.items) { if (!i.str || !i.str.trim()) continue; const a = i.transform, w = i.width / 2, l = Math.hypot(a[0], a[1]) || 1, x = a[4] + a[0] / l * w, y = a[5] + a[1] / l * w; const ax = B[0] * a[0] + B[2] * a[1], ay = B[1] * a[0] + B[3] * a[1]; T.push({ s: i.str.trim(), z: l * k, w: i.width * k, r: Math.abs(ay) > Math.abs(ax), x: B[0] * x + B[2] * y + B[4], y: B[1] * x + B[3] * y + B[5] }); }
     return { S: G.lines(ops, lib.OPS, B), T };
   })().catch((e) => { cache.delete(p.id); throw e; });
   cache.set(p.id, pr); while (cache.size > 2) cache.delete(cache.keys().next().value); return pr;
