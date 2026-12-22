@@ -1,3 +1,4 @@
+import { S } from "./sites.js?v=91";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -25,7 +26,10 @@ const addRec = (rec) => { const L = lj("iqForms", "[]"); L.unshift(Object.assign
 const DRAFT = {}, PEND = {};
 const hav = (a, b, c, d) => { const R = 6371000, r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r, q = Math.sin(x / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); };
 
-const formSite = (frame) => { const s = ((frame.querySelector(".top small") || {}).textContent || "") + " " + ((frame.querySelector("h1") || {}).textContent || ""); return Object.keys(SITE_LOC).find((n) => s.includes(n)) || "Hala Wilanów"; };
+/* naglowki tych ekranow maja wpisana na stale Hale Wilanow; pokazujemy budowe wybrana na ekranie Dzis */
+const HEAD_SITE = /^(Zglos\w*|ZamowMaterial|PrzekazanieZmiany|ProtokolOdbioru|Wiecej|NieobecnoscMenu)$/;
+const headSite = (frame, base) => { if (!HEAD_SITE.test(base)) return; const sm = frame.querySelector(".top small"), x = window.IQ.siteInfo(window.IQ.st().site); if (sm && x && x.n !== "Hala Wilanów") sm.textContent = sm.textContent.replace("Hala Wilanów · elektryka", x.n + (x.t ? " · " + x.t : "")).replace("Hala Wilanów", x.n); };
+const formSite = (frame) => { const s = ((frame.querySelector(".top small") || {}).textContent || "") + " " + ((frame.querySelector("h1") || {}).textContent || ""); return S.all().map((x) => x.n).sort((a, b) => b.length - a.length).find((n) => s.includes(n)) || "Hala Wilanów"; };
 /* zgloszenie trafia jako wiadomosc na czat do osob i grup przypisanych do wybranej pigulki */
 function sendReport(kind, site, key, fields, photos) {
   const T = window.IQ.L.targets(key, site).filter((t) => t !== L.me); if (!T.length) return 0;
@@ -158,7 +162,7 @@ function entryCard(frame, base) {
   if (frame.querySelector("#iqEntryOk")) return;
   let hero = frame.querySelector('[role="img"][aria-label^="Zdjęcie:"]'), site, addr = "";
   const h1 = frame.querySelector("h1"), sm = frame.querySelector(".top small");
-  if (base === "BudowaNowa") { const L = lj("wSites", "[]"), w = L[L.length - 1]; if (!w) return; site = w.n; addr = w.a || "";
+  if (base === "BudowaNowa") { const w = S.by(S.curId()); if (!w || w.base) return; site = w.n; addr = w.a || "";
     const body = frame.querySelector(".body"); if (!body) return;
     const c = document.createElement("div"); c.className = "card"; c.style.cssText = "padding:0;overflow:hidden"; c.innerHTML = '<div role="img" aria-label="Zdjęcie: wejście" style="height:128px;background:#DCE6FB;position:relative"></div><div class="row" style="padding:10px 12px;justify-content:space-between"><div><div class="s">Tu wchodzisz</div><div class="t" style="font-size:15px">' + esc2(addr || "Wpisz adres w danych budowy") + '</div></div><label class="pill" style="background:#E3E8F2;color:#14213D;cursor:pointer;flex:none"><input type="file" accept="image/*" capture="environment" style="display:none" aria-label="Zmień zdjęcie">Zmień zdjęcie</label></div>';
     body.insertBefore(c, body.children[1] || null); hero = c.firstChild;
@@ -189,7 +193,7 @@ function gps(mode, site, out) {
   out.textContent = "Szukam pozycji… (zezwól na lokalizację)";
   navigator.geolocation.getCurrentPosition((p) => {
     const la = p.coords.latitude, lo = p.coords.longitude, acc = Math.round(p.coords.accuracy);
-    const loc = lj("iqSiteLoc", "{}"); const ref = loc[site] || SITE_LOC[site];
+    const loc = lj("iqSiteLoc", "{}"); const ref = loc[site] || SITE_LOC[site] || (mode === "set" ? [0, 0] : null); if (!ref) { out.textContent = "Najpierw zapisz to miejsce, stojąc na budowie."; return; }
     if (mode === "set") { loc[site] = [la, lo]; localStorage.setItem("iqSiteLoc", JSON.stringify(loc)); out.textContent = "Zapisano lokalizację budowy (±" + acc + " m)."; return; }
     const d = Math.round(hav(la, lo, ref[0], ref[1])), near = d <= Math.max(300, acc);
     const txt = near ? "Na budowie (" + d + " m od punktu, ±" + acc + " m)" : "Poza budową: " + (d >= 1000 ? (d / 1000).toFixed(1) + " km" : d + " m") + " od punktu";
@@ -213,6 +217,7 @@ function exportCal() {
 }
 function forms(frame, name) {
   const base = String(name).replace(".dc.html", "");
+  S.page(frame, base); headSite(frame, base);
   if (FORMS[base]) formPage(frame, base);
   recordsCard(frame, base);
   if (/^Budowa(Mokotow|Reka|Szkola|Ursynow)?$/.test(base)) { gpsCard(frame, base); entryCard(frame, base); }
@@ -241,7 +246,6 @@ function formsWire(frame) {
     const needText = frame.querySelector("textarea"); const txtOk = !needText || needText.value.trim();
     if (b === "WczytajPlan" && !P.length) { e.preventDefault(); e.stopPropagation(); toast("Najpierw wybierz plik planu."); return; }
     if (!txtOk && !P.length) { e.preventDefault(); e.stopPropagation(); toast("Uzupełnij opis zgłoszenia."); return; }
-    if (b === "ZglosMaterial" && !P.length && !(frame.querySelector('input[aria-label="Materiał"]') || {}).value.trim()) { e.preventDefault(); e.stopPropagation(); toast("Wpisz albo wybierz materiał."); return; }
     const sm = frame.querySelector(".top small"); const kt = frame.querySelector('select[data-pills="kto"]'), kk = kt && kt.value, fs = formSite(frame);
     const res = await Promise.all(P); PEND[b] = []; DRAFT[b] = { t: {}, s: {} };
     addRec({ kind: b, title: FORMS[b], site: sm ? sm.textContent.trim() : "", fields, photos: res.filter((x) => x.photo).map((x) => x.photo), files: res.filter((x) => x.file).map((x) => x.file) });
@@ -300,6 +304,8 @@ function walk(n, sc, parent) {
     try { e.setAttribute(a.name, v); } catch {}
   }
   for (const c of n.childNodes) walk(c, sc, e);
+  if (t === "select" && e.dataset.pills && !e.options.length) e.replaceChildren(...window.IQ.L.rows(e.dataset.pills).map((x) => new Option(x[1], x[0])));
+  if (t === "select") S.fill(e); else if (e.classList.contains("dl2")) S.menu(e);
   if ((t === "select" || t === "textarea") && e.hasAttribute("data-value")) e.value = e.getAttribute("data-value");
   parent.appendChild(e);
 }
@@ -310,7 +316,7 @@ async function load(name) {
   if (name === "HarmonogramPoprz.dc.html") name = "Harmonogram.dc.html"; /* dawny osobny ekran poprzedniego tygodnia */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=90");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=91");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -509,6 +515,7 @@ const SITES_INFO = [
   { n: "Szkoła", t: "elektryka", a: "ul. Szkolna 3, Warszawa", task: "Trasy kablowe w korytarzach", c: "#7C3AED" },
   { n: "RĘKA", t: "światłowód", a: "lokalizacja do uzupełnienia", task: "Wdmuchiwanie kabla", c: "#0E7490" }
 ];
+const siteInfos = () => S.all().map((x) => { const b = SITES_INFO.find((y) => y.n === x.n); return b ? (x.ed ? { ...b, t: (x.ty || b.t).toLowerCase(), a: x.a || b.a } : b) : { n: x.n, t: (x.ty || "").toLowerCase(), a: x.a || "lokalizacja do uzupełnienia", task: "", c: "#BE123C" }; });
 const W = "Hala Wilanów", U = "Światłowód Ursynów", M = "Biurowiec Mokotów";
 const hm = (h, m = 0) => h * 60 + m;
 const SEED = {
@@ -584,14 +591,15 @@ window.IQ = {
   /* czy osoba czyta dany czat grupowy: kierownik (konto Kierownik i Jarosław L.) widzi wszystkie, w "Cała firma" sa wszyscy */
   inGroup(n, g) { if (n === "Kierownik" || n === "Jarosław L." || g === "Cała firma") return true; const G = (chJ("iqGrp", {})[g] || {}).members || GRP0[g] || []; return G.includes(n); },
   people() { return { p: ["Kierownik"].concat([...CREW].sort((a, b) => a.localeCompare(b, "pl"))), g: CH_GROUPS.map((x) => x[3]) }; },
+  toast(t) { toast(t); },
   redraw() { if (current && current.__render) current.__render(); },
   fetchEntry(site, addr) { return autoEntry(site, addr); },
   catalog() { return CATALOG; },
   addRec(r) { addRec(r); },
   STK, stSrc, stkAll, stkDel, stkSetCat, stkAdd, stkRestore, stkDelCount, stkCats, stkCatAdd, stkCatRename, stkCatDel, stkCatMove,
   SITE_PAL, siteCols, setSiteCol, COL_L4: "#F7C9CC", COL_URLOP: "#E6DEFB",
-  TODAY, SITES: SITES_INFO, st, save, parseT, fmt, fmtT, dow, dayMin, dayPay, dkey, pad,
-  siteInfo: (n) => SITES_INFO.find((s) => s.n === n) || SITES_INFO[0],
+  TODAY, get SITES() { return siteInfos(); }, S, entryKind: (n) => (eAll()[n] || {}).kind, st, save, parseT, fmt, fmtT, dow, dayMin, dayPay, dkey, pad,
+  siteInfo: (n) => { const L = siteInfos(); return L.find((s) => s.n === n) || L[0]; },
   setSite(n) { st().site = n; save(); },
   add(d, site, f, t) { const s = st(); const k = dkey(d); (s.days[k] = s.days[k] || []).push({ id: s.nid++, s: site, f, t }); save(); },
   del(d, id) { const s = st(); const k = dkey(d); s.days[k] = (s.days[k] || []).filter((e) => e.id !== id); save(); },
@@ -853,7 +861,7 @@ function shSheet(cfg) {
       return;
     }
     ov.style.alignItems = pop ? "flex-end" : "flex-end"; ov.style.background = pop ? "rgba(20,33,61,.18)" : "rgba(20,33,61,.4)";
-    ov.innerHTML = `<div style="${pop ? "position:absolute;left:12px;right:12px;bottom:76px;width:auto;max-height:300px;border-radius:16px;box-shadow:0 6px 22px rgba(20,33,61,.28)" : "width:100%;max-height:88%;border-radius:20px 20px 0 0;box-shadow:0 -8px 26px rgba(20,33,61,.28)"};overflow:auto;background:#fff;padding:10px 12px 10px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font:800 14px 'Plus Jakarta Sans',sans-serif;color:#14213D">${shEsc(cfg.title)}</div><button data-x="1" aria-label="Zamknij" style="border:0;border-radius:50%;background:#EEF1F7;color:#14213D;font:800 14px sans-serif;width:28px;height:28px;padding:0">×</button></div>${cfg.preview ? `<div style="display:flex;gap:10px;align-items:center;background:#F2F5FA;border-radius:12px;padding:8px">${prev}<div style="flex:1;min-width:0;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;max-height:54px;overflow:hidden">${cfg.text ? shEsc(cfg.text) : (cfg.img ? "Zdjęcie" : "")}</div></div>` : ""}${cfg.caption ? `<input data-cap="1" value="${shEsc(cfg.cap || "")}" placeholder="Dodaj opis (opcjonalnie)" aria-label="Opis zdjęcia" style="border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;min-height:42px;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box">` : ""}${cfg.sites ? `<div style="font:700 11px 'Plus Jakarta Sans',sans-serif;color:#6B7690">Przypisz do budowy</div><div style="display:flex;flex-wrap:wrap;gap:6px">${SH_SITES.map((n) => `<button data-s="${shEsc(n)}" style="border:2px solid ${site === n ? "#2F6FED" : "#E3E8F2"};background:${site === n ? "#2F6FED" : "#fff"};color:${site === n ? "#fff" : "#14213D"};border-radius:99px;min-height:30px;padding:0 10px;font:700 12px 'Plus Jakarta Sans',sans-serif">📍 ${shEsc(n)}</button>`).join("")}</div>` : ""}<input data-q="1" value="${shEsc(q)}" placeholder="Szukaj…" aria-label="Szukaj osoby lub grupy" style="border:1px solid #DDE3EE;border-radius:99px;padding:0 12px;min-height:32px;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box"><div style="display:flex;flex-wrap:wrap;gap:5px">${f(grp).map(row).join("")}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${f(ppl).map(row).join("")}</div><button data-ok="1" style="border:0;border-radius:12px;background:${sel.size || site ? "#FFC93C" : "#EEF1F7"};color:#14213D;min-height:38px;font:800 13.5px 'Plus Jakarta Sans',sans-serif;position:sticky;bottom:0">${shEsc(cfg.ok(sel.size, site))}</button></div>`;
+    ov.innerHTML = `<div style="${pop ? "position:absolute;left:12px;right:12px;bottom:76px;width:auto;max-height:300px;border-radius:16px;box-shadow:0 6px 22px rgba(20,33,61,.28)" : "width:100%;max-height:88%;border-radius:20px 20px 0 0;box-shadow:0 -8px 26px rgba(20,33,61,.28)"};overflow:auto;background:#fff;padding:10px 12px 10px;display:flex;flex-direction:column;gap:7px;box-sizing:border-box"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font:800 14px 'Plus Jakarta Sans',sans-serif;color:#14213D">${shEsc(cfg.title)}</div><button data-x="1" aria-label="Zamknij" style="border:0;border-radius:50%;background:#EEF1F7;color:#14213D;font:800 14px sans-serif;width:28px;height:28px;padding:0">×</button></div>${cfg.preview ? `<div style="display:flex;gap:10px;align-items:center;background:#F2F5FA;border-radius:12px;padding:8px">${prev}<div style="flex:1;min-width:0;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;max-height:54px;overflow:hidden">${cfg.text ? shEsc(cfg.text) : (cfg.img ? "Zdjęcie" : "")}</div></div>` : ""}${cfg.caption ? `<input data-cap="1" value="${shEsc(cfg.cap || "")}" placeholder="Dodaj opis (opcjonalnie)" aria-label="Opis zdjęcia" style="border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;min-height:42px;font:600 14px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box">` : ""}${cfg.sites ? `<div style="font:700 11px 'Plus Jakarta Sans',sans-serif;color:#6B7690">Przypisz do budowy</div><div style="display:flex;flex-wrap:wrap;gap:6px">${S.names().map((n) => `<button data-s="${shEsc(n)}" style="border:2px solid ${site === n ? "#2F6FED" : "#E3E8F2"};background:${site === n ? "#2F6FED" : "#fff"};color:${site === n ? "#fff" : "#14213D"};border-radius:99px;min-height:30px;padding:0 10px;font:700 12px 'Plus Jakarta Sans',sans-serif">📍 ${shEsc(n)}</button>`).join("")}</div>` : ""}<input data-q="1" value="${shEsc(q)}" placeholder="Szukaj…" aria-label="Szukaj osoby lub grupy" style="border:1px solid #DDE3EE;border-radius:99px;padding:0 12px;min-height:32px;font:600 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;width:100%;box-sizing:border-box"><div style="display:flex;flex-wrap:wrap;gap:5px">${f(grp).map(row).join("")}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${f(ppl).map(row).join("")}</div><button data-ok="1" style="border:0;border-radius:12px;background:${sel.size || site ? "#FFC93C" : "#EEF1F7"};color:#14213D;min-height:38px;font:800 13.5px 'Plus Jakarta Sans',sans-serif;position:sticky;bottom:0">${shEsc(cfg.ok(sel.size, site))}</button></div>`;
     const qi = ov.querySelector("[data-q]"); if (qi && cfg._f) { qi.focus(); try { qi.setSelectionRange(q.length, q.length); } catch {} }
   };
   ov.addEventListener("click", (e) => {
@@ -880,7 +888,7 @@ window.IQ.share = {
       ok: (n, site) => o.pop ? (n ? "Przekaż (" + n + ")" : "Wybierz odbiorców") : (n || site) ? "Wyślij" + (n ? " do " + n : "") + (site ? " + przypisz do budowy" : "") : "Wybierz odbiorców lub budowę",
       done: (ks, cap, site) => {
         const base = o.fwd ? ("↪ " + (o.text || "")).trim() : (cap || o.text || ""), keys = new Set(ks);
-        if (site) { const gk = "G:" + site; try { const P = chJ("iqSitePhotos", []); P.push({ site, img: o.img || "", text: cap || o.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} if (!keys.has(gk)) window.IQ.chat.send(gk, { text: "📍 " + site + (base ? " – " + base : ""), img: o.img || undefined }); }
+        if (site) { const gk = "G:" + site; try { const P = chJ("iqSitePhotos", []); P.push({ site, img: o.img || "", text: cap || o.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} if (!keys.has(gk) && SH_SITES.includes(site)) window.IQ.chat.send(gk, { text: "📍 " + site + (base ? " – " + base : ""), img: o.img || undefined }); }
         keys.forEach((k) => window.IQ.chat.send(k, { text: base, img: o.img || undefined }));
         shRefresh(); o.done && o.done(ks, site);
       } });

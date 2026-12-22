@@ -1,6 +1,6 @@
 // Przegladarka stron projektu: szybkie przelaczanie czesci i stron, powiekszanie, nakladanie dwoch rysunkow.
-import { CATS, short } from "./project-scan.js?v=90";
-import { ap, inv, from2, autoFit, mask, hits } from "./project-fit.js?v=90";
+import { CATS, short } from "./project-scan.js?v=91";
+import { ap, inv, from2, autoFit, mask, hits } from "./project-fit.js?v=91";
 const F = "'Plus Jakarta Sans',sans-serif";
 const ic = (d) => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
 const CSS = `#iqPv{position:fixed;inset:0;z-index:99950;background:#DDE3EE;display:flex;flex-direction:column;font-family:${F};user-select:none;-webkit-user-select:none}#iqPv [hidden]{display:none!important}

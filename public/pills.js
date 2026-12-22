@@ -15,9 +15,14 @@ const LISTS = {
   zrob: l("Co zrobiono", "Przekazanie zmiany", ["Trasy kablowe", "Montaż rozdzielnicy RG1", "Ciągnięcie kabli", "Pomiary", "Spawanie światłowodu", "Sprzątanie"]),
   uwagi: l("Uwagi na koniec zmiany", "Przekazanie zmiany", ["Brakuje materiału", "Usterka sprzętu", "Problem na budowie"]),
   co: l("Co się dzieje z materiałem", "Zgłoś materiał", ["Brakuje", "Zużyte", "Uszkodzone", "Dostawa"]),
-  szyb: l("Szybki wybór materiału", "Zgłoś materiał", ["Kabel YDY 5x16", "Rura HDPE 40 mm", "Mufy światłowodowe", "Puszki i osprzęt"]),
   kiedy: l("Kiedy potrzebne", "Zgłoś materiał", ["Na dziś", "Na jutro", "W tym tygodniu"]),
   kto: l("Kto zobaczy zgłoszenie", "Wszystkie zgłoszenia", ["Kierownik i ekipa z budowy", "Cała firma", "Kierownik budowy", "Biuro i księgowość", "Kierownik budowy i magazyn", "Kierownik budowy i opiekun floty", "Projektant i kierownik budowy"]),
+  kat: l("Kategorie wydatków", "Dodaj wydatek", ["Materiały", "Narzędzia", "Paliwo", "Transport", "Wyżywienie", "Inne"]),
+  plac: l("Kto zapłacił", "Dodaj wydatek", ["Moje pieniądze", "Karta firmowa", "Gotówka z firmy"]),
+  docw: l("Dokument zakupu", "Dodaj wydatek › Dane do faktury", ["Paragon", "Faktura VAT", "Rachunek"]),
+  pomiar: l("Rodzaje pomiarów", "Plan › pinezka Pomiar", ["Rezystancja izolacji", "Ciągłość przewodu", "Tłumienie światłowodu", "Napięcie", "Długość trasy"]),
+  role: l("Role", "Role i widoczność", ["Monter", "Brygadzista", "Kierownik budowy", "Księgowy", "Biuro", "Administrator"]),
+  osoby: { ...l("Role osób", "", []), hid: 1 }, /* r: {osoba: [rola]} */
   prot: l("Rodzaje protokołów", "Protokół odbioru", ["Odbiór tras kablowych", "Pomiary elektryczne", "Pomiary światłowodowe", "Odbiór instalacji końcowy"])
 };
 const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -88,7 +93,7 @@ const to = (k) => row("kto").r[k] || TO0[k] || [];
 const toName = (t, site) => (t === SITE ? "czat budowy" + (site ? " " + site : "") : t.startsWith("G:") ? "czat " + t.slice(2) : t);
 /* bez dubli: kto czyta wybrany czat grupowy, nie dostaje jeszcze wiadomosci prywatnej; "Cała firma" zastepuje pozostale czaty */
 const split = (k, site) => {
-  const T = [...new Set(to(k).map((t) => (t === SITE && site ? "G:" + site : t)))], G = T.includes("G:Cała firma") ? ["G:Cała firma"] : T.filter((t) => t === SITE || t.startsWith("G:")), P = T.filter((t) => t !== SITE && !t.startsWith("G:"));
+  const T = [...new Set(to(k).map((t) => (t === SITE && site ? (window.IQ.people().g.includes(site) ? "G:" + site : "Kierownik") : t)))], G = T.includes("G:Cała firma") ? ["G:Cała firma"] : T.filter((t) => t === SITE || t.startsWith("G:")), P = T.filter((t) => t !== SITE && !t.startsWith("G:"));
   const seen = (n) => G.some((g) => (g === SITE ? n === "Kierownik" : window.IQ.inGroup(n, g.slice(2))));
   return { send: G.concat(P.filter((n) => !seen(n))), cov: P.filter(seen) };
 };
@@ -141,8 +146,8 @@ function edit(id) {
   S.b.append(msg);
 }
 /* wybor jednej pigulki, np. rodzaju po zrobieniu zdjecia */
-function pick(id, title, cur, cb) {
-  const S = sheet(title, "Dotknij rodzaju", null), c = el("div", "display:flex;flex-wrap:wrap;gap:8px"); S.b.append(c);
+function pick(id, title, cur, cb, sub) {
+  const S = sheet(title, sub || "Dotknij rodzaju", null), c = el("div", "display:flex;flex-wrap:wrap;gap:8px"); S.b.append(c);
   get(id).forEach((x) => { const on = x.k === cur, p = el("button", `border:2px solid #C9D2E3;background:${on ? "#14213D" : "#fff"};color:${on ? "#fff" : "#14213D"};border-radius:99px;min-height:44px;padding:0 16px;font:700 14px ${F};cursor:pointer`, x.n); p.addEventListener("click", () => { cb(x.k); S.close(true); }); c.append(p); });
 }
 /* klucz Google Street View: wspolny dla ekipy, trzymany w bazie (nie w publicznym kodzie) */
@@ -164,7 +169,8 @@ window.IQ.L = {
   start: C.start, shared: () => C.st === "on",
   info: () => (C.st === "on" ? "Zmiany widzi cała ekipa." : C.st === "denied" ? "Zmiany zapisują się na razie tylko na tym telefonie. Wspólny zapis czeka na zgodę w Firebase." : "Brak połączenia ze wspólną bazą. Zmiany zapisują się na tym telefonie."),
   on, toggle() { const set = (v) => { try { localStorage.setItem("iqDev", v); } catch { } }; if (on()) { set("0"); redraw(); } else window.IQ.P.askPin(() => set("kod")); }, sheet, edit: (id) => { if (on()) edit(id); }, pick,
-  ids: () => Object.keys(LISTS).map((id) => ({ id, t: LISTS[id].t, w: LISTS[id].w })),
+  ids: () => Object.keys(LISTS).filter((id) => !LISTS[id].hid).map((id) => ({ id, t: LISTS[id].t, w: LISTS[id].w })),
+  map: (id, k) => row(id).r[k], setMap(id, k, v) { if (!on()) return; const q = row(id); q.r = { ...q.r, [k]: v }; put(id, q); redraw(); },
   keys: (id) => get(id).map((x) => x.k), names: (id) => get(id).map((x) => x.n), rows: (id) => get(id).map((x) => [x.k, x.n, x.c]),
   name: (id, k) => { const x = find(id, k); return x ? x.n : k; }, col: (id, k) => { const x = find(id, k); return x ? x.c : "#475569"; }, renamed: (id, k) => !!row(id).n[k] && row(id).n[k] !== k,
   first: (id, k) => { const x = find(id, k); return x && !x.off ? x.n : get(id)[0].n; },

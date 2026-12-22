@@ -21,7 +21,7 @@ const dd=(a,b)=>Math.round((new Date(a)-new Date(b))/86400000);
 const sn=id=>{const x=SITES.filter(s=>s[0]===id)[0];return x?x[1]:id;};
 const FB="border:1px solid #C9D2E3;background:#fff;border-radius:12px;min-height:44px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;flex:1;min-width:0";
 
-class Component extends DCLogic{renderVals(){
+class Component extends DCLogic{renderVals(){SITES.splice(6,99,...window.IQ.S.all().filter(x=>!x.base).map(x=>[x.id,x.n,0,0]));
 const s=this.state||{},self=this,o={};
 const q=(s.q||"").toLowerCase(),site=s.site||"all",st=s.st||"all",per=s.per||"all",g=s.g||"date",menu=s.menu||"",open=s.open===undefined?-1:s.open,paid=s.paid||{},acc=s.acc||{},cms=s.cms||{},added=s.added||0,cmt=s.cmt||"";
 const all=INV.map((i,k)=>({k,nr:i[0],sup:i[1],site:i[2],cat:i[3],net:i[4],date:i[5],due:i[6],paid:!!(i[7]||paid[k]),acc:acc[k]||i[8]}));

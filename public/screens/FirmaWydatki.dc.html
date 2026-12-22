@@ -10,7 +10,7 @@ const dd=(a,b)=>Math.round((new Date(a)-new Date(b))/86400000);
 const sn=id=>{const x=SITES.filter(s=>s[0]===id)[0];return x?x[1]:id;};
 const FB="border:1px solid #C9D2E3;background:#fff;border-radius:12px;min-height:44px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;flex:1;min-width:0";
 
-class Component extends DCLogic{renderVals(){
+class Component extends DCLogic{renderVals(){SITES.splice(6,99,...window.IQ.S.all().filter(x=>!x.base).map(x=>[x.id,x.n,0,0]));
 const s=this.state||{},self=this,o={};const site=s.site||"all",st=s.st||"all",menu=s.menu||"",done=s.done||{};
 const all=EXP.map((e,k)=>({k,who:e[0],site:e[1],what:e[2],amt:e[3],date:e[4],ok:!!(e[5]||done[k])}));
 const f=all.filter(e=>(site==="all"||e.site===site)&&(st==="all"||(st==="ok")===e.ok));

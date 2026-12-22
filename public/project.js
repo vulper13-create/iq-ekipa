@@ -1,8 +1,8 @@
 // Projekty wykonawcze: wczytanie calego PDF, podzial na czesci (project-scan.js), wyszukiwarka i przegladarka rysunkow.
 // Plik i wynik podzialu zostaja w telefonie (IndexedDB "iqProj"). Wspolny dostep wlaczy dopiero docelowy serwer (project-share.js).
-import { scan, CATS, ROLES, fold } from "./project-scan.js?v=90";
-import { openView } from "./project-view.js?v=90";
-import { share } from "./project-share.js?v=90";
+import { scan, CATS, ROLES, fold } from "./project-scan.js?v=91";
+import { openView } from "./project-view.js?v=91";
+import { share } from "./project-share.js?v=91";
 const F = "'Plus Jakarta Sans',sans-serif", V = "./vendor/pdfjs/";
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("iqProj", 1); r.onupgradeneeded = () => { r.result.createObjectStore("m"); r.result.createObjectStore("f"); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const tx = async (st, mode, fn) => { const d = await idb(); try { return await new Promise((res, rej) => { const t = d.transaction(st, mode), q = fn(t); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error("idb")); }); } finally { d.close(); } };
@@ -58,7 +58,7 @@ const item = (m, p, q) => ({ title: p.title, sub: [p.no, p.floor, p.bld && "budy
 const PURP = { PL: "gniazdo", PEL: "gniazdo + 230V", AP: "Wi-Fi" };
 const rows = (so) => { const G = new Map(); so.forEach((s) => { const k = s.pd + "|" + (s.room || "?"); if (!G.has(k)) G.set(k, []); G.get(k).push(s); }); return [...G.values()].map((g) => ({ room: g[0].room ? (/^\d/.test(g[0].room) ? "Sala " + g[0].room : g[0].room) : "Brak numeru sali w projekcie", ids: g[0].pd + " · " + g.length + " szt.", list: g.map((s) => ({ id: s.id, u: PURP[s.use] || s.use, l: s.len + " m" })), len: "kabel ok. " + g.reduce((a, s) => a + s.len, 0) + " m" })); };
 window.IQ.prj = {
-  add, load, forSite: (n) => { load(); return (S.list || []).filter((p) => p.site === n); }, open(id) { S.cur = id; S.q = ""; },
+  add, load, async rename(a, b) { for (const p of (await tx("m", "readonly", (t) => t.objectStore("m").getAll())) || []) if (p.site === a) await tx("m", "readwrite", (t) => { t.objectStore("m").put({ ...p, site: b }, p.id); }); (S.list || []).forEach((p) => { if (p.site === a) p.site = b; }); }, forSite: (n) => { load(); return (S.list || []).filter((p) => p.site === n); }, open(id) { S.cur = id; S.q = ""; },
   ui() {
     load(); const m = cur(), o = { busy: !!S.busy, busyT: S.busy ? S.busy.t : "", busyV: S.busy ? Math.round(S.busy.v) : 0, err: S.err, hasErr: !!S.err, inList: !m, inP: !!m && !S.busy, back: () => { if (m) { S.cur = null; draw(); } else history.back(); } };
     o.ttl = m ? m.name : "Projekty"; o.sub = m ? [m.site, m.no && "nr " + m.no, m.n + " stron"].filter(Boolean).join(" · ") : "Cały projekt z jednego pliku PDF"; o.canAdd = !m && !S.busy;

@@ -11,7 +11,7 @@ const dd=(a,b)=>Math.round((new Date(a)-new Date(b))/86400000);
 const sn=id=>{const x=SITES.filter(s=>s[0]===id)[0];return x?x[1]:id;};
 const FB="border:1px solid #C9D2E3;background:#fff;border-radius:12px;min-height:44px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;font:700 13px 'Plus Jakarta Sans',sans-serif;color:#14213D;flex:1;min-width:0";
 
-class Component extends DCLogic{renderVals(){
+class Component extends DCLogic{renderVals(){SITES.splice(6,99,...window.IQ.S.all().filter(x=>!x.base).map(x=>[x.id,x.n,0,0]));
 const s=this.state||{},self=this,o={};const per=s.per||"m",op=s.op||"";
 const P=[["m","Grudzień"],["q","Kwartał"],["a","Cały czas"]];const from={m:"2026-12-01",q:"2026-10-01",a:"0"}[per],mult={m:1,q:3,a:6}[per];
 o.per=P.map(x=>({label:x[1],bg:per===x[0]?"#14213D":"#fff",fg:per===x[0]?"#fff":"#14213D",go:()=>self.setState({per:x[0]})}));
