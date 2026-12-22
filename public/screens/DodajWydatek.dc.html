@@ -15,7 +15,7 @@ o.invSum=[nm('docw',doc),seller||'',R[rate],nm('kat',cat)].filter(Boolean).join(
 o.netTxt=z(netA);o.vatTxt=z(vatA);o.grossTxt=z(gross);
 o.desc=desc;o.amt=amt;o.site=site;o.photoTxt=s.ph?'✓ Zdjęcie dodane':'';
 o.photo=(e)=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;self.setState({ph:true,ocr:'run',ocrP:-1,ocrMsg:'',err:''});
- import('./ocr.js?v=91').then(m=>m.readReceipt(fl,p=>self.setState({ocrP:p}))).then(r=>{
+ import('./ocr.js?v=92').then(m=>m.readReceipt(fl,p=>self.setState({ocrP:p}))).then(r=>{
   const st={ocr:'done',ocrP:100,invOpen:true},msg=[];
   if(r.total>0){st.amt=String(r.total.toFixed(2)).replace('.',',');msg.push('kwota '+st.amt+' zł'+(r.sure?'':' (sprawdź cyfry!)'));}
   const cur=self.state||{};

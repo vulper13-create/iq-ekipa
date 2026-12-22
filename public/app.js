@@ -4,12 +4,15 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, setDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=91";
-import "./photo-edit.js?v=91";
-import "./select-panel.js?v=91";
-import "./pills.js?v=91";
-import "./profile.js?v=91";
-import "./project.js?v=91";
+import { mount, show } from "./runtime.js?v=92";
+import "./photo-edit.js?v=92";
+import "./select-panel.js?v=92";
+import "./pills.js?v=92";
+import "./profile.js?v=92";
+import "./project.js?v=92";
+import "./plan.js?v=92";
+import "./db.js?v=92";
+import "./site-info.js?v=92";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);

@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=91";
+import { S } from "./sites.js?v=92";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -11,7 +11,7 @@ import { S } from "./sites.js?v=91";
 })();
 
 /* ---------- Formularze, zapisy, GPS, kalendarz ---------- */
-const FORMS = { ZglosMaterial: "Zgłoszenie materiału", ZglosInne: "Inne zgłoszenie", ZglosUsterka: "Usterka sprzętu lub auta", ZglosProblem: "Problem na budowie", ZglosPytanie: "Pytanie do projektu", PrzyjmijTowar: "Przyjęcie towaru", PrzelozTowar: "Przełożenie towaru", Nieobecnosc: "Wniosek urlopowy", NieobecnoscDzis: "Spóźnienie / nieobecność", L4Wypadki: "L4 / wypadek", NoweZadanie: "Nowe zadanie", WczytajPlan: "Wczytany plan" };
+const FORMS = { ZglosMaterial: "Zgłoszenie materiału", ZglosInne: "Inne zgłoszenie", ZglosUsterka: "Usterka sprzętu lub auta", ZglosProblem: "Problem na budowie", ZglosPytanie: "Pytanie do projektu" };
 const SHOW = { Wnioski: ["Nieobecnosc", "NieobecnoscDzis", "L4Wypadki"], Tablica: ["ZglosInne", "ZglosUsterka", "ZglosProblem", "ZglosPytanie", "ZglosMaterial", "NieobecnoscDzis", "L4Wypadki", "Meldunek"], Magazyn: ["PrzyjmijTowar", "PrzelozTowar"], Materialy: ["ZglosMaterial"], Zadania: ["NoweZadanie"], Dokumenty: ["WczytajPlan", "DodajDokument"] };
 const SITE_LOC = { "Hala Wilanów": [52.1573, 21.0907], "Światłowód Ursynów": [52.141, 21.064], "Biurowiec Mokotów": [52.188, 20.996], "Szkoła": [52.105, 21.261], "RĘKA": [52.172, 20.807] };
 const lj = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch { return JSON.parse(d); } };
@@ -165,7 +165,7 @@ function entryCard(frame, base) {
   if (base === "BudowaNowa") { const w = S.by(S.curId()); if (!w || w.base) return; site = w.n; addr = w.a || "";
     const body = frame.querySelector(".body"); if (!body) return;
     const c = document.createElement("div"); c.className = "card"; c.style.cssText = "padding:0;overflow:hidden"; c.innerHTML = '<div role="img" aria-label="Zdjęcie: wejście" style="height:128px;background:#DCE6FB;position:relative"></div><div class="row" style="padding:10px 12px;justify-content:space-between"><div><div class="s">Tu wchodzisz</div><div class="t" style="font-size:15px">' + esc2(addr || "Wpisz adres w danych budowy") + '</div></div><label class="pill" style="background:#E3E8F2;color:#14213D;cursor:pointer;flex:none"><input type="file" accept="image/*" capture="environment" style="display:none" aria-label="Zmień zdjęcie">Zmień zdjęcie</label></div>';
-    body.insertBefore(c, body.children[1] || null); hero = c.firstChild;
+    const ad = body.querySelector('a[href*="google.com/maps"]'); body.insertBefore(c, ad ? ad.closest(".card").nextSibling : body.children[1] || null); hero = c.firstChild;
   } else {
     if (!hero) return;
     site = Object.keys(SITE_LOC).find((n) => (h1 && h1.textContent.indexOf(n) >= 0) || (sm && sm.textContent.indexOf(n) >= 0)) || ({ Budowa: "Hala Wilanów", BudowaMokotow: "Biurowiec Mokotów", BudowaReka: "RĘKA", BudowaSzkola: "Szkoła", BudowaUrsynow: "Światłowód Ursynów" }[base]);
@@ -241,10 +241,9 @@ function formsWire(frame) {
     if (t.closest && t.closest("[data-ics]")) { exportCal(); return; }
     const rd = t.closest && t.closest("[data-rdel]"); if (rd) { const L = lj("iqForms", "[]").filter((r) => r.id !== rd.dataset.rdel); localStorage.setItem("iqForms", JSON.stringify(L)); const rc = frame.querySelector("#iqRecs"); if (rc) rc.remove(); recordsCard(frame, cur()); return; }
     const fd = t.closest && t.closest("[data-fid]"); if (fd) { const bl = fd.dataset.fid && await idbGet(fd.dataset.fid); if (!bl) { toast("Plik nie jest dostępny na tym urządzeniu."); return; } const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = fd.dataset.fn || "plik"; a.click(); return; }
-    const aa = t.closest && t.closest("a"); const big = (t.closest && t.closest("a.big, button.big")) || (b === "WczytajPlan" && aa && /Wczytaj plan/.test(aa.textContent) && aa.getAttribute("href") !== "#" ? aa : null); if (!big || !FORMS[b]) return;
+    const aa = t.closest && t.closest("a"); const big = (t.closest && t.closest("a.big, button.big")) ; if (!big || !FORMS[b]) return;
     const fields = recFields(frame), P = PEND[b] || [];
     const needText = frame.querySelector("textarea"); const txtOk = !needText || needText.value.trim();
-    if (b === "WczytajPlan" && !P.length) { e.preventDefault(); e.stopPropagation(); toast("Najpierw wybierz plik planu."); return; }
     if (!txtOk && !P.length) { e.preventDefault(); e.stopPropagation(); toast("Uzupełnij opis zgłoszenia."); return; }
     const sm = frame.querySelector(".top small"); const kt = frame.querySelector('select[data-pills="kto"]'), kk = kt && kt.value, fs = formSite(frame);
     const res = await Promise.all(P); PEND[b] = []; DRAFT[b] = { t: {}, s: {} };
@@ -304,6 +303,7 @@ function walk(n, sc, parent) {
     try { e.setAttribute(a.name, v); } catch {}
   }
   for (const c of n.childNodes) walk(c, sc, e);
+  if (t === "select" && e.dataset.opts) try { e.replaceChildren(...JSON.parse(e.dataset.opts).map((x) => new Option(x[1], x[0]))); } catch {}
   if (t === "select" && e.dataset.pills && !e.options.length) e.replaceChildren(...window.IQ.L.rows(e.dataset.pills).map((x) => new Option(x[1], x[0])));
   if (t === "select") S.fill(e); else if (e.classList.contains("dl2")) S.menu(e);
   if ((t === "select" || t === "textarea") && e.hasAttribute("data-value")) e.value = e.getAttribute("data-value");
@@ -314,9 +314,10 @@ async function load(name) {
   const cgm = /^CzatMoja_(\w+)\.dc\.html$/.exec(name);
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (name === "HarmonogramPoprz.dc.html") name = "Harmonogram.dc.html"; /* dawny osobny ekran poprzedniego tygodnia */
+  if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=91");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=92");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -459,6 +460,12 @@ function flt(frame) {
   sels.forEach((s) => s.addEventListener("change", apply));
 }
 
+/* co ekran pamieta po wyjsciu; reszta stanu (otwarte okna, filtry) znika */
+const KEEPS = [[/^(Czat|Dm|Zdjecia\.)/, ["added", "edits", "dels", "reacts"]], [/^Auto/, ["fills", "glass", "hist"]], [/^FirmaFaktury/, ["paid", "acc", "cms"]], [/^FirmaWydatki/, ["done"]], [/^ListaKontrolna/, ["ch", "ex", "aw", "pinged"]], [/^Planowanie/, ["ov", "ev", "ax", "nl"]], [/^Harmonogram\./, ["he"]], [/^Materialy/, ["added"]], [/^Powiadomienia/, ["v"]], [/^Tablica/, ["ok"]], [/^(Ekipy|Zamowienie)/, ["d0", "d1"]], [/^Przeczytali/, ["rem"]], [/^ProjektReka/, ["pins", "notes", "strokes", "meas"]]];
+/* ekrany, ktore bez serwera firmy moga pokazac tylko przyklad */
+const DEMO = { FirmaFaktury: 1, FirmaFinanse: 1, FirmaWydatki: 1, FirmaZakupy: 1, Centrum: 1, MapaFlota: 2, MapaSprzet: 2, Mapa: 2, FinansePremie: 1, HarmonogramDzien: 1, ProfilHarmonogram: 1, Ekipy: 1, Zamowienie: 1, Przeczytali: 1, Zadanie: 1, Integracje: 3 };
+const demoBar = (frame, name) => { const d = DEMO[name.replace(".dc.html", "")], b = d && frame.querySelector(".body"); if (!b) return; const e = document.createElement("div"); e.id = "iqDemo"; e.style.cssText = "flex:none;border-radius:12px;background:#FFF1C2;color:#14213D;padding:8px 12px;font:700 12.5px/1.35 'Plus Jakarta Sans',sans-serif"; e.textContent = d === 2 ? "Przykład: prawdziwe pozycje pojawią się po podłączeniu nadajników GPS." : d === 3 ? "Przykład: połączenia zadziałają po uruchomieniu serwera firmy." : "Przykładowe dane. Prawdziwe pojawią się po uruchomieniu serwera firmy."; b.prepend(e); };
+
 export async function show(name) {
   const my = ++token;
   let pg;
@@ -487,7 +494,7 @@ export async function show(name) {
     frame.replaceChildren(frag);
     collapsible(frame, name);
     flt(frame);
-    forms(frame, name);
+    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {}
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
@@ -495,8 +502,9 @@ export async function show(name) {
       if (el) { el.focus(); try { el.setSelectionRange(ss, se); } catch {} }
     }
   };
-  if (/^(Czat|Dm|Zdjecia)/.test(name)) {
-    const PK = ["added", "edits", "dels", "reacts"], key = "iqSt:" + name;
+  const KEEP = KEEPS.find((k) => k[0].test(name));
+  if (KEEP) {
+    const PK = KEEP[1], key = "iqSt:" + name;
     try { Object.assign(inst.state, JSON.parse(localStorage.getItem(key) || "{}")); } catch {}
     const ss0 = inst.setState.bind(inst);
     inst.setState = (p) => { ss0(p); try { const o = {}; for (const k of PK) if (inst.state[k] !== undefined) o[k] = inst.state[k]; localStorage.setItem(key, JSON.stringify(o)); } catch {} };
@@ -592,6 +600,8 @@ window.IQ = {
   inGroup(n, g) { if (n === "Kierownik" || n === "Jarosław L." || g === "Cała firma") return true; const G = (chJ("iqGrp", {})[g] || {}).members || GRP0[g] || []; return G.includes(n); },
   people() { return { p: ["Kierownik"].concat([...CREW].sort((a, b) => a.localeCompare(b, "pl"))), g: CH_GROUPS.map((x) => x[3]) }; },
   toast(t) { toast(t); },
+  files: { put: idbPut, small: (f) => small(f, 900), async del(id) { try { const d = await idb(); d.transaction("f", "readwrite").objectStore("f").delete(id); } catch {} },
+    async open(id, name) { const b = id && await idbGet(id); if (!b) { toast("Pliku nie ma w tym telefonie."); return; } const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = name || b.name || "plik"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } },
   redraw() { if (current && current.__render) current.__render(); },
   fetchEntry(site, addr) { return autoEntry(site, addr); },
   catalog() { return CATALOG; },
@@ -812,11 +822,13 @@ window.IQ.chat = {
     chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.stickers && m.stickers.length > 1 ? { stickers: m.stickers } : {}, m.reply ? { reply: m.reply } : {}, m.img ? { photo: "#E3E8F2", img: m.img } : {}));
     try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch {}
   },
-  qs(targets, text) { if (!text) return; targets.forEach((n) => { const k = n.replace(/\(.*\)/, "").trim(); if (k && k !== "AI") this.remote(k, text); }); },
+  qs(targets, text) { const q = this._q || []; this._q = []; const T = targets.map((n) => n.replace(/\(.*\)/, "").trim()).filter((k) => k && k !== "AI"); if (text) T.forEach((k) => this.remote(k, text)); if (q.length) Promise.all(q).then((P) => P.filter(Boolean).slice(0, 6).forEach((p) => T.forEach((k) => this.send(k, { text: "", img: p })))); },
   shareGroup(g) { if (!L.on) return; chPost("meta_groups", { text: JSON.stringify(g).slice(0, 1000) }); },
   /* proba powiadomienia: prawdziwa wiadomosc od wlasciciela telefonu do osoby z profilu na probe */
   probe(from) { if (!L.on) return false; chPost("dm_" + slug(L.me), { name: from, text: "🔔 Próba powiadomienia, można zignorować.", st: null, cid: cid(), to: L.me }); return true; },
-  hrefOf: chHrefOf,
+  hrefOf: chHrefOf, nameOf: chNameOf, keyOf: (n) => (chGroupsAll().find((g) => g.name === n) || {}).key,
+  /* zdjecia z szybkiej wiadomosci czekaja tu do wyslania */
+  qph(f) { if (f) (this._q = this._q || []).push(small(f, 900).catch(() => "")); },
   start(db, fs, me) {
     if (L.on) return; L.db = db; L.fs = fs; L.me = me; L.on = true;
     chGroupsAll().forEach((g) => chListen(g.gid, g.key, false));

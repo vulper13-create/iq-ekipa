@@ -15,7 +15,6 @@ o.text=text;o.setText=e=>self.setState({text:e.target.value});
 o.op=text.trim()?1:0.5;o.form=!done;o.done=!!done;o.doneTxt=done;o.again=()=>self.setState({done:"",text:"",when:"Teraz"});
 const MON=["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"];
 const whTxt=()=>{if(when!=="Wybierz")return when==="Teraz"?"dziś, teraz":when;const p=cDate.split("-");return p.length===3?(+p[2])+" "+MON[+p[1]-1]+", "+cTime:cTime;};
-o.send=()=>{const t=text.trim();if(!t)return;const wh=whTxt();let S=[];try{S=JSON.parse(localStorage.getItem("iqRem")||"[]");}catch(e){}
- try{localStorage.setItem("iqRem",JSON.stringify([{to:to,text:t,when:wh,status:"Wysłane · czeka na odczyt"}].concat(S).slice(0,20)));}catch(e){}
+o.send=()=>{const t=text.trim();if(!t)return;const wh=whTxt();const RS=window.IQ.db.remind(to,t,wh);
  self.setState({done:"Do: "+to+" · "+t+" ("+wh+")",text:""});};
 return o;}}</script></body></html>

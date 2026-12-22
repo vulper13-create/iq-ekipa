@@ -37,7 +37,7 @@ export const span = (s) => {
 const move = (a, b) => {
   for (const k of ["iqSiteCol", "iqSiteLoc", "iqEntry"]) { const o = lj(k, {}); if (o[a] !== undefined) { o[b] = o[a]; delete o[a]; ls(k, o); } }
   const P = lj("iqSitePhotos", []); if (P.some((p) => p.site === a)) { P.forEach((p) => { if (p.site === a) p.site = b; }); ls("iqSitePhotos", P); }
-  const d = window.IQ.st(); Object.values(d.days || {}).forEach((L) => L.forEach((e) => { if (e.s === a) e.s = b; })); if (d.site === a) d.site = b; window.IQ.save(); if (window.IQ.prj) window.IQ.prj.rename(a, b);
+  const d = window.IQ.st(); Object.values(d.days || {}).forEach((L) => L.forEach((e) => { if (e.s === a) e.s = b; })); if (d.site === a) d.site = b; window.IQ.save(); if (window.IQ.prj) window.IQ.prj.rename(a, b); if (window.IQ.plan) window.IQ.plan.rename(a, b);
 };
 const F = ["n", "c", "a", "ty", "st", "en", "m", "stt", "need", "col"];
 /* zwraca tekst bledu albo "" */
@@ -61,6 +61,7 @@ function menu(box) {
   if (!box.querySelector('a[href="BudowaSzkola.dc.html"]')) return; const c = box.querySelector(".cur"), was = c && c.textContent, cur = box.hasAttribute("data-now") ? (by(curId()) || {}).n : was;
   box.style.maxHeight = "62vh"; box.style.overflowY = "auto";
   box.replaceChildren(...on().map((s) => { const a = el("a", { href: s.page, className: s.n === cur ? "cur" : "" }, s.n); a.dataset.site = s.id; return a; }));
+  if (!all().some((x) => window.IQ.site.can(x))) return; /* zwykly pracownik nie widzi edycji */
   const e = el("a", { href: "EdytujBudowe.dc.html", style: "font-size:15px;color:#C9D2E3;border-top:1px solid rgba(255,255,255,.18)" }, "✎ Edytuj budowy"), k = all().find((s) => s.n === cur); e.dataset.site = k ? k.id : "W"; box.append(e);
 }
 /* listy wyboru: dopisz dodane budowy, schowaj zakonczone */
@@ -71,7 +72,7 @@ function fill(sel) {
 }
 /* strona wbudowanej budowy: pokaz zmienione dane */
 function page(frame, base) {
-  const s = BASE.find((b) => b.page === base + ".dc.html"); if (!s) return; pick(s.id); const x = by(s.id); if (!x.ed) return;
+  const s = BASE.find((b) => b.page === base + ".dc.html"); if (!s) return; pick(s.id); const x = by(s.id); window.IQ.site.patch(frame, x); if (!x.ed) return;
   const h = frame.querySelector(".top h1"), sm = frame.querySelector(".top small"); if (h) h.textContent = x.n + (x.ty ? " · " + x.ty.toLowerCase() : ""); if (sm && x.stt !== "W toku") sm.textContent = "Budowa " + x.stt.toLowerCase();
   const a = frame.querySelector('.body a[href*="google.com/maps"]'); if (a && x.a) { a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(x.a); a.setAttribute("aria-label", "Otwórz w Google Maps: " + x.a); const t = a.querySelector(".t"); if (t) t.textContent = x.a; }
   const l = [...frame.querySelectorAll(".body .s")].find((e) => e.textContent.trim() === "Czas trwania"), p = span(x);

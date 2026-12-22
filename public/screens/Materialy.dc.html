@@ -66,7 +66,7 @@ o.qPersons=QP.map(n=>tl(n,n.replace(/\(.*\)/,"").trim(),"#2F6FED","50%",qI(n)));
 o.qGroups=QG.map(g=>tl("G:"+g[0],g[0],g[2],"14px",g[1]));
 o.qClr=()=>self.setState({qkTo:[],qkPl:""});o.qToTxt=qTo.length?"Do: "+qTo.map(n=>n==="Jarosław L."?"Jarosław L. (kierownik)":n.replace(/^G:/,"grupa ")).join(", "):"Wybierz, do kogo wysłać";
 o.qText=txt;o.qSetText=e=>self.setState({qkText:e.target.value});
-o.qPhoto=e=>{if(e.target.files&&e.target.files[0])self.setState({qkPh:ph+1});};
+o.qPhoto=e=>{if(e.target.files&&e.target.files[0]){window.IQ.chat.qph(e.target.files[0]);self.setState({qkPh:ph+1});}};
 o.qPh=ph;o.qPhOn=ph>0;
 o.qSaveOp=((txt.trim()||ph)&&qTo.length)?1:0.5;
 o.qSave=()=>{const t=txt.trim();if(!(t||ph)||!qTo.length)return;

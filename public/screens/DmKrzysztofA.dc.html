@@ -73,7 +73,6 @@ o.rmCustom=rmWhen==="Wybierz";o.rmDate=rmDate;o.rmTime=rmTime;o.rmSetDate=e=>rmS
 o.rmOp=rmText.trim()?1:0.5;o.rmForm=!rmDoneV;o.rmDone=!!rmDoneV;o.rmDoneTxt=rmDoneV;o.rmAgain=()=>rmSet({done:"",text:"",when:"Teraz"});
 const RMON=["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"];
 o.rmSend=()=>{const t=rmText.trim();if(!t)return;let wh=rmWhen==="Teraz"?"dziś, teraz":rmWhen;if(rmWhen==="Wybierz"){const p=rmDate.split("-");wh=p.length===3?(+p[2])+" "+RMON[+p[1]-1]+", "+rmTime:rmTime;}
- let S=[];try{S=JSON.parse(localStorage.getItem("iqRem")||"[]");}catch(e){}
- try{localStorage.setItem("iqRem",JSON.stringify([{to:rmTo,text:t,when:wh,status:"Wysłane · czeka na odczyt"}].concat(S).slice(0,20)));}catch(e){}
+ const RS=window.IQ.db.remind(rmTo,t,wh);
  rmSet({done:"Do: "+rmTo+" · "+t+" ("+wh+")",text:""});};
 IQ.chatUi(this,o,"DmKrzysztofA.dc.html");return o;}}</script></body></html>
