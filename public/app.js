@@ -4,24 +4,26 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, setDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=102";
-import "./photo-edit.js?v=102";
-import "./select-panel.js?v=102";
-import "./pills.js?v=102";
-import "./profile.js?v=102";
-import "./project.js?v=102";
-import "./plan.js?v=102";
-import "./plan-ai.js?v=102";
-import "./measure.js?v=102";
-import "./circuits.js?v=102";
-import "./time-pick.js?v=102";
-import "./wheel.js?v=102";
-import "./fab.js?v=102";
-import "./db.js?v=102";
-import "./site-info.js?v=102";
-import "./chat-look.js?v=102";
-import "./msg-menu.js?v=102";
-import "./access.js?v=102";
+import { mount, show } from "./runtime.js?v=103";
+import "./photo-edit.js?v=103";
+import "./select-panel.js?v=103";
+import "./pills.js?v=103";
+import "./profile.js?v=103";
+import "./project.js?v=103";
+import "./plan.js?v=103";
+import "./plan-ai.js?v=103";
+import "./measure.js?v=103";
+import "./circuits.js?v=103";
+import "./time-pick.js?v=103";
+import "./plan-board.js?v=103";
+import "./site-day.js?v=103";
+import "./wheel.js?v=103";
+import "./fab.js?v=103";
+import "./db.js?v=103";
+import "./site-info.js?v=103";
+import "./chat-look.js?v=103";
+import "./msg-menu.js?v=103";
+import "./access.js?v=103";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -64,6 +66,7 @@ function showProto() {
   if (!protoMounted) { mount(); protoMounted = true; }
   try { window.IQ.L.start(db, { collection, doc, setDoc, onSnapshot, serverTimestamp }, name); } catch (e) { console.warn("pigulki start", e); }
   try { window.IQ.chat.start(db, { collection, addDoc, query, orderBy, limit, onSnapshot, serverTimestamp }, name); } catch (e) { console.warn("czat start", e); }
+  try { window.IQ.wheel.live(); } catch (e) { console.warn("kolo start", e); }
   show(location.hash.slice(1).replace(/[^A-Za-z0-9_.]/g, "") || "Main.dc.html");
 }
 function showPilot() {

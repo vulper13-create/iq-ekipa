@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=102";
+import { S } from "./sites.js?v=103";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -74,8 +74,12 @@ function gpsCard(frame, base) {
   const site = Object.keys(SITE_LOC).find((n) => (h1 && h1.textContent.indexOf(n) >= 0) || (sm && sm.textContent.indexOf(n) >= 0)) || ({ Budowa: "Hala Wilanów", BudowaMokotow: "Biurowiec Mokotów", BudowaReka: "RĘKA", BudowaSzkola: "Szkoła", BudowaUrsynow: "Światłowód Ursynów" }[base]);
   if (!site || frame.querySelector("#iqGps")) return;
   let pk = []; try { pk = JSON.parse(localStorage.getItem("iqPack") || "[]"); } catch {}
-  const pl = pk[0], sub = pl ? esc2(pl.name) + " – " + pl.items.filter((i) => i.d).length + "/" + pl.items.length + " spakowane" : "Materiały i narzędzia";
+  const pl = (Array.isArray(pk) ? pk : []).find((x) => x && Array.isArray(x.items) && x.items.length), sub = pl ? esc2(pl.name) + " – " + pl.items.filter((i) => i.d).length + "/" + pl.items.length + " spakowane" : "";
   const c = document.createElement("a"); c.id = "iqGps"; c.setAttribute("href", "Zabierz.dc.html"); c.dataset.site = site;
+  if (!pl) { /* bez listy nie ma zielonego kafla, tylko mala ikona w naglowku */
+    const cv = frame.querySelector(".top .cv"); if (!cv) return; c.setAttribute("aria-label", "Lista do zabrania"); c.style.cssText = "flex:none;display:grid;place-items:center;width:34px;height:44px;margin:-7px -6px -7px -6px;text-decoration:none";
+    c.innerHTML = '<span style="width:30px;height:30px;border-radius:50%;background:#15935B;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l1.6 1.6L7.5 4.5M3 13l1.6 1.6 2.9-3.1M3 20l1.6 1.6 2.9-3.1M12 6h9M12 13h9M12 20h9"/></svg></span>'; cv.before(c); return;
+  }
   c.style.cssText = "display:flex;align-items:center;gap:12px;border-radius:16px;background:#12805A;color:#fff;padding:14px;margin-bottom:10px;text-decoration:none";
   c.innerHTML = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg><span><b style="display:block;font:800 17px sans-serif">Lista do zabrania</b><small style="font:600 12px sans-serif;opacity:.92">' + sub + "</small></span>";
   body.insertBefore(c, body.firstChild);
@@ -317,7 +321,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=102");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=103");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -516,7 +520,7 @@ export async function show(name) {
     if (isFull() !== wasFull) { wasFull = !wasFull; if (window.innerWidth >= 700) fit(); }
     collapsible(frame, name);
     flt(frame);
-    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame); } catch (e) { console.warn("kolo", e); } try { window.IQ.tp.mount(frame); } catch (e) { console.warn("godziny", e); } try { window.IQ.fab.mount(frame, name); } catch (e) { console.warn("przycisk", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
+    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame); } catch (e) { console.warn("kolo", e); } try { window.IQ.tp.mount(frame); } catch (e) { console.warn("godziny", e); } try { window.IQ.board.mount(frame); } catch (e) { console.warn("tablica", e); } try { window.IQ.day.mount(frame); } catch (e) { console.warn("dzien", e); } try { window.IQ.fab.mount(frame, name); } catch (e) { console.warn("przycisk", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
@@ -644,6 +648,8 @@ window.IQ = {
   toast(t) { toast(t); },
   files: { put: idbPut, small: (f) => small(f, 900), async del(id) { try { const d = await idb(); d.transaction("f", "readwrite").objectStore("f").delete(id); } catch {} },
     async open(id, name) { const b = id && await idbGet(id); if (!b) { toast("Pliku nie ma w tym telefonie."); return; } const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = name || b.name || "plik"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } },
+  crewOf() { const me = localStorage.getItem("iqName") || ""; return window.IQ.people().p.filter((n) => n !== "Kierownik" && n !== me); },
+  again() { show(location.hash.slice(1) || "Main.dc.html"); },
   redraw() { if (current && current.__render) current.__render(); },
   fetchEntry(site, addr) { return autoEntry(site, addr); },
   catalog() { return CATALOG; },
@@ -884,7 +890,17 @@ window.IQ.chat = {
     if (L.subs[path] || !L.on) return; const { collection, query, orderBy, limit, onSnapshot } = L.fs;
     L.subs[path] = onSnapshot(query(collection(L.db, "sites", path, "messages"), orderBy("ts", "desc"), limit(1)), (snap) => { const d = snap.docs[0]; if (d) { const m = d.data(); cb(m.text, m.ts && m.ts.toMillis ? m.ts.toMillis() : Date.now(), m.name); } }, (e) => console.warn("wyglad", e && e.code));
   },
+  /* wspolna lista: ostatnie n wpisow, od najnowszego */
+  metaList(path, n, cb) {
+    if (L.subs[path] || !L.on) return; const { collection, query, orderBy, limit, onSnapshot } = L.fs;
+    L.subs[path] = onSnapshot(query(collection(L.db, "sites", path, "messages"), orderBy("ts", "desc"), limit(n)), (snap) => cb(snap.docs.map((d) => { const m = d.data(); return { id: d.id, text: m.text, name: m.name, ts: m.ts && m.ts.toMillis ? m.ts.toMillis() : Date.now() }; })), (e) => console.warn("lista", path, e && e.code));
+  },
   metaPost(path, text) { if (!L.on) return Promise.reject(new Error("offline")); const { collection, addDoc, serverTimestamp } = L.fs; return addDoc(collection(L.db, "sites", path, "messages"), { name: L.me, text, ts: serverTimestamp() }); },
+  /* z kim najczesciej sie pisze: liczba wiadomosci w obie strony z 14 dni, a gdy malo rozmow, z 60 dni */
+  top(n) {
+    const C = chJ("iqChat", {}), me = L.me || localStorage.getItem("iqName") || "", now = Date.now(), P = window.IQ.crewOf(), rate = (d) => P.map((k) => { const T = (C[k] || []).map((m) => +m.ts || 0).filter((x) => x > now - d * 864e5); return { k, c: T.length, l: Math.max(0, ...T) }; }).filter((x) => x.c && x.k !== me).sort((a, b) => b.c - a.c || b.l - a.l).map((x) => x.k);
+    const A = rate(14); return A.concat(A.length < n ? rate(60).filter((k) => !A.includes(k)) : []).slice(0, n);
+  },
   gidOf: (key) => (chGroupsAll().find((g) => g.key === key) || {}).gid,
   total() { const U = chJ("iqUnread", {}); return Object.values(U).reduce((a, b) => a + (+b || 0), 0); },
   status() { return L.on ? (L.err ? "blad: " + L.err : "online") : "wyłączony"; }

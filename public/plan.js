@@ -46,6 +46,7 @@ function pages(site, now, cb) {
   const head = (t) => el("div", `font:800 13px ${F};color:#4A5568;margin-top:8px`, t), pr = (m, p) => row(p.title, [p.no, p.floor, "strona " + p.p].filter(Boolean).join(" · "), now === "x" + m.id + "-" + p.p, m.th[p.p] || String(p.p), () => cb({ m, n: p.p }));
   const draw = () => {
     const q = I.value.trim().toLowerCase(), own = forSite(site), P = window.IQ.prj.forSite(site), out = [];
+    if (!q && now && !/^demo/.test(String(now))) { const d = btn("Usuń otwarty plan", "#FBE4E6", "#9B1C26"); d.style.flex = "none"; d.addEventListener("click", () => { S.close(true); leave(() => askDel(now)); }); out.push(d); }
     if (!q) { const R = (list || []).filter((x) => x.px && x.site === site && x.seen && proj(x.px.m) && !proj(x.px.m).pages[x.px.n - 1].hid).sort((a, b) => b.seen - a.seen).slice(0, 4); if (R.length > 1) { out.push(head("Ostatnio otwarte")); R.forEach((x) => { const m = proj(x.px.m); out.push(pr(m, m.pages[x.px.n - 1])); }); } }
     const O = own.filter((p) => !q || (p.floor + " " + last(p).name).toLowerCase().includes(q)); if (O.length) { out.push(head("Wczytane plany")); O.forEach((p) => out.push(row(p.floor, last(p).name + " · Rev. " + last(p).id + " · pinezek: " + ((p.w || {}).pins || []).length, now === p.id, "Plan", () => cb({ p })))); }
     if (site === DEMO && !q) { out.push(head("Przykładowe rzuty")); ["Parter", "I piętro", "II piętro"].forEach((t, i) => out.push(row(t, "rysunek pokazowy", now === "demo" + i, "Demo", () => cb({ demo: i })))); }
@@ -58,6 +59,13 @@ function pages(site, now, cb) {
     box.replaceChildren(...out);
   };
   I.addEventListener("input", draw); draw(); const c = box.querySelector("[aria-current]"); if (c) c.scrollIntoView({ block: "center" });
+}
+/* usuwanie otwartego planu: strona, caly projekt albo pojedynczy plan */
+function askDel(id) {
+  const p = (list || []).find((x) => x.id === id) || null, q = /^x(.+)-(\d+)$/.exec(String(id)), m = q ? proj(q[1]) : null; if (!p && !m) return toast("Nie widzę tego planu. Otwórz go z listy i spróbuj ponownie."); const L = m ? window.IQ.prj.live(m) : [], pg = m && m.pages[+q[2] - 1], S = window.IQ.L.sheet("Usuń plan", m ? (L.length > 1 && pg ? pg.title : m.name) : p.floor + " · " + last(p).name, null); S.x.textContent = "Anuluj";
+  const add = (t, bg, fg, go) => { const b = btn(t, bg, fg); b.style.flex = "none"; b.addEventListener("click", () => { S.close(true); go(); }); S.b.append(b); };
+  S.b.append(el("div", `font:600 13.5px/1.45 ${F};color:#4A5568`, L.length > 1 ? "Usuniętą stronę przywrócisz w edycji projektu. Usunięcia całego projektu, razem z pinezkami, rysunkami i miarami, nie da się cofnąć." : "Znikną też pinezki, rysunki i miary na tym planie. Tego nie da się cofnąć.")); if (!m) return add("Usuń ten plan", "#C62F3A", "#fff", () => window.IQ.plan.drop(p.id).then(() => { window.IQ.plan.reset(); toast("Plan usunięty z telefonu."); }));
+  if (L.length > 1) add("Usuń tylko tę stronę", "#FBE4E6", "#9B1C26", () => window.IQ.prj.hide(m, +q[2])); add(L.length > 1 ? "Usuń cały projekt (stron: " + L.length + ")" : "Usuń ten plan", "#C62F3A", "#fff", () => window.IQ.prj.remove(m));
 }
 /* wyjscie z PRO, zanim zmieni sie ekran */
 const leave = (f) => { const v = window.IQ.plan.view; if (v) { v.quit(); setTimeout(f, 60); } else f(); };
@@ -86,7 +94,7 @@ function join(C, self) {
   let st = nav[0] || 0; try { const id = JSON.parse(localStorage.getItem("iqPlanLast") || "{}")[site], i = own.findIndex((p) => p.id === id); if (i >= 0) st = n0 + i; else if (demo && /^demo\d$/.test(id)) st = +id.slice(4); } catch {}
   const s = self.state || (self.state = {}); let DM = {}; if (demo) try { DM = JSON.parse(localStorage.getItem("iqPlanDemo") || "{}"); } catch {}
   if (DM.pins) C.pins = DM.pins.concat(C.pins.filter((q) => q.sh >= n0)); if (DM.notes) C.notes = DM.notes.concat(C.notes.filter((q) => q.sh >= n0));
-  if (rdy && !self._own) { self._own = 1; const a = { ...(DM.strokes || {}), ...(s.strokes || {}) }, b = { ...(DM.meas || {}), ...(s.meas || {}) }; own.forEach((p, i) => { a[n0 + i] = (p.w || {}).strokes || []; b[n0 + i] = (p.w || {}).meas || []; }); s.ms = null; s.strokes = a; s.meas = b; self._ref = [s.pins, s.notes, a, b]; if (showCmp && own.some((p) => p.id === showCmp)) s.cmp = true; showCmp = ""; }
+  if (rdy && !self._own) { self._own = 1; const a = { ...(DM.strokes || {}), ...(s.strokes || {}) }, b = { ...(DM.meas || {}), ...(s.meas || {}) }; own.forEach((p, i) => { a[n0 + i] = (p.w || {}).strokes || []; b[n0 + i] = (p.w || {}).meas || []; }); s.ms = null; s.strokes = a; s.meas = b; self._hr = null; self._ref = [s.pins, s.notes, a, b]; if (showCmp && own.some((p) => p.id === showCmp)) s.cmp = true; showCmp = ""; }
   const sheet = s.sheet == null ? st : s.sheet, p = own[sheet - n0] || null; self._sheet = sheet;
   const pick = (s.revPick || {})[sheet], r = p && (p.revs.find((x) => x.id === pick) || last(p)), ri = p ? p.revs.indexOf(r) : -1;
   const PL = { site, moj: moj(), own, demo, nav, n0, sheet, p, r, ri, mpu: p ? r.mpu || 0 : C.mpu, none: !nav.length,
@@ -95,6 +103,20 @@ function join(C, self) {
   selfNow = self; if (rdy && !lid && !own.length && !self._first) { const m = window.IQ.prj.forSite(site).find((x) => window.IQ.prj.live(x).length); if (m) { self._first = 1; const V = window.IQ.prj.live(m), g = V.find((x) => x.cats[0] === "rzut") || V.find((x) => x.draw) || V[0]; if (g) setTimeout(() => jump(self, { m, n: g.p })); } }
   return PL;
 }
+/* cofanie: po kazdej zmianie pinezek, dymkow, rysunkow albo miar zapamietuje stan sprzed niej */
+function remember(self, eff) {
+  const s = self.state, R = [s.pins, s.notes, s.strokes, s.meas]; if (!self._hr) self._hx = []; else if (!self._hu && R.some((x, i) => x !== self._hr[i])) { const now = Date.now(), typed = R[1] !== self._hr[1] && R[1] && self._he[1].length === R[1].length && [0, 2, 3].every((i) => R[i] === self._hr[i]) && now - (self._ht || 0) < 1200; if (!typed) { self._hx.push(self._he); if (self._hx.length > 60) self._hx.shift(); } self._ht = now; }
+  self._hu = 0; self._hr = R; self._he = eff; return self._hx.length;
+}
+function undo(self) {
+  const s = self.state, h = self._hx && self._hx.pop(); if (!h) return false; self._hu = 1; const [pins, notes, strokes, meas] = h, q = s.ms, L = q && (meas[q.sh] || [])[q.i], n = L ? window.IQ.mea.pts(L).length - 1 : 0;
+  self.setState({ pins, notes, strokes, meas, hist: [], openNote: 0, np: null, pend: null, sel: pins.some((p) => p.n === s.sel) ? s.sel : null, ms: L ? { ...q, j: q.j == null ? null : Math.min(q.j, n) } : null }); return true;
+}
+/* czyszczenie: tylko otwarty plan, zawsze z mozliwoscia cofniecia */
+function wipe(self, what) {
+  const sh = self._pl ? self._pl.sheet : self.state.sheet || 0, s = self.state, e = self._he || [[], [], {}, {}], o = { hist: [], openNote: 0, ms: null, pend: null }; if (what === "n" || what === "all") o.notes = e[1].filter((q) => q.sh !== sh); if (what === "s" || what === "all") o.strokes = { ...e[2], [sh]: [] }; if (what === "m" || what === "all") o.meas = { ...e[3], [sh]: [] }; self.setState(o); toast("Wyczyszczone. Strzałka ↶ cofa.");
+}
+const counts = (self) => { const sh = self._pl ? self._pl.sheet : self.state.sheet || 0, e = self._he || [[], [], {}, {}]; return { n: e[1].filter((q) => q.sh === sh).length, s: (e[2][sh] || []).length, m: (e[3][sh] || []).length }; };
 /* zapis pinezek, dymkow, rysunkow i pomiarow przy planie */
 const small = async (u) => { if (!/^blob:/.test(u)) return u; try { const b = await createImageBitmap(await (await fetch(u)).blob()), k = Math.min(1, 900 / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; c.getContext("2d").drawImage(b, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.75); } catch { return ""; } };
 let tm = 0; const dirty = new Set();
@@ -118,11 +140,34 @@ function mount(frame, inst) {
   const PL = inst && inst._pl; if (!PL) return; if (PL.p && PL.p.px && !PL.r.chk) setTimeout(() => check(PL.p), 900);
   const box = frame.querySelector("#iqOwn");
   if (box && PL.p) { const cmp = inst.state.cmp && PL.r.diff, im = image(PL.p.id + ":" + PL.r.k + (cmp ? ":d" : ""), PL.p), u = units(PL.r) * K0, w = PL.r.w * u, h = PL.r.h * u; im.style.cssText = `position:absolute;left:${(390 - w) / 2}px;top:${(218.4 - h) / 2}px;width:${w}px;height:${h}px;max-width:none;box-shadow:0 0 0 .5px #9AA6BD;background:#fff`; box.replaceChildren(im); }
+  pager(frame, inst, PL); gear(frame, inst, PL);
   if (!PL.moj) return;
   const x = window.IQ.S.all().find((s) => s.n === PL.site), h = frame.querySelector(".top h1"); if (h) h.textContent = PL.site; if (!x) return; if (window.IQ.S.curId() !== x.id) window.IQ.S.pick(x.id);
   const map = { "Budowa.dc.html": x.page, "Harmonogram.dc.html": "HarmonogramBudowy.dc.html", "Zdjecia.dc.html": "ZdjeciaBudowy.dc.html", "Historia.dc.html": "HistoriaBudowy.dc.html", "Projekt.dc.html": "PlanMoj.dc.html" };
   frame.querySelectorAll(".seg a, .top a[aria-label=Wróć]").forEach((a) => { const t = map[a.getAttribute("href")]; if (t) a.setAttribute("href", t); });
   frame.querySelectorAll(".dl2 a").forEach((a) => a.classList.toggle("cur", a.textContent === PL.site));
+}
+/* kolko zebate w naglowku: jednostki, dokladnosc, krok naddatku i sprawy otwartego planu */
+function gear(frame, self, L) {
+  const cv = frame.querySelector(".top .cv"); if (!cv || frame.querySelector("#iqSet")) return; const b = el("button", "flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-7px 0 -7px auto;padding:0;border:0;background:none;cursor:pointer"); b.id = "iqSet"; b.type = "button"; b.setAttribute("aria-label", "Ustawienia planu");
+  b.innerHTML = '<span style="width:30px;height:30px;border-radius:50%;background:#15935B;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0-1.17-2.8H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.08-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 2.8-1.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.9 1.08l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0 1.17 2.8H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>';
+  b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); setup(self, L); }); cv.before(b);
+}
+function setup(self, L) {
+  const S = window.IQ.L.sheet("Ustawienia planu", "Zapisane w tym telefonie", null), box = el("div", "display:flex;flex-direction:column;gap:8px"), U = window.IQ.un;
+  const pick = (t, k, A) => { const g = el("div", "display:flex;gap:8px"); g.setAttribute("role", "group"); g.setAttribute("aria-label", t); A.forEach(([v, n]) => { const on = U.v[k] === v, x = el("button", `flex:1;min-height:44px;border:2px solid ${on ? "#14213D" : "#C9D2E3"};border-radius:99px;background:${on ? "#14213D" : "#fff"};color:${on ? "#fff" : "#14213D"};font:800 14px ${F};padding:0 6px;cursor:pointer`, n); x.setAttribute("aria-pressed", on); x.addEventListener("click", () => { U.set({ [k]: v }); draw(); redraw(); }); g.append(x); }); box.append(el("div", `font:800 13px ${F};color:#4A5568;margin-top:4px`, t), g); };
+  const draw = () => { box.replaceChildren(); const cm = (v) => U.len(v).replace(/,?0+ m$/, " m");
+    pick("Jednostki długości", "u", [["m", "metry"], ["cm", "cm"], ["mm", "mm"]]); if (U.v.u === "m") pick("Dokładność", "d", [[1, "5,8 m"], [2, "5,80 m"], [3, "5,800 m"]]); pick("Krok naddatku (przyciski − i +)", "s", [0.1, 0.25, 0.5, 1].map((v) => [v, U.v.u === "m" ? String(v).replace(".", ",") + " m" : cm(v)])); };
+  draw(); S.b.append(box); const N = counts(self), W = [["n", "Dymki", N.n], ["s", "Rysunki", N.s], ["m", "Miary", N.m]].filter((q) => q[2]); if (W.length > 1) W.push(["all", "Wszystko", N.n + N.s + N.m]);
+  S.b.append(el("div", `font:800 13px ${F};color:#4A5568;margin-top:4px`, "Wyczyść z tego planu")); if (!W.length) S.b.append(el("div", `font:600 13px ${F};color:#4A5568`, "Nie ma tu dymków, rysunków ani miar.")); else { const g = el("div", "display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none"); W.forEach(([k, t, n]) => { const x = btn(t + " (" + n + ")", "#FBE4E6", "#9B1C26"); x.addEventListener("click", () => { S.close(true); wipe(self, k); }); g.append(x); }); S.b.append(g); }
+  if (!L.p) return; const add = (t, bg, fg, go) => { const x = btn(t, bg, fg); x.style.flex = "none"; x.addEventListener("click", () => { S.close(true); go(); }); S.b.append(x); };
+  add("Kalibruj miarę", "#E3E8F2", "#14213D", () => calib(self)); add("Usuń ten plan", "#FBE4E6", "#9B1C26", () => askDel(L.p.id));
+}
+/* strony z jednego pliku: strzalki na dole planu */
+function pager(frame, self, L) {
+  const vp = frame.querySelector("#vp"), m = L.p && L.p.px && proj(L.p.px.m); if (!vp || !m || (self.state.tool || "pan") !== "pan" || frame.querySelector("[data-ans]")) return; const P = window.IQ.prj.live(m), i = P.findIndex((x) => x.p === L.p.px.n); if (P.length < 2 || i < 0) return;
+  const b = el("div", "position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;background:rgba(20,33,61,.9);color:#fff;border-radius:99px;z-index:6;box-shadow:0 3px 10px rgba(20,33,61,.3)"); b.dataset.pager = "1"; ["pointerdown", "touchstart", "mousedown"].forEach((e) => b.addEventListener(e, (v) => v.stopPropagation()));
+  const ar = (d, l) => { const n = P[i + d], x = el("button", `width:44px;height:40px;border:0;background:none;color:#fff;font:800 20px ${F};padding:0 0 2px;cursor:pointer;opacity:${n ? 1 : 0.35}`, d < 0 ? "‹" : "›"); x.setAttribute("aria-label", l); x.disabled = !n; x.addEventListener("click", (v) => { v.stopPropagation(); if (n) jump(self, { m, n: n.p }); }); return x; }, c = el("span", `font:800 13px ${F};min-width:44px;text-align:center`, i + 1 + " / " + P.length); c.setAttribute("aria-live", "polite"); b.append(ar(-1, "Poprzednia strona"), c, ar(1, "Następna strona")); vp.append(b);
 }
 /* miara: ostatni zmierzony odcinek ma w rzeczywistosci tyle metrow */
 function calib(self) {
@@ -230,7 +275,7 @@ function form() {
   load(); const L = window.IQ.L, S = window.IQ.S, o = {}; if (!W.site) W.site = (S.by(S.curId()) || {}).n || DEMO;
   const KF = L.names("kond"); if (!W.floor || (W.floor !== "*" && !KF.includes(W.floor))) W.floor = KF[0];
   const own = [...new Set(forSite(W.site).map((p) => p.floor))].filter((f) => !KF.includes(f)), p = prev(), fl = floorNow(), set = (k, v) => () => { W[k] = v; W.err = ""; redraw(); };
-  o.site = W.site; o.sSite = (e) => { W.site = e.target.value; redraw(); }; o.file = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; choose(f); };
+  o.site = W.site; o.sSite = (e) => { W.site = e.target.value; redraw(); }; o.file = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f && window.IQ.xl.is(f)) return window.IQ.xl.read(f, W.site); choose(f); };
   o.has = !!W.blob; o.no = !W.blob; o.th = W.url ? "background:#fff url('" + W.url + "') center/contain no-repeat" : ""; o.fn = W.file ? W.file.name : ""; o.busy = !!W.busy; o.busyT = W.busy || ""; o.err = W.err || ""; o.hasErr = !!W.err;
   o.multi = !!W.doc && W.n > 1; o.pgT = "Strona " + W.page + " z " + (W.n || 1); const turn = (d) => () => { const q = W.page + d; if (q < 1 || q > W.n) return; W.page = q; raster(); }; o.pgP = turn(-1); o.pgN = turn(1);
   o.title = W.title; o.sTitle = (e) => { W.title = e.target.value; W.tt = 1; };
@@ -238,7 +283,7 @@ function form() {
   o.fl = L.pen("kond", KF.map((n) => chip(n, n, W.floor === n)).concat(own.map((n) => ({ ...chip(n, n, W.floor === "*" && W.other === n), go: () => { W.floor = "*"; W.other = n; redraw(); } }))).concat([chip("Inny", "*", W.floor === "*" && !own.includes(W.other))]));
   o.isO = W.floor === "*"; o.other = W.other; o.sOther = (e) => { W.other = e.target.value; }; o.bOther = () => redraw();
   o.ver = W.ver == null ? nextVer() : W.ver; o.sVer = (e) => { W.ver = e.target.value; }; o.scale = W.scale; o.sScale = (e) => { W.scale = e.target.value; }; o.bScale = () => redraw();
-  { const X = window.IQ.xl.get(W.site); o.xlGo = () => window.IQ.xl.open(W.site); o.xlT = X ? X.rows.length + " obwodów · " + X.file : "Wczytaj plik .xlsx lub .csv, a opisy obwodów pokażą się na planie"; }
+  { const X = window.IQ.xl.get(W.site); o.xlGo = () => window.IQ.xl.open(W.site); o.xlHas = !!X; o.xlT = X ? X.rows.length + " · " + X.file : ""; }
   const c = byScale(); o.calT = W.cal ? "Miara ustawiona: zaznaczony odcinek ma " + m2(W.cal.m) + "." : !W.blob ? "Najpierw wybierz plik." : c ? "Teraz miara idzie ze skali " + W.scale + ". Zaznacz znany wymiar, jeśli chcesz ją sprawdzić." : W.doc ? "Wpisz skalę albo zaznacz znany wymiar." : "Zdjęcie nie ma skali. Zaznacz znany wymiar, żeby miara działała.";
   o.calOk = W.cal ? "#0B5F43" : "#4A5568"; o.calB = W.cal ? "Popraw wymiar" : "Zaznacz wymiar na planie"; o.calGo = mark; o.calOp = W.blob ? "1" : ".5";
   const tg = (k, able, t, d, off) => ({ t, d: able ? d : off, on: String(able && W[k]), v: able && W[k] ? "TAK" : "NIE", bg: able && W[k] ? "#12805A" : "#E3E8F2", fg: able && W[k] ? "#fff" : "#14213D", op: able ? "1" : ".55", go: () => { if (!able) { toast(off); return; } W[k] = !W[k]; redraw(); } });
@@ -249,5 +294,5 @@ function form() {
 window.IQ.plan = { check, SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, lastOf, units, num, reset() { if (selfNow) { fresh(selfNow); selfNow._first = 0; } redraw(); },
   /* po edycji projektu: budowa i nazwy w zapisanych stronach, a ukryta strona przestaje byc "ostatnio otwarta" */
   async syncProj(m) { if (tm) await flush(); const D = (list || []).filter((p) => p.px && p.px.m === m.id); for (const p of D) { const g = m.pages[p.px.n - 1]; if (lastOf(p.site) === p.id && (g.hid || p.site !== m.site)) setLast(p.site, ""); p.site = m.site; p.floor = g.title; p.revs[0].name = g.title; p.revs[0].by = m.name; await put(p); } },
-  async dropProj(id) { if (tm) await flush(); if (!list) await load(); try { const A = JSON.parse(localStorage.getItem("iqPlanLast") || "{}"); Object.keys(A).forEach((s) => { if (String(A[s]).startsWith("x" + id + "-")) setLast(s, ""); }); } catch {} const D = list.filter((p) => p.px && p.px.m === id); list = list.filter((p) => !D.includes(p)); await tx(["m", "f"], "readwrite", (t) => { D.forEach((p) => { t.objectStore("m").delete(p.id); t.objectStore("f").delete(p.id + ":r"); }); return t.objectStore("m").count(); }).catch(() => {}); }, join, keep, mount, calib, form, forSite, go, drop, today: iso, ago: (n) => iso(new Date(Date.now() - n * 864e5)),
+  askDel, remember, undo, wipe, async dropProj(id) { if (tm) await flush(); if (!list) await load(); try { const A = JSON.parse(localStorage.getItem("iqPlanLast") || "{}"); Object.keys(A).forEach((s) => { if (String(A[s]).startsWith("x" + id + "-")) setLast(s, ""); }); } catch {} const D = list.filter((p) => p.px && p.px.m === id); list = list.filter((p) => !D.includes(p)); await tx(["m", "f"], "readwrite", (t) => { D.forEach((p) => { t.objectStore("m").delete(p.id); t.objectStore("f").delete(p.id + ":r"); }); return t.objectStore("m").count(); }).catch(() => {}); }, join, keep, mount, calib, form, forSite, go, drop, today: iso, ago: (n) => iso(new Date(Date.now() - n * 864e5)),
   async rename(a, b) { window.IQ.xl.rename(a, b); if (!list) { await load(); } for (const p of list || []) if (p.site === a) { p.site = b; await put(p); } } };

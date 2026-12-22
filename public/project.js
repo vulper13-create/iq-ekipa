@@ -1,9 +1,9 @@
 // Projekty wykonawcze: wczytanie calego PDF, podzial na czesci (project-scan.js), wyszukiwarka i przegladarka rysunkow.
 // Plik i wynik podzialu zostaja w telefonie (IndexedDB "iqProj"). Wspolny dostep wlaczy dopiero docelowy serwer (project-share.js).
-import { scan, CATS, ROLES, fold, short } from "./project-scan.js?v=102";
-import { openView } from "./project-view.js?v=102";
-import { share } from "./project-share.js?v=102";
-import { card, edit, live, catsOf, count } from "./project-edit.js?v=102";
+import { scan, CATS, ROLES, fold, short } from "./project-scan.js?v=103";
+import { openView } from "./project-view.js?v=103";
+import { share } from "./project-share.js?v=103";
+import { card, edit, live, catsOf, count } from "./project-edit.js?v=103";
 const F = "'Plus Jakarta Sans',sans-serif", V = "./vendor/pdfjs/";
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("iqProj", 1); r.onupgradeneeded = () => { r.result.createObjectStore("m"); r.result.createObjectStore("f"); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const tx = async (st, mode, fn) => { const d = await idb(); try { return await new Promise((res, rej) => { const t = d.transaction(st, mode), q = fn(t); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error("idb")); }); } finally { d.close(); } };
@@ -25,8 +25,8 @@ const load = async () => { if (S.list) return; S.list = []; try { S.list = (awai
 const save = (p) => tx("m", "readwrite", (t) => t.objectStore("m").put(p, p.id));
 
 async function add(file, site) {
-  if (S.busy) return; S.err = "";
-  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") { S.err = "To nie jest plik PDF."; return draw(); }
+  if (S.busy) return; S.err = ""; if (window.IQ.xl && window.IQ.xl.is(file)) return window.IQ.xl.read(file, site); /* Excel: lista obwodow tej budowy */
+  if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") { S.err = "To nie jest plik PDF ani Excel."; return draw(); }
   if (file.size > 80e6) { S.err = "Plik ma ponad 80 MB. Zmniejsz go i spróbuj ponownie."; return draw(); }
   const st = (t, v) => { S.busy = { t, v }; draw(); }; st("Otwieram plik…", 2);
   try {
@@ -76,7 +76,7 @@ const cardOf = (m, redo, before = (f) => f()) => card(m, { redo, open: () => bef
 window.IQ.prj = {
   card: cardOf, mount(f) { f.querySelectorAll("[data-prj]").forEach((d) => { const m = (S.list || []).find((p) => p.id === d.dataset.prj); if (m) d.replaceChildren(cardOf(m, () => window.IQ.redraw())); }); },
   all: () => S.list || [], ready: () => { load(); return !!S.ok; }, docOf, search, short, view, live, groups: (m) => catsOf(m).map((c) => ({ k: c.k, n: c.n.replace(/^(Tabele|Opis): (.)/, (a, b, d) => d.toUpperCase()), c: c.c, p: live(m).filter((p) => p.cats.includes(c.k)) })).filter((g) => g.p.length),
-  add, load, pdf: openPdf, async rename(a, b) { for (const p of (await tx("m", "readonly", (t) => t.objectStore("m").getAll())) || []) if (p.site === a) await tx("m", "readwrite", (t) => { t.objectStore("m").put({ ...p, site: b }, p.id); }); (S.list || []).forEach((p) => { if (p.site === a) p.site = b; }); }, forSite: (n) => { load(); return (S.list || []).filter((p) => p.site === n); }, open(id) { S.cur = id; S.q = ""; },
+  add, load, remove, hide(m, n) { const p = m.pages[n - 1]; if (!p) return; if (!m.orig) m.orig = JSON.parse(JSON.stringify(m.pages)); p.hid = 1; save(m).then(() => { PL().syncProj(m).then(() => PL().reset()); window.IQ.toast("Strona usunięta. Przywrócisz ją w edycji projektu."); }, () => { delete p.hid; window.IQ.toast("Nie udało się zapisać zmiany."); }); }, pdf: openPdf, async rename(a, b) { for (const p of (await tx("m", "readonly", (t) => t.objectStore("m").getAll())) || []) if (p.site === a) await tx("m", "readwrite", (t) => { t.objectStore("m").put({ ...p, site: b }, p.id); }); (S.list || []).forEach((p) => { if (p.site === a) p.site = b; }); }, forSite: (n) => { load(); return (S.list || []).filter((p) => p.site === n); }, open(id) { S.cur = id; S.q = ""; },
   ui() {
     load(); const m = cur(), o = { busy: !!S.busy, busyT: S.busy ? S.busy.t : "", busyV: S.busy ? Math.round(S.busy.v) : 0, err: S.err, hasErr: !!S.err, inList: !m, inP: !!m && !S.busy, back: () => { if (m) { S.cur = null; draw(); } else history.back(); } };
     o.ttl = m ? m.name : "Projekty"; o.sub = m ? [m.site, m.no && "nr " + m.no, count(m)].filter(Boolean).join(" · ") : "Cały projekt z jednego pliku PDF"; o.canAdd = !m && !S.busy;

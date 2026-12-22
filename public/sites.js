@@ -56,11 +56,14 @@ function put(id, v) {
 }
 const del = (id) => { ls("wSites", own().filter((s) => s.id !== id)); if (curId() === id) pick("W"); };
 const el = (t, p, ...c) => { const e = document.createElement(t); Object.entries(p).forEach(([k, v]) => k in e && k !== "style" ? (e[k] = v) : e.setAttribute(k, v)); e.append(...c); return e; };
+/* zmiana budowy zostawia na tej samej zakladce; [Hala Wilanow, pozostale] */
+const TAB = [[/^Harmonogram(Budowy)?\./, "Harmonogram", "HarmonogramBudowy"], [/^(Projekt|ProjektReka|PlanMoj|PlanyBudowy)\./, "Projekt", "PlanyBudowy"], [/^Zdjecia(Budowy)?\./, "Zdjecia", "ZdjeciaBudowy"], [/^Historia(Budowy)?\./, "Historia", "HistoriaBudowy"]];
+const same = (s) => { const h = location.hash.slice(1), t = TAB.find((x) => x[0].test(h)); return !t ? s.page : (s.id === "W" ? t[1] : s.id === "R" && t[1] === "Projekt" ? "ProjektReka" : t[2]) + ".dc.html"; };
 /* granatowa lista w naglowku */
 function menu(box) {
   if (!box.querySelector('a[href="BudowaSzkola.dc.html"]')) return; const c = box.querySelector(".cur"), was = c && c.textContent, cur = box.hasAttribute("data-now") ? (by(curId()) || {}).n : was;
   box.style.maxHeight = "62vh"; box.style.overflowY = "auto";
-  box.replaceChildren(...on().map((s) => { const a = el("a", { href: s.page, className: s.n === cur ? "cur" : "" }, s.n); a.dataset.site = s.id; return a; }));
+  box.replaceChildren(...on().map((s) => { const a = el("a", { href: same(s), className: s.n === cur ? "cur" : "" }, s.n); a.dataset.site = s.id; return a; }));
   if (!all().some((x) => window.IQ.site.can(x))) return; /* zwykly pracownik nie widzi edycji */
   const e = el("a", { href: "EdytujBudowe.dc.html", style: "font-size:15px;color:#C9D2E3;border-top:1px solid rgba(255,255,255,.18)" }, "✎ Edytuj budowy"), k = all().find((s) => s.n === cur); e.dataset.site = k ? k.id : "W"; box.append(e);
 }
@@ -82,7 +85,7 @@ function page(frame, base) {
   const k = !has ? null : [...frame.querySelectorAll(".body .s")].find((e) => e.textContent.trim() === "Kierownik budowy"), nm = k && k.previousElementSibling; /* inna osoba = stary numer juz nie pasuje */
   if (nm && nm.textContent.trim() !== x.m) { nm.textContent = x.m; const tel = k.closest(".row").querySelector('a[href^="tel:"]'); if (tel) tel.remove(); }
 }
-document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("[data-site][href]"); if (!a) return; pick(a.dataset.site); if (a.getAttribute("href") === location.hash.replace("#", "")) { e.preventDefault(); e.stopPropagation(); window.IQ.redraw(); } }, true);
+document.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest("[data-site][href]"); if (!a) return; pick(a.dataset.site); if (a.getAttribute("href") === location.hash.replace("#", "")) { e.preventDefault(); e.stopPropagation(); window.IQ.again(); } }, true);
 export const S = { all, on, by, curId, pick, put, del, span, pl, iso, menu, fill, page,
   names: () => on().map((s) => s.n),
   /* dodana budowa dla ekranow Harmonogram / Plany / Zdjecia / Historia */

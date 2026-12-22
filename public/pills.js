@@ -21,7 +21,8 @@ const LISTS = {
   plac: l("Kto zapłacił", "Dodaj wydatek", ["Moje pieniądze", "Karta firmowa", "Gotówka z firmy"]),
   docw: l("Dokument zakupu", "Dodaj wydatek › Dane do faktury", ["Paragon", "Faktura VAT", "Rachunek"]),
   pomiar: l("Rodzaje pomiarów", "Plan › pinezka Pomiar", ["Rezystancja izolacji", "Ciągłość przewodu", "Tłumienie światłowodu", "Napięcie", "Długość trasy"]),
-  role: l("Role", "Role i widoczność", ["Monter", "Brygadzista", "Kierownik budowy", "Księgowy", "Biuro", "Administrator"]),
+  role: l("Role", "Role i widoczność", ["Monter", "Brygadzista", "Magazynier", "Flotowiec", "Kierownik budowy", "Księgowy", "Biuro", "Administrator"]),
+  kafle: { ...l("Widoczność kafli", "", []), hid: 1 }, /* r: {klucz kafla: [role, ktore go nie widza]} */
   osoby: { ...l("Role osób", "", []), hid: 1 }, /* r: {osoba: [rola]} */
   kond: l("Kondygnacje", "Wczytaj plan", ["Parter", "I piętro", "II piętro"]),
   prot: l("Rodzaje protokołów", "Protokół odbioru", ["Odbiór tras kablowych", "Pomiary elektryczne", "Pomiary światłowodowe", "Odbiór instalacji końcowy"])

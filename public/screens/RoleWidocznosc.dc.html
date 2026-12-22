@@ -12,7 +12,7 @@
 <div style="font:500 12px 'Plus Jakarta Sans',sans-serif;color:#4A5568;text-align:center;padding:0 8px">{{ hint }}</div>
 <a href="NowaOsoba.dc.html" style="border-radius:14px;min-height:48px;background:#FFC93C;color:#14213D;display:grid;place-items:center;text-decoration:none;font:800 14px 'Plus Jakarta Sans',sans-serif">+ Dodaj osobę do ekipy</a></div><div class="tabs"><a class="tb" href="Main.dc.html">Dziś</a><a class="tb" href="Tablica.dc.html">Tablica</a><a class="tb" href="Budowa.dc.html">Budowa</a><a class="tb" href="Czat.dc.html">Czat<i class="ud"></i></a><a class="tb" href="Wiecej.dc.html">Więcej</a></div></div></x-dc><script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>class Component extends DCLogic{renderVals(){const s=this.state||{},self=this,o={};
 const L=window.IQ.L,ed=L.on();
-const DESC={"Monter":"Elektryk lub monter światłowodów na budowie","Brygadzista":"Prowadzi ekipę na budowie","Kierownik budowy":"Planuje ekipy, zatwierdza","Księgowy":"Faktury i koszty","Biuro":"Administracja, urlopy, dokumenty","Administrator":"Pełny dostęp i ustawienia"};
+const DESC={"Monter":"Elektryk lub monter światłowodów na budowie","Brygadzista":"Prowadzi ekipę na budowie","Magazynier":"Materiały i narzędzia, wydania i przyjęcia","Flotowiec":"Auta, przeglądy i usterki","Kierownik budowy":"Planuje ekipy, zatwierdza","Księgowy":"Faktury i koszty","Biuro":"Administracja, urlopy, dokumenty","Administrator":"Pełny dostęp i ustawienia"};
 const RK=L.keys("role"),no=()=>window.IQ.toast("Najpierw włącz Tryb edycji w Ustawieniach.");
 const AC=window.IQ.ac,MODS=AC.MODS;
 const role=RK.includes(s.role)?s.role:RK[0];

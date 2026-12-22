@@ -1,7 +1,8 @@
 // Model 3D z rzutu: sciany, okna, drzwi i osprzet odczytane z linii PDF (CAD). Tu tylko odczyt, rysowanie jest w view3d.js.
-import * as G from "./plan-geo.js?v=102";
-import * as Y from "./symbols.js?v=102";
-import { furniture } from "./furn3d.js?v=102";
+import * as G from "./plan-geo.js?v=103";
+import * as Y from "./symbols.js?v=103";
+import { furniture } from "./furn3d.js?v=103";
+import { walls, buildings } from "./plan-walls.js?v=103";
 const fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const mul = (m, t) => [m[0] * t[0] + m[2] * t[1], m[1] * t[0] + m[3] * t[1], m[0] * t[2] + m[2] * t[3], m[1] * t[2] + m[3] * t[3], m[0] * t[4] + m[2] * t[5] + m[4], m[1] * t[4] + m[3] * t[5] + m[5]];
 /* sciezki z gruboscia, barwa i nazwa warstwy CAD: { S: [x1, y1, x2, y2, luk?], w, c, l } */
@@ -34,7 +35,7 @@ function wallPaths(P, u) {
   if (tot(L) < 15) { const W = new Map(); P.filter((p) => dark(p.c) && p.S.every((s) => len(s) < 600)).forEach((p) => { const k = p.w.toFixed(2); W.set(k, (W.get(k) || 0) + p.S.reduce((b, s) => b + len(s) * u, 0)); }); const B = [...W].filter((q) => q[1] >= 25).sort((a, b) => b[0] - a[0])[0]; if (!B) return []; L = P.filter((p) => dark(p.c) && p.w >= B[0] * 0.85 && p.S.every((s) => len(s) < 600)); }
   if (!L.length) return []; const wm = Math.max(...L.map((p) => p.w)), C = P.filter((p) => !L.includes(p) && p.w >= wm * 0.6 && p.S.length >= 4 && p.S.length <= 6 && !p.S.some((s) => s[4])).filter((p) => { const b = BOX(p.S), w = (b.x1 - b.x0) * u, h = (b.y1 - b.y0) * u; return w > 0.12 && h > 0.12 && w < 0.7 && h < 0.7; }); return L.concat(C);
 }
-const Cc = 0.02; /* oczko siatki w metrach */
+let Cc = 0.02; /* oczko siatki w metrach; przy duzych obiektach grubsze */
 function grid(L, u) {
   const b = BOX(L.flatMap((p) => p.S)), pad = 0.4 / u, o = { x: b.x0 - pad, y: b.y0 - pad }, k = u / Cc, W = Math.ceil((b.x1 - b.x0 + 2 * pad) * k), H = Math.ceil((b.y1 - b.y0 + 2 * pad) * k); if (W * H > 9e6 || W < 20 || H < 20) return null;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d", { willReadFrequently: true }); g.lineWidth = 2; g.lineCap = "square"; g.beginPath(); L.forEach((p) => p.S.forEach((s) => { g.moveTo((s[0] - o.x) * k, (s[1] - o.y) * k); g.lineTo((s[2] - o.x) * k, (s[3] - o.y) * k); })); g.stroke();
@@ -55,10 +56,6 @@ function bridge(L, u) {
   free.forEach((e, i) => { let b = null; free.forEach((z, j) => { if (j === i || z[2] === e[2]) return; const d = Math.hypot(z[0] - e[0], z[1] - e[1]) * u; if (d < 0.22 && (!b || d < b.d)) b = { d, z }; }); if (b) E.push([e[0], e[1], b.z[0], b.z[1], 0]); });
   return E.length ? L.concat([{ S: E, w: 1, c: 0, l: "" }]) : L;
 }
-/* budynek to najwieksza grupa scian; strzalka polnocy i legenda leza osobno */
-function main(R) {
-  const G1 = []; R.forEach((r) => { const N = G1.filter((g) => g.some((q) => Math.max(q.x0 - r.x1, r.x0 - q.x1, q.y0 - r.y1, r.y0 - q.y1) < 2.6)); if (!N.length) return G1.push([r]); N[0].push(r); N.slice(1).forEach((g) => { N[0].push(...g); G1.splice(G1.indexOf(g), 1); }); }); const ar = (g) => g.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0); if (G1.length < 2) return null; const g = G1.sort((a, b) => ar(b) - ar(a))[0]; return { x0: Math.min(...g.map((r) => r.x0)), y0: Math.min(...g.map((r) => r.y0)), x1: Math.max(...g.map((r) => r.x1)), y1: Math.max(...g.map((r) => r.y1)) };
-}
 function rects(g) {
   const { W, H, M } = g, out = []; let A = [];
   for (let y = 0; y <= H; y++) { const N = []; if (y < H) for (let x = 0; x < W; x++) { if (!M[y * W + x]) continue; const s = x; while (x < W && M[y * W + x]) x++; N.push({ s, e: x, y }); }
@@ -73,17 +70,19 @@ function gaps(g) {
 }
 /* P: sciezki, S/T: linie i teksty planu, u: metry na jednostke planu */
 export function model(P, S, T, u, Hs = 2.55) {
-  let L = wallPaths(P, u); if (!L.length) return null; let g = grid(bridge(L, u), u); if (!g) return null; let R = rects(g); const B0 = main(R);
-  if (B0) { const e = 0.3; L = L.filter((p) => { const b = BOX(p.S), x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2; return (x - g.o.x) * u > B0.x0 - e && (x - g.o.x) * u < B0.x1 + e && (y - g.o.y) * u > B0.y0 - e && (y - g.o.y) * u < B0.y1 + e; }); g = grid(bridge(L, u), u); if (!g) return null; R = rects(g); }
+  /* najpierw warstwy i najgrubsze linie; gdy to nie budynek (np. powiekszony panel krosowy) albo jest tylko kawalkiem, sciany z ksztaltu */
+  Cc = 0.02; let L = wallPaths(P, u), g = L.length ? grid(bridge(L, u), u) : null, R = g ? rects(g) : [], A0 = 0; const named = P.some((p) => p.l);
+  if (g) { const B = buildings(R); if (!B.L.length) g = null; else { A0 = B.L.reduce((a, q) => a + q.a, 0); if (B.n > 1) { const e = 0.3; L = L.filter((p) => { const b = BOX(p.S), x = ((b.x0 + b.x1) / 2 - g.o.x) * u, y = ((b.y0 + b.y1) / 2 - g.o.y) * u; return B.L.some(({ b: z }) => x > z.x0 - e && x < z.x1 + e && y > z.y0 - e && y < z.y1 + e); }); g = grid(bridge(L, u), u); if (g) R = rects(g); } } }
+  const Z = !g || !named ? walls(P, u, 0.02) : null, vec = Z && (!g || Z.area > A0 * 3) ? Z : null; if (vec) { g = vec.g; Cc = g.C; R = rects(g); L = []; } if (!g) return null;
   if (R.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0) < 0.8) return null;
   const mx = (x) => (x - g.o.x) * u, my = (y) => (y - g.o.y) * u, w = g.W * Cc, h = g.H * Cc, X = T.map((t) => ({ s: t.s.trim(), x: mx(t.x), y: my(t.y), w: (t.w || 0) * u })).filter((t) => t.x > -4 && t.y > -4 && t.x < w + 4 && t.y < h + 4), all = fold(T.map((t) => t.s).join(" ")), Lset = new Set(L);
   const Q = P.filter((p) => !Lset.has(p)).map((p) => ({ l: fold(p.l), c: p.c, S: p.S.map((s) => [mx(s[0]), my(s[1]), mx(s[2]), my(s[3]), s[4]]) })).filter((p) => p.S.some((s) => s[0] > -3 && s[0] < w + 3 && s[1] > -3 && s[1] < h + 3));
   /* ---- okna i drzwi ---- */
-  const dr = Q.filter((p) => /drzwi|door/.test(p.l)).flatMap((p) => p.S), arcs = Q.filter((p) => G.gray(p.c)).flatMap((p) => { const c = p.S.filter((s) => s[4]); return c.length >= 5 ? [{ a: [c[0][0], c[0][1]], b: [c[c.length - 1][2], c[c.length - 1][3]] }] : []; }).filter((a) => { const l = Math.hypot(a.a[0] - a.b[0], a.a[1] - a.b[1]); return l > 0.7 && l < 1.9; });
-  const pl = Q.filter((p) => dark(p.c) && !/wymiar|dim|osie|mebl|welna|hatch|opis|drzwi|door/.test(p.l)).flatMap((p) => p.S).filter((s) => !s[4] && len(s) > 0.35), wins = [], doors = [], NUM = X.filter((t) => /^\d{2,3}$/.test(t.s)).map((t) => ({ ...t, n: +t.s }));
+  const dr = Q.filter((p) => /drzwi|door/.test(p.l)).flatMap((p) => p.S), arcs = vec ? vec.arcs : Q.filter((p) => G.gray(p.c)).flatMap((p) => { const c = p.S.filter((s) => s[4]); return c.length >= 5 ? [{ a: [c[0][0], c[0][1]], b: [c[c.length - 1][2], c[c.length - 1][3]] }] : []; }).filter((a) => { const l = Math.hypot(a.a[0] - a.b[0], a.a[1] - a.b[1]); return l > 0.7 && l < 1.9; });
+  const pl = vec ? vec.pl : Q.filter((p) => dark(p.c) && !/wymiar|dim|osie|mebl|welna|hatch|opis|drzwi|door/.test(p.l)).flatMap((p) => p.S).filter((s) => !s[4] && len(s) > 0.35), wins = [], doors = [], NUM = X.filter((t) => /^\d{2,3}$/.test(t.s)).map((t) => ({ ...t, n: +t.s }));
   for (const q of gaps(g)) {
     const Lg = q.a1 - q.a0, a = (x, y) => (q.v ? y : x), b = (x, y) => (q.v ? x : y), off = new Set(); let cov = 0; pl.forEach((s) => { const p0 = b(s[0], s[1]), p1 = b(s[2], s[3]); if (Math.abs(p0 - p1) > 0.02 || p0 < q.b0 - 0.04 || p0 > q.b1 + 0.04) return; const l = Math.min(q.a1, Math.max(a(s[0], s[1]), a(s[2], s[3]))) - Math.max(q.a0, Math.min(a(s[0], s[1]), a(s[2], s[3]))); if (l > 0.38 * Lg) { off.add(Math.round(p0 / 0.02)); cov = Math.max(cov, l); } });
-    const near = (x, y, e) => a(x, y) > q.a0 - e && a(x, y) < q.a1 + e && b(x, y) > q.b0 - e && b(x, y) < q.b1 + e, isD = Lg < 1.35 && q.b1 - q.b0 > 0.075 && (dr.some((s) => near(s[0], s[1], 0.06) || near(s[2], s[3], 0.06)) || arcs.some((c) => near(...c.a, 0.12) || near(...c.b, 0.12)));
+    const near = (x, y, e) => a(x, y) > q.a0 - e && a(x, y) < q.a1 + e && b(x, y) > q.b0 - e && b(x, y) < q.b1 + e, dbl = !!vec && Lg < 2.4 && arcs.filter((c) => near(...c.o, 0.14)).length > 1, isD = (Lg < 1.35 || dbl) && q.b1 - q.b0 > 0.075 && (dr.some((s) => near(s[0], s[1], 0.06) || near(s[2], s[3], 0.06)) || dbl || arcs.some((c) => near(...c.a, 0.12) || near(...c.b, 0.12)));
     if (off.size >= 3 && !dr.some((s) => near((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, 0.02) && len(s) > 0.3)) {
       const m = (q.a0 + q.a1) / 2; let hh = 0, sill = -1, bd = 3.4; NUM.forEach((t) => { if (Math.abs(t.n / 100 - Lg) > 0.14) return; NUM.forEach((z) => { if (z === t || z.n < 40 || z.n > 330 || Math.hypot(z.x - t.x, z.y - t.y) > 0.36) return; const e = Math.abs(b(t.x, t.y) - (q.b0 + q.b1) / 2), f = Math.abs(a(t.x, t.y) - m); if (f < 0.6 && e + f < bd) { bd = e + f; hh = z.n / 100; } }); });
       X.forEach((t) => { const z = /^h\s*=\s*(\d{1,3})$/.exec(t.s); if (z && +z[1] <= 130 && Math.abs(a(t.x, t.y) - m) < 0.6 && Math.abs(b(t.x, t.y) - (q.b0 + q.b1) / 2) < 1.3) sill = +z[1] / 100; });
@@ -124,7 +123,7 @@ export function model(P, S, T, u, Hs = 2.55) {
   /* meble: z warstwy o czytelnej nazwie, a gdy rysunek nie ma warstw, z cienkich szarych linii */
   /* numer obwodu oswietlenia stojacy obok gniazda nie jest jego obwodem */
   const LC = new Set(items.filter((q) => q.k === "lampa" || q.k === "kinkiet").flatMap((q) => q.c)); items.forEach((q) => { if (q.k === "gniazdo" || q.k === "siec") q.c = q.c.filter((c) => !LC.has(c)); });
-  const named = P.some((p) => p.l), FS = Q.filter((p) => (named ? /mebl|furn|wypos|sanit|bialy/.test(p.l) : G.gray(p.c) && !dark(p.c))).flatMap((p) => p.S); let fur = []; try { fur = FS.length && FS.length < 20000 ? furniture(FS, X, (x, y) => { const a = Math.floor(x / Cc), b = Math.floor(y / Cc); return a >= 0 && b >= 0 && a < g.W && b < g.H && !!g.M[b * g.W + a]; }) : []; } catch (e) { console.warn("meble", e); }
+  const FS = vec ? [] : Q.filter((p) => (named ? /mebl|furn|wypos|sanit|bialy/.test(p.l) : G.gray(p.c) && !dark(p.c))).flatMap((p) => p.S); let fur = []; try { fur = FS.length && FS.length < 20000 ? furniture(FS, X, (x, y) => { const a = Math.floor(x / Cc), b = Math.floor(y / Cc); return a >= 0 && b >= 0 && a < g.W && b < g.H && !!g.M[b * g.W + a]; }) : []; } catch (e) { console.warn("meble", e); }
   const W1 = uniq(wins), top = Hs;
   return { w, h, H: Math.round(top * 100) / 100, walls: R, wins: W1, doors: uniq(doors.sort((a, b) => a.a1 - a.a0 - b.a1 + b.a0)), items, fur, org: { x: g.o.x, y: g.o.y, u } };
 }
