@@ -13,6 +13,7 @@ import "./project.js?v=92";
 import "./plan.js?v=92";
 import "./db.js?v=92";
 import "./site-info.js?v=92";
+import "./chat-look.js?v=92";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);

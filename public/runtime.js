@@ -500,7 +500,7 @@ export async function show(name) {
     frame.replaceChildren(frag);
     collapsible(frame, name);
     flt(frame);
-    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {}
+    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {}
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
@@ -841,6 +841,13 @@ window.IQ.chat = {
     chListen("dm_" + slug(me), null, true);
     chGroupDefs();
   },
+  /* wspolny wyglad czatu: ostatni wpis w sites/look_<czat>/messages */
+  metaSub(path, cb) {
+    if (L.subs[path] || !L.on) return; const { collection, query, orderBy, limit, onSnapshot } = L.fs;
+    L.subs[path] = onSnapshot(query(collection(L.db, "sites", path, "messages"), orderBy("ts", "desc"), limit(1)), (snap) => { const d = snap.docs[0]; if (d) { const m = d.data(); cb(m.text, m.ts && m.ts.toMillis ? m.ts.toMillis() : Date.now(), m.name); } }, (e) => console.warn("wyglad", e && e.code));
+  },
+  metaPost(path, text) { if (!L.on) return Promise.reject(new Error("offline")); const { collection, addDoc, serverTimestamp } = L.fs; return addDoc(collection(L.db, "sites", path, "messages"), { name: L.me, text, ts: serverTimestamp() }); },
+  gidOf: (key) => (chGroupsAll().find((g) => g.key === key) || {}).gid,
   total() { const U = chJ("iqUnread", {}); return Object.values(U).reduce((a, b) => a + (+b || 0), 0); },
   status() { return L.on ? (L.err ? "blad: " + L.err : "online") : "wyłączony"; }
 };
