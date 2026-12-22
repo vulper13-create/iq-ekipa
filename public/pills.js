@@ -86,7 +86,13 @@ function sheet(title, sub, onClose) {
 const SITE = "@budowa", TO0 = { "Kierownik i ekipa z budowy": [SITE, "Kierownik"], "Cała firma": ["G:Cała firma"], "Biuro i księgowość": ["G:Biuro"], "Kierownik budowy": ["Kierownik"], "Kierownik budowy i magazyn": ["Kierownik"], "Kierownik budowy i opiekun floty": ["Kierownik"], "Projektant i kierownik budowy": ["Kierownik"] };
 const to = (k) => row("kto").r[k] || TO0[k] || [];
 const toName = (t, site) => (t === SITE ? "czat budowy" + (site ? " " + site : "") : t.startsWith("G:") ? "czat " + t.slice(2) : t);
-const toTxt = (k, site) => { const T = to(k); return T.length ? "Dostaną: " + T.map((t) => toName(t, site)).join(", ") : "Nikt nie jest przypisany, nikt tego nie dostanie."; };
+/* bez dubli: kto czyta wybrany czat grupowy, nie dostaje jeszcze wiadomosci prywatnej; "Cała firma" zastepuje pozostale czaty */
+const split = (k, site) => {
+  const T = [...new Set(to(k).map((t) => (t === SITE && site ? "G:" + site : t)))], G = T.includes("G:Cała firma") ? ["G:Cała firma"] : T.filter((t) => t === SITE || t.startsWith("G:")), P = T.filter((t) => t !== SITE && !t.startsWith("G:"));
+  const seen = (n) => G.some((g) => (g === SITE ? n === "Kierownik" : window.IQ.inGroup(n, g.slice(2))));
+  return { send: G.concat(P.filter((n) => !seen(n))), cov: P.filter(seen) };
+};
+const toTxt = (k, site) => { const { send, cov } = split(k, site); return send.length ? "Dostaną: " + send.map((t) => toName(t, site)).join(", ") + (cov.length ? " (" + cov.join(", ") + ": na czacie, bez prywatnej)" : "") : "Nikt nie jest przypisany, nikt tego nie dostanie."; };
 function toBox(k) {
   const w = el("div", "display:flex;flex-direction:column;gap:6px;margin:0 0 6px 20px"), b = el("button", `border:0;background:none;padding:4px 0;min-height:32px;text-align:left;font:700 12.5px/1.35 ${F};color:#2F6FED;cursor:pointer`), p = el("div", "display:none;flex-wrap:wrap;gap:6px");
   const T = window.IQ.people ? window.IQ.people() : { p: [], g: [] };
@@ -148,16 +154,16 @@ function gkey() {
   i.value = localStorage.getItem("iqGKey") || ""; i.placeholder = "AIza…"; i.autocomplete = "off"; i.setAttribute("aria-label", "Klucz Google"); m.setAttribute("role", "status"); b.addEventListener("click", save);
   S.b.append(el("div", "font-size:13px;font-weight:600;color:#4A5568;line-height:1.4", "Bez klucza aplikacja pokazuje zdjęcie budynku z lotu. Z kluczem: zdjęcie z ulicy, jeśli Google ma je pod tym adresem."), i, b, m);
 }
-const on = () => localStorage.getItem("iqDev") === "1";
+const on = () => localStorage.getItem("iqDev") === "kod"; /* wlaczany tylko po wpisaniu kodu (profile.js) */
 /* odbiorcy zgloszenia: trzy pozycje pasuja tylko do swojego formularza i sa tam domyslne */
 const KTO1 = { ZglosMaterial: "Kierownik budowy i magazyn", ZglosUsterka: "Kierownik budowy i opiekun floty", ZglosPytanie: "Projektant i kierownik budowy" };
 const kto = (base) => { const own = KTO1[base], sp = Object.values(KTO1), R = get("kto").filter((x) => !sp.includes(x.k) || x.k === own); return R.filter((x) => x.k === own).concat(R.filter((x) => x.k !== own)); };
 window.IQ.L = {
   gkey, hasG: () => !!localStorage.getItem("iqGKey"), kto, toTxt,
-  targets: (k, site) => [...new Set(to(k).map((t) => (t === SITE ? "G:" + site : t)))],
+  targets: (k, site) => split(k, site).send,
   start: C.start, shared: () => C.st === "on",
   info: () => (C.st === "on" ? "Zmiany widzi cała ekipa." : C.st === "denied" ? "Zmiany zapisują się na razie tylko na tym telefonie. Wspólny zapis czeka na zgodę w Firebase." : "Brak połączenia ze wspólną bazą. Zmiany zapisują się na tym telefonie."),
-  on, toggle() { try { localStorage.setItem("iqDev", on() ? "0" : "1"); } catch { } }, edit, pick,
+  on, toggle() { const set = (v) => { try { localStorage.setItem("iqDev", v); } catch { } }; if (on()) { set("0"); redraw(); } else window.IQ.P.askPin(() => set("kod")); }, sheet, edit: (id) => { if (on()) edit(id); }, pick,
   ids: () => Object.keys(LISTS).map((id) => ({ id, t: LISTS[id].t, w: LISTS[id].w })),
   keys: (id) => get(id).map((x) => x.k), names: (id) => get(id).map((x) => x.n), rows: (id) => get(id).map((x) => [x.k, x.n, x.c]),
   name: (id, k) => { const x = find(id, k); return x ? x.n : k; }, col: (id, k) => { const x = find(id, k); return x ? x.c : "#475569"; }, renamed: (id, k) => !!row(id).n[k] && row(id).n[k] !== k,
