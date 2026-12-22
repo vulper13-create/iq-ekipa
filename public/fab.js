@@ -9,7 +9,7 @@ function mount(frame, name) {
   fr = frame; key = String(name).replace(".dc.html", ""); const e = frame.querySelector("button[data-fabx]"); if (!e) return;
   if (e.style.width !== S + "px") return; /* otwarte okno: przycisk jest wtedy krzyzykiem w rogu okna */
   e.dataset.fab = "1"; e.style.touchAction = "none"; const vp = frame.querySelector("#vp");
-  if (vp && frame.querySelector('[data-ans], [aria-label="Zamknij narzędzie AI"]')) { e.style.display = "none"; return; } /* nie zaslania odpowiedzi AI */
+  if (vp && frame.querySelector('[data-ans], .npsh, [aria-label="Zamknij narzędzie AI"]')) { e.style.display = "none"; return; } /* nie zaslania odpowiedzi AI */
   const p = drag && drag.on ? drag : all()[key]; if (p) return void put(e, p.fx === undefined ? p.x : p.fx * fr.offsetWidth, p.fy === undefined ? p.y : p.fy * fr.offsetHeight);
   if (vp) { let y = vp.offsetHeight, q = vp; while (q && q !== frame) { y += q.offsetTop; q = q.offsetParent; } const b = frame.querySelector(".body"); put(e, 390, y - (b ? b.scrollTop : 0) - S - 8); } /* na planie: nad narzedziami, zeby nie zaslaniac Cofnij */
 }

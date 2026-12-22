@@ -119,6 +119,23 @@ export function circuits(T) {
   A.forEach((q) => { const r = /^(.*)\/\d+-\d+$/.exec(q.s); if (r) put(P, r[1], q.t); else { if (one.has(q.s)) rep.add(pat(q.s)); one.set(q.s, 1); } });
   A.forEach((q) => { if (rep.has(pat(q.s)) && !/\d-\d+$/.test(q.s)) put(C, q.s, q.t); }); const srt = (M, kind) => [...M.entries()].map(([k, L]) => ({ k, kind, L })).sort((a, b) => a.k.localeCompare(b.k, "pl", { numeric: true })); return srt(C, "obwód").concat(srt(P, "panel"));
 }
+/* krotkie oznaczenia obwodow przy symbolach: "20a", "20a,20b", "2e - osw. nad stol". Samo "20A" to zwykle ampery, wiec bierzemy je tylko, gdy nie ma malych liter. */
+const toks = (s) => s.split(/[\s,;+/()]+/).map((q) => q.replace(/[.:]+$/, "")).filter(Boolean);
+export function short(T, n) {
+  n = String(n).trim(); const k = n.toLowerCase(); if (!/^\d{1,3}[a-z]{0,2}$/.test(k)) return []; const ok = (q) => (/[a-z]/.test(k) ? q === k : /^\d+[a-z]$/.test(q) && q.slice(0, -1) === k);
+  const a = T.filter((t) => toks(t.s).some(ok)); return a.length ? a : T.filter((t) => toks(t.s).some((q) => /[a-z]/.test(k) ? q.toLowerCase() === k : q === k));
+}
+export function shorts(T) { const M = new Map(); T.forEach((t) => new Set(toks(t.s).filter((q) => /^\d{1,3}[a-z]$/.test(q) && !/[mxvw]$/.test(q))).forEach((q) => { if (!M.has(q)) M.set(q, []); M.get(q).push(t); })); return [...M.entries()].map(([k, L]) => ({ k, kind: "krotki", L })).sort((a, b) => a.k.localeCompare(b.k, "pl", { numeric: true })); }
+/* symbol najblizszy krotkiemu opisowi: zlepek krotkich kolorowych kresek; miara jest szerokosc litery, wiec dziala tez bez skali planu */
+export function beside(S, t) {
+  const c = (t.w || 6) / Math.max(1, t.s.length), a = (t.w || c) / 2, h = c * 0.9, l = t.r ? { x0: t.x - h, x1: t.x + h, y0: t.y - a, y1: t.y + a } : { x0: t.x - a, x1: t.x + a, y0: t.y - h, y1: t.y + h }, R = 12 * c, e = 0.18 * c;
+  const N = S.filter((s) => !gray(s[4]) && Math.min(s[0], s[2]) > l.x0 - R && Math.max(s[0], s[2]) < l.x1 + R && Math.min(s[1], s[3]) > l.y0 - R && Math.max(s[1], s[3]) < l.y1 + R && Math.hypot(s[2] - s[0], s[3] - s[1]) < 9 * c).slice(0, 900), P = N.map((_, i) => i), f = (i) => { while (P[i] !== i) i = P[i] = P[P[i]]; return i; };
+  const tch = (s, q) => near(s, { x: q[0], y: q[1] })[3] <= e || near(s, { x: q[2], y: q[3] })[3] <= e || near(q, { x: s[0], y: s[1] })[3] <= e || near(q, { x: s[2], y: s[3] })[3] <= e;
+  for (let i = 0; i < N.length; i++) for (let j = 0; j < i; j++) if (N[i][4] === N[j][4] && f(i) !== f(j) && tch(N[i], N[j])) P[f(i)] = f(j);
+  const C = new Map(); N.forEach((s, i) => { const k = f(i), b = C.get(k) || { n: 0, x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; b.n++; b.x0 = Math.min(b.x0, s[0], s[2]); b.x1 = Math.max(b.x1, s[0], s[2]); b.y0 = Math.min(b.y0, s[1], s[3]); b.y1 = Math.max(b.y1, s[1], s[3]); C.set(k, b); });
+  let o = null, d = 4 * c; for (const b of C.values()) { const w = b.x1 - b.x0, v = b.y1 - b.y0, q = Math.hypot(Math.max(0, b.x0 - l.x1, l.x0 - b.x1), Math.max(0, b.y0 - l.y1, l.y0 - b.y1)); if (b.n >= 6 && Math.max(w, v) > c && Math.max(w, v) < 12 * c && q < d) { d = q; o = b; } }
+  return o ? { x0: Math.min(l.x0, o.x0), x1: Math.max(l.x1, o.x1), y0: Math.min(l.y0, o.y0), y1: Math.max(l.y1, o.y1), sym: true } : l;
+}
 /* ramka symbolu, do ktorego nalezy opis: najblizsza wzdluz linii tekstu */
 export function owner(B, t, lim) { let b = null; for (const r of B) { const dx = Math.max(0, r.x0 - t.x, t.x - r.x1), dy = Math.max(0, r.y0 - t.y, t.y - r.y1), d = t.r ? dx * 3 + Math.max(0, dy - (t.w || 0) / 2) : dy * 3 + Math.max(0, dx - (t.w || 0) / 2), m = Math.hypot((r.x0 + r.x1) / 2 - t.x, (r.y0 + r.y1) / 2 - t.y) * 0.05; if (d <= lim && (!b || d + m < b.d)) b = { r, d: d + m }; } return b && b.r; }
 export const ports = (L) => L.reduce((a, s) => { const m = /(\d+)-(\d+)$/.exec(s.replace(/\s+/g, "")), n = m ? +m[2] - +m[1] + 1 : 1; return a + (n > 0 && n < 100 ? n : 1); }, 0);

@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=98";
+import { S } from "./sites.js?v=99";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -317,7 +317,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=98");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=99");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -346,17 +346,24 @@ function side() {
     L.map(([n, h]) => '<a href="' + h + '" style="color:#fff;text-decoration:none;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.08)">' + n + '</a>').join("") +
     '<div style="margin-top:auto;font:500 12px sans-serif;opacity:.7">Wersja komputerowa</div>';
 }
+const isFull = () => !!frame.querySelector('button[aria-label="Zamknij pełny ekran"]'); let wasFull = false, fullH = 0;
 function fit() {
   const d = isDesk(), vv = window.visualViewport, vw = window.innerWidth, vh = Math.round((vv && vv.height) || window.innerHeight);
   const phone = !d && vw < 700;
   root.style.boxSizing = "border-box";
+  /* pelny ekran planu na obroconym telefonie: plan zostaje w tym samym miejscu na szkle i wypelnia ekran, zamiast zmalec */
+  const up = !d && !phone && vw > window.innerHeight && window.innerHeight < 600 && isFull(); window.IQ.up = up;
+  if (up) {
+    const s = window.innerHeight / FRAME_W, H = vw / s;
+    frame.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;width:" + FRAME_W + "px;height:" + H + "px;--fh:" + H + "px;transform:translate(0," + window.innerHeight + "px) rotate(-90deg) scale(" + s + ")";
+    root.style.paddingLeft = ""; root.style.background = "#fff"; frame.classList.remove("kb"); return side();
+  }
   if (phone) {
     /* telefon: ekran na cala szerokosc, wysokosc = widoczny obszar (klawiatura zabiera miejsce, nic sie nie skaluje w dol) */
-    const s = vw / FRAME_W;
-    frame.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;width:" + FRAME_W + "px;height:" + (vh / s) + "px;transform:scale(" + s + ")";
+    const s = vw / FRAME_W, kb = vh < Math.max(window.screen.height || 0, 600) * 0.72; if (!kb || !fullH) fullH = vh / s; /* klawiatura nie skraca planu na pelnym ekranie */
+    frame.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;width:" + FRAME_W + "px;height:" + (vh / s) + "px;--fh:" + fullH + "px;transform:scale(" + s + ")";
     root.style.paddingLeft = ""; root.style.background = "#F2F5FA";
-    const kb = vh < Math.max(window.screen.height || 0, 600) * 0.72;
-    frame.classList.toggle("kb", kb);
+    frame.classList.toggle("kb", kb); const ae = document.activeElement; if (kb && ae && ae.closest && ae.closest(".npsh")) requestAnimationFrame(() => ae.scrollIntoView({ block: "nearest" }));
   } else {
     const w = vw - (d ? 220 : 0), s = Math.min(w / FRAME_W, window.innerHeight / FRAME_H, d ? 1.6 : 1.5);
     frame.style.cssText = "transform:scale(" + s + ")"; frame.classList.remove("kb");
@@ -371,6 +378,8 @@ export function mount() {
   frame = document.getElementById("frame");
   fit(); formsWire(frame);
   window.addEventListener("resize", fit); if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+  /* niektore przegladarki po schowaniu paska adresu nie zglaszaja nowej wysokosci: sprawdzam ja tez przy dotknieciu i chwile po zmianie */
+  let seen = ""; const again = () => { const v = window.visualViewport, k = window.innerWidth + "x" + Math.round((v && v.height) || window.innerHeight); if (k !== seen) { seen = k; fit(); } }; window.addEventListener("resize", () => [150, 500].forEach((t) => setTimeout(again, t))); root.addEventListener("pointerdown", again, true); root.addEventListener("pointerup", () => setTimeout(again, 350), true);
   root.addEventListener("click", (ev) => {
     const vb = ev.target.closest && ev.target.closest("[data-view]");
     if (vb) { ev.preventDefault(); try { localStorage.setItem("iqView", vb.getAttribute("data-view") === "desk" ? "desk" : "mob"); } catch {} fit(); return; }
@@ -497,10 +506,14 @@ export async function show(name) {
     }
     const top = frame.firstElementChild;
     const scrolls = top ? [...top.querySelectorAll("*")].filter((x) => x.scrollTop > 0).map((x) => [x.className, x.scrollTop]) : [];
+    /* okno, ktore juz bylo na ekranie, nie wjezdza drugi raz (mryganie); krecace sie kolko kreci sie dalej */
+    const anim = () => [...frame.querySelectorAll('[style*="animation"]')].map((e) => [e, e.style.animationName, e.style.animationIterationCount]), was = new Set(anim().map((a) => a[1]));
     const frag = document.createDocumentFragment();
     const vals = inst.renderVals();
     for (const c of tmp.childNodes) walk(c, vals, frag);
     frame.replaceChildren(frag);
+    anim().forEach(([e, n, c]) => { if (c === "infinite") e.style.animationDelay = "-" + Math.round(performance.now()) + "ms"; else if (was.has(n)) e.style.animationName = "none"; });
+    if (isFull() !== wasFull) { wasFull = !wasFull; if (window.innerWidth >= 700) fit(); }
     collapsible(frame, name);
     flt(frame);
     forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame); } catch (e) { console.warn("kolo", e); } try { window.IQ.fab.mount(frame, name); } catch (e) { console.warn("przycisk", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }

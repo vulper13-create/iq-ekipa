@@ -1,5 +1,6 @@
 // AI na planie: pytania o rzut (serwer worker/index.js) i narzedzia liczone dokladnie z linii PDF (plan-geo.js), a nie zgadywane przez AI.
-import * as G from "./plan-geo.js?v=98";
+import * as G from "./plan-geo.js?v=99";
+import * as Y from "./symbols.js?v=99";
 const F = "'Plus Jakarta Sans',sans-serif", K0 = 0.39, Q = () => window.IQ, VIO = "#7C3AED";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const fx = (v, d = 1) => v.toFixed(d).replace(".", ","), f1 = (v) => v.toFixed(1), fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -23,7 +24,7 @@ const gn = (n) => n + (n === 1 ? " gniazdo" : n % 10 > 1 && n % 10 < 5 && (n % 1
 const NAME = { trasa: "Długość trasy", pokoj: "Powierzchnia pokoju", gniazda: "Gniazda przy ścianie", obszar: "Zaznaczony obszar", punkt: "Wskazane miejsce" };
 
 function parse(q) {
-  const f = fold(q); if (/\b(wskaz|pokaz|zaznacz|podswietl|oznacz|wyswietl|znajdz|gdzie)\b/.test(f) && !/obwod|panel|uklad|rozstaw|rozmie|przestaw|przesun|odleg|dlugosc|powierzch|symbol/.test(f) && (/gniazd/.test(f) || /\b[a-z]{2,5}\s*\/?\s*\d+\/\d/.test(f))) return { mode: "wskaz" }; if (/\b(ile|jaka|jakie|gdzie|co|czy|dlaczego|ktor\w*)\b.*\?/.test(f) && !/(obwod|\bile\b.*(gniazd|kabl|symbol)|dlugosc|metr|powie?r?z?ch|metraz|\bm2\b|kwadrat)/.test(f) && !/m²/i.test(q)) return null;
+  const f = fold(q); if (/\b(wskaz|pokaz|zaznacz|podswietl|oznacz|wyswietl|znajdz|gdzie)\b/.test(f) && !/obwod|panel|uklad|rozstaw|rozmie|przestaw|przesun|odleg|dlugosc|powierzch|symbol/.test(f) && (/gniazd/.test(f) || /\b[a-z]{2,5}\s*\/?\s*\d+\/\d/.test(f) || (/(^|\s)\d{1,3}[a-ln-uyz]([\s?.,!]|$)/.test(f) && !/(sal\w*|pokoj\w*|pomieszcz\w*)\s+(nr\s+)?\d/.test(f)))) return { mode: "wskaz" }; if (/\b(ile|jaka|jakie|gdzie|co|czy|dlaczego|ktor\w*)\b.*\?/.test(f) && !/(obwod|\bile\b.*(gniazd|kabl|symbol)|dlugosc|metr|powie?r?z?ch|metraz|\bm2\b|kwadrat)/.test(f) && !/m²/i.test(q)) return null;
   if (/gniazd/.test(f) && /(uklad|rozstaw|rozmie|przestaw|przesun|przenies|zmien|co najmniej|przynajmniej|odleg|oddal)/.test(f)) { const m = /(\d+(?:[.,]\d+)?)\s*(cm|m)\b/.exec(f), n = /(\d+)\s*(szt|gniazd|x)/.exec(f); return { mode: "gniazda", min: m ? parseFloat(m[1].replace(",", ".")) / (m[2] === "cm" ? 100 : 1) : 0.8, n: n ? +n[1] : 0 }; }
   { const m = /(?:obwod\w*|panel\w*)\s+(?:nr\s+|numer\s+)?([a-z]*[\w\/.\-]*\d[\w\/.\-]*)/.exec(f); if (m && !/\d\s*(szt|m)\b/.test(m[0])) return { mode: "obwod", k: m[1].replace(/[.\-\/]+$/, "") }; if (/obwod\w*/.test(f) && /(pokaz|jakie|ktore|lista|podziel|rozdziel|wyswietl)/.test(f)) return { mode: "obwody" }; if (/(policz|ile|zlicz).*(symbol|taki)/.test(f)) return { mode: "symbol" }; }
   if (/(ile|policz|zlicz|liczb)/.test(f) && /(gniazd|punkt\w* (lan|sieci)|portow|kabla|kabli)/.test(f) && /(tu|tutaj|tym|tej|pokoju|sali|obszar|zaznaczon)/.test(f) && !/\d/.test(f)) return { mode: "licz" };
@@ -82,7 +83,7 @@ async function symbols(self, p, view) {
 }
 /* lista obwodow w pokoju, a gdy pokoju nie rozpoznam, na calym rzucie */
 async function circuitList(self, p, B) {
-  const D = await data(self._aic.PL.p), C = G.circuits(D.T); if (!C.length) throw new Error("Brak opisów obwodów.");
+  const D = await data(self._aic.PL.p), C0 = G.circuits(D.T), C = C0.length ? C0 : G.shorts(D.T); if (!C.length) throw new Error("Brak opisów obwodów.");
   const w = B || G.walls(D.S, p, MP(self), D.T), e = 1 / MP(self), IN = w ? C.map((c) => ({ ...c, L: c.L.filter((t) => t.x >= w.x0 - (B ? 0 : e) && t.x <= w.x1 + (B ? 0 : e) && t.y >= w.y0 && t.y <= w.y1) })).filter((c) => c.L.length) : [], L = IN.length ? IN : C;
   return { t: IN.length ? "Obwody:" : "Obwody, cały rzut:", list: L.slice(0, 40).map((c) => ({ t: (c.kind === "panel" ? "panel " : "") + c.k + " · " + c.L.length, k: c.k, kind: c.kind })) };
 }
@@ -93,25 +94,35 @@ function marksOf(D, mpu, L) {
 }
 /* tylko jeden obwod: reszta planu przygasa, widok obejmuje wszystkie jego gniazda */
 async function circuit(self, k, kind) {
+  const X = window.IQ.xl, site = self._aic.PL.site, more = X ? X.say(site, k) : ""; let R; try { R = await circuit0(self, k, kind); } catch (e) { if (!more) throw e; return { t: k + ": brak na tym rzucie\n" + more, btns: ["lista"] }; }
+  return more && !(R.list && R.list.length) ? { ...R, t: R.t + "\n" + more } : R;
+}
+async function circuit0(self, k, kind) {
   const c = self._aic, D = await data(c.PL.p), mpu = MP(self), n = fold(k).replace(/\s+/g, ""), C = G.circuits(D.T).filter((q) => !kind || q.kind === kind), x = C.find((q) => fold(q.k) === n) || (() => { const z = C.filter((q) => fold(q.k).endsWith("/" + n)); return z.length === 1 ? z[0] : z.length > 1 ? { many: z } : null; })();
-  if (!x) throw new Error("Brak obwodu " + k.toUpperCase()); if (x.many) return { t: "Który?", list: x.many.slice(0, 40).map((q) => ({ t: q.k + " · " + q.L.length, k: q.k, kind: q.kind })) };
+  if (!x) { const L = G.short(D.T, k.replace(/\s+/g, "")); if (L.length) return { t: k + ": " + pl(L.length, "miejsce", "miejsca", "miejsc"), marks: L.map((t) => G.beside(D.S, t)), fit: true, btns: ["obwody"] }; throw new Error("Brak opisu „" + k + "” na tym rzucie."); } if (x.many) return { t: "Który?", list: x.many.slice(0, 40).map((q) => ({ t: q.k + " · " + q.L.length, k: q.k, kind: q.kind })) };
   const { M, used } = marksOf(D, mpu, x.L);
   const po = x.kind === "panel" ? G.ports(x.L.map((t) => t.s)) : 0;
-  return { t: x.k + ": " + (used.length ? gnz(used.length) : pl(x.L.length, "opis", "opisy", "opisów")) + (po ? ", " + prt(po) : ""), marks: M, veil: true, fit: true, btns: ["obwody"] };
+  return { t: x.k + ": " + (used.length ? gnz(used.length) : pl(x.L.length, "opis", "opisy", "opisów")) + (po ? ", " + prt(po) : ""), marks: M, fit: true, btns: ["obwody"] };
 }
 /* "Wskaz na planie gniazda ...": zaznaczam je na rzucie. Numer portu lezy w opisie zakresu (GPD/1/1 w GPD/1/1-2), a sam panel obejmuje wszystkie jego gniazda. */
 const key = (t) => fold(t.s).replace(/\s+/g, ""), inPort = (k, n) => { const g = /^(.*\/)(\d+)$/.exec(n), x = /^(.*\/)(\d+)-(\d+)$/.exec(k); return !!g && !!x && x[1] === g[1] && +g[2] >= +x[2] && +g[2] <= +x[3]; };
 const codes = (D, q) => { const P = [...new Set(D.T.map((t) => (/^([a-z][a-z0-9_]*)\/.*\d/.exec(key(t)) || [])[1]).filter(Boolean))]; return P.length ? [...new Set([...fold(q).matchAll(new RegExp("(?:^|[^a-z0-9])(" + P.join("|") + ")[\\s/]*(\\d[\\w/.\\-]*)", "g"))].map((m) => m[1] + "/" + m[2].replace(/[.\-\/]+$/, "")))] : []; };
 const byCode = (D, n) => { const L = D.T.filter((t) => key(t) === n || inPort(key(t), n)); return L.length ? L : D.T.filter((t) => key(t).startsWith(n + "/") && !/[a-z]/.test(key(t).slice(n.length))); };
 async function point(self, q, x) {
-  const c = self._aic, D = await data(c.PL.p), mpu = MP(self), f = fold(q), N = codes(D, q), rm = /(?:\bsal\w*|pokoj\w*|pomieszcz\w*)\s+(?:nr\s+)?(\d+[a-z]?)\b/.exec(f); let L = N.length ? [...new Set(N.flatMap((n) => byCode(D, n)))] : D.T.filter((t) => /\/\d+-\d+$/.test(key(t))), w = null;
+  const c = self._aic, D = await data(c.PL.p), mpu = MP(self), f = fold(q), N = codes(D, q), sh = N.length ? null : /(?:^|\s)(\d{1,3}[a-z])(?=[\s?.,!]|$)/.exec(f.replace(/(sal\w*|pokoj\w*|pomieszcz\w*)\s+(nr\s+)?\d+[a-z]?/g, "")); if (sh && G.short(D.T, sh[1]).length) return circuit(self, sh[1]); const rm = /(?:\bsal\w*|pokoj\w*|pomieszcz\w*)\s+(?:nr\s+)?(\d+[a-z]?)\b/.exec(f); let L = N.length ? [...new Set(N.flatMap((n) => byCode(D, n)))] : D.T.filter((t) => /\/\d+-\d+$/.test(key(t))), w = null;
   if (rm) { const T = D.T.filter((t) => key(t) === rm[1]); for (const t of T) { w = G.walls(D.S, t, mpu, D.T); if (w) break; } if (!T.length) throw new Error("Brak sali " + rm[1] + "."); if (!w) { const R = 4 / mpu, t = T[0]; w = { x0: t.x - R, x1: t.x + R, y0: t.y - R, y1: t.y + R }; } }
   else if (x.B || /\b(tu|tutaj|tym|tej)\b.*(pokoj|sal|pomieszcz|obszar|miejsc)|\btu(taj)?\b/.test(f)) w = x.B || G.walls(D.S, x.p, mpu, D.T);
   /* opis bywa za sciana, wiec o pokoju decyduje polozenie symbolu */
   if (w) { const B = kolor(D, mpu); L = L.filter((t) => { const o = G.owner(B, t, 1.6 / mpu), X = o ? (o.x0 + o.x1) / 2 : t.x, Y = o ? (o.y0 + o.y1) / 2 : t.y; return X >= w.x0 && X <= w.x1 && Y >= w.y0 && Y <= w.y1; }); } if (!L.length) { if (N.length === 1 && !w) return seek(self, N[0]); throw new Error("Brak gniazd."); }
   const { M, used } = marksOf(D, mpu, L), pn = N.length === 1 && /^(.*)\/\d+$/.exec(N[0]), C = pn && !w && L.some((t) => inPort(key(t), N[0])) ? G.circuits(D.T).find((z) => z.kind === "panel" && fold(z.k) === pn[1]) : null;
-  return { t: (N.length === 1 ? N[0].toUpperCase() + ": " : "") + gnz(used.length || L.length), marks: M, veil: true, fit: true, list: C && C.L.length > L.length ? [{ t: "panel " + C.k + " · " + C.L.length, k: C.k, kind: "panel" }] : undefined };
+  return { t: (N.length === 1 ? N[0].toUpperCase() + ": " : "") + gnz(used.length || L.length), marks: M, fit: true, list: C && C.L.length > L.length ? [{ t: "panel " + C.k + " · " + C.L.length, k: C.k, kind: "panel" }] : undefined };
 }
+/* oznaczenie w zaznaczonym miejscu: ksztalt licze z linii PDF; numery obwodow biore z opisow obok */
+async function symHere(self, x) {
+  const c = self._aic, D = await data(c.PL.p), L = Y.find(D.S, x.B, x.p); if (!L.length) return null; const r = Math.max(...L.map((s) => s.r)), T = D.T.filter((t) => G.shorts([t]).length && L.some((s) => Math.hypot(Math.max(0, Math.abs(t.x - s.x) - (t.w || 0) / 2), t.y - s.y) < r * 5)), n = [...new Set(G.shorts(T).map((q) => q.k))].slice(0, 6);
+  return { L, sch: Y.main(L), t: (n.length ? n.join(", ") + ": " : "") + Y.say(L), marks: L.map((s) => ({ x0: s.x - s.r * 2.6, x1: s.x + s.r * 2.6, y0: s.y - s.r * 2.3, y1: s.y + s.r * 2.3 })) };
+}
+const WIRE = /(polacz|podlacz|podepn|podpi[ae]c|schemat)/, WHAT = /^\s*(co to|co jest|jaki to|jakie to|co oznacza|rozpoznaj)/;
 /* szukanie napisu na rzucie, a gdy go tu nie ma, na innych stronach projektu */
 async function seek(self, q) {
   const PL = self._aic.PL, D = await data(PL.p), n = fold(q).replace(/^(sala|sale|pokoj|gniazdo|gniazda|znajdz)\s+/, "").replace(/\s+/g, ""), T = D.T.map((t) => ({ ...t, k: fold(t.s).replace(/\s+/g, "") })), num0 = /^\d+$/.test(n);
@@ -134,6 +145,8 @@ const near = (A, p, n) => A.D.T.filter((t) => /[A-Za-z]/.test(t.s)).map((t) => (
 /* rysowanie ramki jednym palcem; dwa palce dalej powiekszaja */
 const box = (self) => { const A = self._ai; return !!A && A.mode === "obszar" && !A.B && !A.busy; };
 const rect = (P) => { const a = P[0], b = P[P.length - 1], cl = (v, m) => Math.max(0, Math.min(m, v)); return { x0: cl(Math.min(a.x, b.x), 1000), x1: cl(Math.max(a.x, b.x), 1000), y0: cl(Math.min(a.y, b.y), 560), y1: cl(Math.max(a.y, b.y), 560) }; };
+const MARK = "#E88A00", MARK_BG = "rgba(255,201,60,.28)";
+const rr = (B, r) => { r = Math.min(r, (B.x1 - B.x0) / 2, (B.y1 - B.y0) / 2); const a = `a${r} ${r} 0 0 1 `, n = (v) => v.toFixed(2); return `M${n(B.x0 + r)} ${n(B.y0)}H${n(B.x1 - r)}${a}${r} ${r}V${n(B.y1 - r)}${a}${-r} ${r}H${n(B.x0 + r)}${a}${-r} ${-r}V${n(B.y0 + r)}${a}${r} ${-r}Z`; };
 const rd = (B) => `M${f1(B.x0)} ${f1(B.y0)}H${f1(B.x1)}V${f1(B.y1)}H${f1(B.x0)}Z`;
 function framed(self, P, s) { const A = self._ai, B = rect(P); if ((B.x1 - B.x0) * s * K0 < 14 || (B.y1 - B.y0) * s * K0 < 14) { A.msg = "Ramka jest za mała. Przeciągnij palcem od rogu do rogu."; return upd(self); } A.B = B; A.msg = ""; A.I = G.inside(A.D.T, B); upd(self); }
 /* zaznaczenie, ktorego dotyczy pytanie */
@@ -171,18 +184,25 @@ function keepIt(self, d, note, at) {
   const c = self._aic, st = { ...(c.strokes || {}) }, id = c.notes.reduce((a, m) => Math.max(a, m.id), 0) + 1; st[c.sheet] = (st[c.sheet] || []).concat([{ c: 4, d }]);
   self._ai = null; self.setState({ strokes: st, notes: c.notes.concat([{ id, sh: c.sheet, x: at.x, y: at.y, text: note }]), openNote: id, hist: c.hist.concat([{ k: "s", sh: c.sheet }, { k: "n", id }]), tool: "pan" }); Q().toast("Zapisano na planie. Możesz to cofnąć.");
 }
+const listOf = (self) => window.IQ.xl.open(self._aic.PL.site, (r) => { if (self._ai) self._ai = null; menu(self, "obwod", { k: r.k.replace(/^\s*obw\w*\.?\s*/i, "").replace(/^nr\.?\s*/i, ""), kind: "" }); });
 /* praca i odpowiedz AI w stalym okienku na dole planu; na planie zostaje tylko zaznaczenie */
 function answer(self, c, A, o) {
   const N = A.ans, B = A.B, s = c.view.s, u = B ? { x: (B.x0 + B.x1) / 2, y: (B.y0 + B.y1) / 2 } : A.p; o.aiOn = false; o.aiB = VIO; o.anOn = true; o.anRun = !!N.run; o.anSay = !N.run; o.aiPts = B ? [] : [{ left: A.p.x * K0, top: 115 + A.p.y * K0 }]; o.aiD = B ? rd(B) : N.box ? rd(N.box) : "";
-  if (N.marks) { const g = 5 / (s * K0), Z = N.marks.map((k) => ({ x0: k.x0 - g, x1: k.x1 + g, y0: k.y0 - g, y1: k.y1 + g })); o.aiD = Z.map(rd).join(""); o.aiW = String(2 / (s * K0)); if (N.veil) o.aiV = "M-200 -200H1200V760H-200Z" + Z.map(rd).join(""); o.aiPts = []; }
+  if (N.marks) {
+    /* odstep ramki od oznaczen: 10 px, a przy gesto stojacych gniazdach tyle, zeby ramki na siebie nie nachodzily */
+    const px = 1 / (s * K0), gap = (a, b) => Math.max(b.x0 - a.x1, a.x0 - b.x1, b.y0 - a.y1, a.y0 - b.y1), L = N.marks;
+    const Z = L.map((k, i) => { let g = 10 * px; if (L.length < 200) L.forEach((q, n) => { if (n !== i) { const d = gap(k, q); if (d < 2 * g) g = Math.max(3 * px, d / 2 - px); } }); return { x0: k.x0 - g, x1: k.x1 + g, y0: k.y0 - g, y1: k.y1 + g }; });
+    o.aiD = Z.map((q) => rr(q, 5 * px)).join(""); o.aiPts = [];
+  }
+  if (o.aiD) { o.aiC = MARK; o.aiF = MARK_BG; }
   if (N.run) return o; o.anMax = 104; o.anTx = N.t; o.anBg = N.err ? "#9B1C26" : "#14213D";
   o.anHits = N.list ? N.list.map((t) => ({ t: t.t, a: "Pokaż tylko: " + t.k, go: () => menu(self, "obwod", t) })) : (N.hits || []).map((t) => ({ t: t.s, a: "Pokaż na planie: " + t.s, go: () => fly(self, t) })); o.anHasH = o.anHits.length > 0;
   o.anAsk = () => menu(self); o.anSv = !N.err && !N.hits && !N.list; o.anSave = () => { const id = c.notes.reduce((a, k) => Math.max(a, k.id), 0) + 1; self._ai = null; self.setState({ notes: c.notes.concat([{ id, sh: c.sheet, x: u.x, y: u.y, text: N.t.slice(0, 400) }]), openNote: id, hist: c.hist.concat([{ k: "n", id }]), tool: "pan" }); };
-  (N.btns || []).forEach((k) => o.anHits.push(k === "obwody" ? { t: "Obwody", a: "Pokaż obwody", go: () => menu(self, "obwody") } : { t: "Wskaż symbol", a: "Policz takie same symbole", go: () => start(self, { mode: "punkt", act: "symbol" }) })); if (N.act === "pokoj" && !/m²$/.test(N.t)) o.anHits.push({ t: "Po rogach", a: "Zmierz po rogach", go: () => start(self, { mode: "pokoj" }) }); o.anHasH = o.anHits.length > 0; return o;
+  (N.btns || []).forEach((k) => o.anHits.push(k === "schemat" ? { t: "Schemat", a: "Pokaż schemat połączenia", go: () => Y.open(N.sch, N.t.split("\n")[0]) } : k === "lista" ? { t: "Lista", a: "Otwórz listę obwodów", go: () => listOf(self) } : k === "obwody" ? { t: "Obwody", a: "Pokaż obwody", go: () => menu(self, "obwody") } : { t: "Wskaż symbol", a: "Policz takie same symbole", go: () => start(self, { mode: "punkt", act: "symbol" }) })); if (N.act === "pokoj" && !/m²$/.test(N.t)) o.anHits.push({ t: "Po rogach", a: "Zmierz po rogach", go: () => start(self, { mode: "pokoj" }) }); o.anHasH = o.anHits.length > 0; return o;
 }
 /* dane dla ekranu */
 function ui(self, c) {
-  self._aic = c; const on = self._ai && (c.tool === "ai" || self._ai.ans) && self._ai.sheet === c.sheet, A = on ? self._ai : null, mpu = c.PL.mpu, o = { aiZt: A ? "0" : "1", /* nowe wejscie w AI: bez poprzedniej odpowiedzi i jej miejsca */ aiGo: () => { if (self._ai && self._ai.ans && !self._ai.ans.run) stop(self); menu(self); }, aiB: on ? VIO : "linear-gradient(135deg,#7C3AED,#2F6FED)", aiOn: !!A, aiD: "", aiD2: "", aiW: String(4 / (c.view.s * K0)), aiPts: [], aiT: "", aiS: "", aiM: "", aiHasM: false, aiBt: [], aiX: () => stop(self), aiH: "", aiCnt: [], anOn: false, anRun: false, anSay: false, anMax: 0, anTx: "", anBg: "#fff", anSv: false, anAsk: null, anSave: null, anHits: [], anHasH: false, anClose: () => stop(self), aiV: "" };
+  self._aic = c; const on = self._ai && (c.tool === "ai" || self._ai.ans) && self._ai.sheet === c.sheet, A = on ? self._ai : null, mpu = c.PL.mpu, o = { aiZt: A ? "0" : "1", /* nowe wejscie w AI: bez poprzedniej odpowiedzi i jej miejsca */ aiGo: () => { if (self._ai && self._ai.ans && !self._ai.ans.run) stop(self); menu(self); }, aiB: on ? VIO : "linear-gradient(135deg,#7C3AED,#2F6FED)", aiOn: !!A, aiD: "", aiD2: "", aiW: String(4 / (c.view.s * K0)), aiPts: [], aiT: "", aiS: "", aiM: "", aiHasM: false, aiBt: [], aiX: () => stop(self), aiH: "", aiCnt: [], anOn: false, anRun: false, anSay: false, anMax: 0, anTx: "", anBg: "#fff", anSv: false, anAsk: null, anSave: null, anHits: [], anHasH: false, anClose: () => stop(self), aiC: VIO, aiF: "none" };
   if (A && A.ans) return answer(self, c, A, o);
   if (!A) return o; o.aiH = "✨ " + NAME[A.mode]; const pts = (P) => P.map((p) => ({ left: p.x * K0, top: 115 + p.y * K0 })), b = (t, go, main) => ({ t, go, bg: main ? "#FFC93C" : "#E3E8F2" });
   const reset = () => { Object.assign(A, { P: [], W: [], g: null, t: null, r: null, b: null, pend: null, msg: "" }); upd(self); }, hand = b(A.hand ? "Z linii planu" : "Punkt po punkcie", () => { A.hand = !A.hand; reset(); }), canV = A.D && A.D.S.length;
@@ -197,7 +217,7 @@ function ui(self, c) {
     const v = A.P.length > 2 && mpu ? G.area(A.P) * mpu * mpu : 0, D = src(A.P) + (A.P.length > 2 ? "Z" : ""); o.aiD = D; o.aiPts = pts(A.P); o.aiT = !mpu ? "Ten plan nie ma miary. Ustaw ją: Miara → Kalibruj." : v ? fx(v, 2) + " m²" : "Dotykaj po kolei rogów pokoju."; o.aiS = v ? "Obwód: " + fx(G.along(A.P.concat([A.P[0]])) * mpu) + " m" : ""; if (A.P.length) o.aiBt.push(b("Cofnij róg", () => { A.P.pop(); upd(self); })); if (v) o.aiBt.push(b("Zapisz na planie", () => keepIt(self, D, "Powierzchnia: " + fx(v, 2) + " m²", { x: A.P.reduce((a, p) => a + p.x, 0) / A.P.length, y: A.P.reduce((a, p) => a + p.y, 0) / A.P.length }), true));
   } else if (A.mode === "obszar") {
     if (!A.B) { o.aiT = "Przeciągnij palcem po planie, żeby zaznaczyć obszar."; o.aiS = "Dwoma palcami przesuniesz i powiększysz plan."; }
-    else { const B = A.B, I = A.I; o.aiD = rd(B); o.aiT = "Miejsce zaznaczone. O co chcesz zapytać?"; o.aiS = I.G.length ? "Oznaczenia w ramce: " + I.G.slice(0, 3).map((q) => q[0].replace(/#/g, "…") + " (" + q[1] + ")").join(", ") : I.T.length ? "Napisów w ramce: " + I.T.length : "Brak napisów w ramce."; o.aiBt.push(b("Zapytaj o ten obszar", () => menu(self), true), b("Zaznacz od nowa", () => { A.B = null; upd(self); })); }
+    else { const B = A.B, I = A.I; o.aiD = rd(B); o.aiC = MARK; o.aiF = MARK_BG; o.aiT = "Miejsce zaznaczone. O co chcesz zapytać?"; o.aiS = I.G.length ? "Oznaczenia w ramce: " + I.G.slice(0, 3).map((q) => q[0].replace(/#/g, "…") + " (" + q[1] + ")").join(", ") : I.T.length ? "Napisów w ramce: " + I.T.length : "Brak napisów w ramce."; o.aiBt.push(b("Zapytaj o ten obszar", () => menu(self), true), b("Zaznacz od nowa", () => { A.B = null; upd(self); })); }
   } else if (A.mode === "punkt") {
     if (!A.p) { o.aiT = A.act === "licz" ? "Dotknij pokoju lub gniazda" : A.act === "symbol" ? "Dotknij symbolu" : A.act === "pokoj" ? "Dotknij pokoju" : A.act === "co" ? "Dotknij elementu" : "Dotknij miejsca";  }
     else { o.aiPts = pts([A.p]); o.aiT = A.near[0] && A.near[0].d < (mpu ? 4 / mpu : 40) ? "Miejsce wskazane, najbliżej: " + A.near[0].s : "Miejsce wskazane. O co chcesz zapytać?"; o.aiS = "Inne miejsce: dotknij planu jeszcze raz."; o.aiBt.push(b("Zapytaj o to miejsce", () => menu(self), true)); }
@@ -228,13 +248,15 @@ async function context(self) {
 async function ask(self, q, K) {
   const X0 = await context(self), Z = {}, c0 = self._aic; let img = "", W0 = [];
   if (K) { const A = K.A, mpu = c0.PL.mpu; if (A.B) { Z.pytanie_dotyczy = "obszaru zaznaczonego ramką"; Z.napisy_w_obszarze = A.I.T.slice(0, 250).join(" | ").slice(0, 4000); if (A.I.G.length) Z.policzone_oznaczenia_w_obszarze = Object.fromEntries(A.I.G.slice(0, 12)); W0 = A.I.T; } else { const N = near(A, A.p, 12); Z.pytanie_dotyczy = "miejsca wskazanego na rzucie (na obrazie czerwone kółko)"; Z.napisy_najblizej_miejsca = N.map((t) => t.s + (mpu ? " (" + fx(t.d * mpu) + " m)" : "")); W0 = N.slice(0, 4).map((t) => t.s); } try { img = await crop(self, A); } catch (e) { console.warn("wycinek", e); } delete X0.napisy_na_rzucie_od_srodka_ekranu; delete X0.pokoj_na_srodku_ekranu; const p0 = A.B ? { x: (A.B.x0 + A.B.x1) / 2, y: (A.B.y0 + A.B.y1) / 2 } : A.p, l0 = G.room(A.D.T, p0, mpu ? 6 / mpu : 60, known(X0._m)); X0._no = l0.no; if (l0.v) Z.pokoj_w_tym_miejscu = [l0.no, l0.name, l0.v + " m²"].filter(Boolean).join(", "); }
+  const xl = window.IQ.xl && window.IQ.xl.ctx(c0.PL.site, q); if (xl) Z.lista_obwodow_z_excela = xl;
+  if (K && c0.PL.p && c0.PL.p.px) { const s = await symHere(self, { B: K.A.B, p: K.A.p }).catch(() => null); if (s) Z.rozpoznane_symbole = s.t; }
   const X = { ...Z, ...X0 }, m = X._m, no = X._no; delete X._m; delete X._no;
   if (m) {
     const W = [...new Set(fold(q).split(/[^a-z0-9_./-]+/).filter((w) => w.length > 3 || /\d/.test(w)))], rooms = [...new Set([no].concat(W.filter((w) => /^\d{1,4}[a-z]?$/.test(w))))].filter(Boolean);
     const so = m.sockets.filter((s) => rooms.includes(fold(s.room)) || W.includes(fold(s.id)) || W0.some((t) => fold(t) === fold(s.id))).slice(0, 40).map((s) => [s.id, "sala " + s.room, s.pd, s.use, s.len + " m"].join(", ")); if (so.length) X.gniazda_z_tabeli = so; else X.gniazd_w_projekcie = m.sockets.length;
     const L = []; m.pages.forEach((g, i) => { if (g.hid || g.p === self._aic.PL.p.px.n) return; (m.txt[i] || "").split(" \n ").forEach((l) => { const k = W.filter((w) => l.includes(w.length > 5 ? w.slice(0, -2) : w)).length; if (k) L.push([k, "str. " + g.p + ": " + l.slice(0, 220)]); }); }); L.sort((a, b) => b[0] - a[0]); let n = 0; X.fragmenty_projektu = L.map((l) => l[1]).filter((l) => (n += l.length) < 3500);
   }
-  const j = await call({ q, ctx: X, img: img || undefined }); if (!K && c0.PL.p && c0.PL.p.px) { const D = await data(c0.PL.p), L = [...new Set(codes(D, j.t).flatMap((n) => D.T.filter((t) => key(t) === n || inPort(key(t), n))))]; if (L.length && L.length < 80) return { t: j.t, marks: marksOf(D, MP(self), L).M, veil: true, fit: true }; }
+  const j = await call({ q, ctx: X, img: img || undefined }); if (!K && c0.PL.p && c0.PL.p.px) { const D = await data(c0.PL.p), L = [...new Set(codes(D, j.t).flatMap((n) => D.T.filter((t) => key(t) === n || inPort(key(t), n))))]; if (L.length && L.length < 80) return { t: j.t, marks: marksOf(D, MP(self), L).M, fit: true }; }
   return j.t + (K && !j.img ? " (bez obrazu)" : "");
 }
 function menu(self, act, arg) {
@@ -264,7 +286,12 @@ function menu(self, act, arg) {
     obwody: () => { const x = spot(); say("Pokaż obwody", "obwody", () => circuitList(self, x.p, x.B)); },
     wskaz: (q) => { const x = spot(); say(q, "wskaz", () => point(self, q, x)); },
     obwod: (q, o) => say(q || "Pokaż " + (o.kind === "panel" ? "panel " : "obwód ") + o.k, "obwod", () => circuit(self, o.k, o.kind)),
-    co: () => say("Co to jest?", "co", () => ask(self, "Co to za element? Podaj nazwę i oznaczenie.", KK)),
+    co: (q) => { const x = spot(); say(q || "Co to jest?", "co", async () => {
+      const f = fold(q || ""), wire = WIRE.test(f), s = KK && c.PL.p && c.PL.p.px ? await symHere(self, x) : null, k = (s && s.sch) || (wire && Y.word(f)) || "";
+      if (s) { if (wire && k) setTimeout(() => Y.open(k, s.t), 250); return { t: s.t, marks: s.marks, sch: k, btns: k ? ["schemat"] : undefined }; }
+      if (wire && k) { setTimeout(() => Y.open(k, ""), 250); return { t: "Schemat: " + (k === "gniazdo" ? "gniazdo" : Y.KINDS[k].n[0]), sch: k, btns: ["schemat"] }; }
+      const r = await ask(self, q || "Co to za element? Podaj nazwę i oznaczenie.", KK), t = typeof r === "string" ? r : r.t, w = Y.word(fold(t)); return { ...(typeof r === "string" ? {} : r), t, sch: w, btns: w ? ["schemat"] : undefined };
+    }); },
     znajdz: () => { find = true; go.textContent = "Szukaj"; I.value = ""; I.placeholder = "Co znaleźć? Np. 225 albo GPD/3/15"; I.focus(); }
   };
   /* ikona: z zaznaczeniem odpowiada od razu, bez niego najpierw prosi o dotkniecie planu */
@@ -272,10 +299,11 @@ function menu(self, act, arg) {
   const send = () => {
     const q = I.value.trim(); if (!q) { I.focus(); return; }
     if (find) { idle(); return say("Znajdź: " + q, "znajdz", () => seek(self, q)); }
+    { const f = fold(q); if ((KK && (WIRE.test(f) || WHAT.test(f)) && !/obwod|powierzch|metr/.test(f)) || (WIRE.test(f) && Y.word(f))) return DO.co(q); }
     const o = parse(q); if (o && c.PL.p && DO[o.mode]) return DO[o.mode](q, o); if (o && o.mode !== "licz") return run(o);
     say(q, "", () => ask(self, q, KK));
   };
   go.addEventListener("click", send); I.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
-  S.b.style.overflowY = "hidden"; S.b.append(G3, Z, L, ...(chip ? [chip] : []), R, el("div", `font:600 12px/1.4 ${F};color:#4A5568;flex:none`, "AI może się mylić. Obwody biorę z opisów na rzucie: przed pracą sprawdź brak napięcia. Pytanie, tekst projektu i wycinek planu trafiają do Cloudflare.")); draw(); if (act && DO[act]) DO[act]("", arg);
+  S.b.style.overflowY = "hidden"; const XB = el("button", `border:0;border-radius:14px;min-height:46px;flex:none;background:#E4F4EC;color:#0B5F43;font:800 13px ${F};cursor:pointer`, window.IQ.xl.get(c.PL.site) ? "Lista obwodów z Excela" : "Wczytaj listę obwodów z Excela"); XB.addEventListener("click", () => { S.close(true); listOf(self); }); S.b.append(G3, Z, XB, L, ...(chip ? [chip] : []), R, el("div", `font:600 12px/1.4 ${F};color:#4A5568;flex:none`, "AI może się mylić. Obwody biorę z opisów na rzucie: przed pracą sprawdź brak napięcia. Pytanie, tekst projektu i wycinek planu trafiają do Cloudflare.")); draw(); if (act && DO[act]) DO[act]("", arg);
 }
 window.IQ.pai = { ui, tap, parse, box, framed, rd: (P) => rd(rect(P)) };

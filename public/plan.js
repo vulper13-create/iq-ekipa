@@ -86,7 +86,7 @@ function join(C, self) {
   let st = nav[0] || 0; try { const id = JSON.parse(localStorage.getItem("iqPlanLast") || "{}")[site], i = own.findIndex((p) => p.id === id); if (i >= 0) st = n0 + i; else if (demo && /^demo\d$/.test(id)) st = +id.slice(4); } catch {}
   const s = self.state || (self.state = {}); let DM = {}; if (demo) try { DM = JSON.parse(localStorage.getItem("iqPlanDemo") || "{}"); } catch {}
   if (DM.pins) C.pins = DM.pins.concat(C.pins.filter((q) => q.sh >= n0)); if (DM.notes) C.notes = DM.notes.concat(C.notes.filter((q) => q.sh >= n0));
-  if (rdy && !self._own) { self._own = 1; const a = { ...(DM.strokes || {}), ...(s.strokes || {}) }, b = { ...(DM.meas || {}), ...(s.meas || {}) }; own.forEach((p, i) => { a[n0 + i] = (p.w || {}).strokes || []; b[n0 + i] = (p.w || {}).meas || []; }); s.strokes = a; s.meas = b; self._ref = [s.pins, s.notes, a, b]; if (showCmp && own.some((p) => p.id === showCmp)) s.cmp = true; showCmp = ""; }
+  if (rdy && !self._own) { self._own = 1; const a = { ...(DM.strokes || {}), ...(s.strokes || {}) }, b = { ...(DM.meas || {}), ...(s.meas || {}) }; own.forEach((p, i) => { a[n0 + i] = (p.w || {}).strokes || []; b[n0 + i] = (p.w || {}).meas || []; }); s.ms = null; s.strokes = a; s.meas = b; self._ref = [s.pins, s.notes, a, b]; if (showCmp && own.some((p) => p.id === showCmp)) s.cmp = true; showCmp = ""; }
   const sheet = s.sheet == null ? st : s.sheet, p = own[sheet - n0] || null; self._sheet = sheet;
   const pick = (s.revPick || {})[sheet], r = p && (p.revs.find((x) => x.id === pick) || last(p)), ri = p ? p.revs.indexOf(r) : -1;
   const PL = { site, moj: moj(), own, demo, nav, n0, sheet, p, r, ri, mpu: p ? r.mpu || 0 : C.mpu, none: !nav.length,
@@ -121,11 +121,11 @@ function mount(frame, inst) {
 }
 /* miara: ostatni zmierzony odcinek ma w rzeczywistosci tyle metrow */
 function calib(self) {
-  const PL = self._pl, M = ((self.state.meas || {})[PL.sheet] || []).slice(-1)[0]; if (!PL.p) return; if (!M) { toast("Najpierw zmierz odcinek, którego długość znasz."); return; }
-  const len = Math.hypot(M.x2 - M.x1, M.y2 - M.y1); if (len < 1) return;
-  const S = window.IQ.L.sheet("Kalibracja miary", "Ostatni zmierzony odcinek", null), i = field("np. 5,00", "Prawdziwa długość w metrach"), b = btn("Ustaw miarę", "#14213D", "#fff");
+  const PL = self._pl, M = window.IQ.mea.forCal(self); if (!PL.p) return; if (!M) { toast("Najpierw zmierz odcinek, którego długość znasz."); return; }
+  const len = M.len; if (len < 1) return;
+  const S = window.IQ.L.sheet("Kalibracja miary", M.sel ? "Wybrany pomiar" : "Ostatni zmierzony odcinek", null), i = field("np. 5,00", "Prawdziwa długość w metrach"), b = btn("Ustaw miarę", "#14213D", "#fff");
   if (PL.r.mpu) i.value = (len * PL.r.mpu).toFixed(2).replace(".", ","); const ok = () => { const v = num(i.value); if (!v) { i.focus(); return; } PL.r.mpu = v / len; PL.r.cal = "odcinek " + m2(v); put(PL.p); S.close(); toast("Miara ustawiona."); };
-  b.addEventListener("click", ok); i.addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); }); S.b.append(el("div", `font:600 13px/1.4 ${F};color:#4A5568`, "Ile metrów ma naprawdę ten odcinek? Pozostałe odległości na tym planie przeliczą się same."), i, b); setTimeout(() => i.focus(), 50);
+  b.addEventListener("click", ok); i.addEventListener("keydown", (e) => { if (e.key === "Enter") ok(); }); S.b.append(el("div", `font:600 13px/1.4 ${F};color:#4A5568`, "Ile metrów ma naprawdę ten odcinek, bez naddatku? Pozostałe odległości na tym planie przeliczą się same."), i, b); setTimeout(() => i.focus(), 50);
 }
 const field = (ph, aria) => { const i = el("input", `box-sizing:border-box;width:100%;height:46px;border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;font:700 16px ${F};color:#14213D;background:#fff`); i.placeholder = ph; i.inputMode = "decimal"; i.setAttribute("aria-label", aria); return i; };
 const btn = (t, bg, fg) => el("button", `border:0;border-radius:12px;min-height:46px;padding:0 14px;font:800 14px ${F};background:${bg};color:${fg};cursor:pointer`, t);
@@ -233,6 +233,7 @@ function form() {
   o.fl = L.pen("kond", KF.map((n) => chip(n, n, W.floor === n)).concat(own.map((n) => ({ ...chip(n, n, W.floor === "*" && W.other === n), go: () => { W.floor = "*"; W.other = n; redraw(); } }))).concat([chip("Inny", "*", W.floor === "*" && !own.includes(W.other))]));
   o.isO = W.floor === "*"; o.other = W.other; o.sOther = (e) => { W.other = e.target.value; }; o.bOther = () => redraw();
   o.ver = W.ver == null ? nextVer() : W.ver; o.sVer = (e) => { W.ver = e.target.value; }; o.scale = W.scale; o.sScale = (e) => { W.scale = e.target.value; }; o.bScale = () => redraw();
+  { const X = window.IQ.xl.get(W.site); o.xlGo = () => window.IQ.xl.open(W.site); o.xlT = X ? X.rows.length + " obwodów · " + X.file : "Wczytaj plik .xlsx lub .csv, a opisy obwodów pokażą się na planie"; }
   const c = byScale(); o.calT = W.cal ? "Miara ustawiona: zaznaczony odcinek ma " + m2(W.cal.m) + "." : !W.blob ? "Najpierw wybierz plik." : c ? "Teraz miara idzie ze skali " + W.scale + ". Zaznacz znany wymiar, jeśli chcesz ją sprawdzić." : W.doc ? "Wpisz skalę albo zaznacz znany wymiar." : "Zdjęcie nie ma skali. Zaznacz znany wymiar, żeby miara działała.";
   o.calOk = W.cal ? "#0B5F43" : "#4A5568"; o.calB = W.cal ? "Popraw wymiar" : "Zaznacz wymiar na planie"; o.calGo = mark; o.calOp = W.blob ? "1" : ".5";
   const tg = (k, able, t, d, off) => ({ t, d: able ? d : off, on: String(able && W[k]), v: able && W[k] ? "TAK" : "NIE", bg: able && W[k] ? "#12805A" : "#E3E8F2", fg: able && W[k] ? "#fff" : "#14213D", op: able ? "1" : ".55", go: () => { if (!able) { toast(off); return; } W[k] = !W[k]; redraw(); } });
@@ -244,4 +245,4 @@ window.IQ.plan = { SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, l
   /* po edycji projektu: budowa i nazwy w zapisanych stronach, a ukryta strona przestaje byc "ostatnio otwarta" */
   async syncProj(m) { if (tm) await flush(); const D = (list || []).filter((p) => p.px && p.px.m === m.id); for (const p of D) { const g = m.pages[p.px.n - 1]; if (lastOf(p.site) === p.id && (g.hid || p.site !== m.site)) setLast(p.site, ""); p.site = m.site; p.floor = g.title; p.revs[0].name = g.title; p.revs[0].by = m.name; await put(p); } },
   async dropProj(id) { if (tm) await flush(); if (!list) await load(); try { const A = JSON.parse(localStorage.getItem("iqPlanLast") || "{}"); Object.keys(A).forEach((s) => { if (String(A[s]).startsWith("x" + id + "-")) setLast(s, ""); }); } catch {} const D = list.filter((p) => p.px && p.px.m === id); list = list.filter((p) => !D.includes(p)); await tx(["m", "f"], "readwrite", (t) => { D.forEach((p) => { t.objectStore("m").delete(p.id); t.objectStore("f").delete(p.id + ":r"); }); return t.objectStore("m").count(); }).catch(() => {}); }, join, keep, mount, calib, form, forSite, go, drop, today: iso, ago: (n) => iso(new Date(Date.now() - n * 864e5)),
-  async rename(a, b) { if (!list) { await load(); } for (const p of list || []) if (p.site === a) { p.site = b; await put(p); } } };
+  async rename(a, b) { window.IQ.xl.rename(a, b); if (!list) { await load(); } for (const p of list || []) if (p.site === a) { p.site = b; await put(p); } } };
