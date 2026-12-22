@@ -14,6 +14,10 @@ const LISTS = {
   prace: l("Rodzaje prac", "Nowa budowa", ["Elektryka", "Światłowód", "Elektryka + światłowód"]),
   zrob: l("Co zrobiono", "Przekazanie zmiany", ["Trasy kablowe", "Montaż rozdzielnicy RG1", "Ciągnięcie kabli", "Pomiary", "Spawanie światłowodu", "Sprzątanie"]),
   uwagi: l("Uwagi na koniec zmiany", "Przekazanie zmiany", ["Brakuje materiału", "Usterka sprzętu", "Problem na budowie"]),
+  co: l("Co się dzieje z materiałem", "Zgłoś materiał", ["Brakuje", "Zużyte", "Uszkodzone", "Dostawa"]),
+  szyb: l("Szybki wybór materiału", "Zgłoś materiał", ["Kabel YDY 5x16", "Rura HDPE 40 mm", "Mufy światłowodowe", "Puszki i osprzęt"]),
+  kiedy: l("Kiedy potrzebne", "Zgłoś materiał", ["Na dziś", "Na jutro", "W tym tygodniu"]),
+  kto: l("Kto zobaczy zgłoszenie", "Wszystkie zgłoszenia", ["Kierownik i ekipa z budowy", "Cała firma", "Kierownik budowy", "Biuro i księgowość", "Kierownik budowy i magazyn", "Kierownik budowy i opiekun floty", "Projektant i kierownik budowy"]),
   prot: l("Rodzaje protokołów", "Protokół odbioru", ["Odbiór tras kablowych", "Pomiary elektryczne", "Pomiary światłowodowe", "Odbiór instalacji końcowy"])
 };
 const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -37,6 +41,7 @@ const C = {
     fs.onSnapshot(fs.collection(db, "pills"), { includeMetadataChanges: true }, (q) => {
       let ch = false; const A = rd("iqPills", {}), seen = [];
       q.forEach((d) => {
+        if (d.id === "_google") { const k = d.data().v; if (typeof k === "string" && /^[\w-]{0,80}$/.test(k)) try { k ? localStorage.setItem("iqGKey", k) : localStorage.removeItem("iqGKey"); } catch { } return; }
         if (!LISTS[d.id]) return; seen.push(d.id); if (C.t[d.id]) return; /* wlasnie edytowane tutaj */
         let r = null; try { r = clean(JSON.parse(d.data().v)); } catch { } if (!r) return;
         if (JSON.stringify(clean(A[d.id])) !== JSON.stringify(r)) { A[d.id] = r; ch = true; }
@@ -115,8 +120,21 @@ function pick(id, title, cur, cb) {
   const S = sheet(title, "Dotknij rodzaju", null), c = el("div", "display:flex;flex-wrap:wrap;gap:8px"); S.b.append(c);
   get(id).forEach((x) => { const on = x.k === cur, p = el("button", `border:2px solid #C9D2E3;background:${on ? "#14213D" : "#fff"};color:${on ? "#fff" : "#14213D"};border-radius:99px;min-height:44px;padding:0 16px;font:700 14px ${F};cursor:pointer`, x.n); p.addEventListener("click", () => { cb(x.k); S.close(true); }); c.append(p); });
 }
+/* klucz Google Street View: wspolny dla ekipy, trzymany w bazie (nie w publicznym kodzie) */
+function gkey() {
+  const save = () => { const k = i.value.trim(); if (k && !/^[\w-]{20,80}$/.test(k)) { m.textContent = "To nie wygląda na klucz Google."; return false; }
+    try { k ? localStorage.setItem("iqGKey", k) : localStorage.removeItem("iqGKey"); } catch { }
+    if (C.db && C.st !== "denied") C.fs.setDoc(C.fs.doc(C.db, "pills", "_google"), { v: k, by: String(C.me || "?").slice(0, 60), at: C.fs.serverTimestamp() }).catch(() => { }); m.textContent = k ? "Zapisano. Na budowie dotknij „Pobierz”." : "Klucz usunięty."; return true; };
+  const S = sheet("Zdjęcia budynków z ulicy", "Klucz Google Street View", null), i = el("input", `box-sizing:border-box;width:100%;height:46px;border:1px solid #C9D2E3;border-radius:12px;padding:0 12px;font:600 16px ${F};color:#14213D;background:#fff`), m = el("div", "font-size:13px;font-weight:700;color:#4A5568;min-height:18px"), b = el("button", BTN + ";background:#14213D;color:#fff", "Zapisz klucz");
+  i.value = localStorage.getItem("iqGKey") || ""; i.placeholder = "AIza…"; i.autocomplete = "off"; i.setAttribute("aria-label", "Klucz Google"); m.setAttribute("role", "status"); b.addEventListener("click", save);
+  S.b.append(el("div", "font-size:13px;font-weight:600;color:#4A5568;line-height:1.4", "Bez klucza aplikacja pokazuje zdjęcie budynku z lotu. Z kluczem: zdjęcie z ulicy, jeśli Google ma je pod tym adresem."), i, b, m);
+}
 const on = () => localStorage.getItem("iqDev") === "1";
+/* odbiorcy zgloszenia: trzy pozycje pasuja tylko do swojego formularza i sa tam domyslne */
+const KTO1 = { ZglosMaterial: "Kierownik budowy i magazyn", ZglosUsterka: "Kierownik budowy i opiekun floty", ZglosPytanie: "Projektant i kierownik budowy" };
+const kto = (base) => { const own = KTO1[base], sp = Object.values(KTO1), R = get("kto").filter((x) => !sp.includes(x.k) || x.k === own); return R.filter((x) => x.k === own).concat(R.filter((x) => x.k !== own)); };
 window.IQ.L = {
+  gkey, hasG: () => !!localStorage.getItem("iqGKey"), kto,
   start: C.start, shared: () => C.st === "on",
   info: () => (C.st === "on" ? "Zmiany widzi cała ekipa." : C.st === "denied" ? "Zmiany zapisują się na razie tylko na tym telefonie. Wspólny zapis czeka na zgodę w Firebase." : "Brak połączenia ze wspólną bazą. Zmiany zapisują się na tym telefonie."),
   on, toggle() { try { localStorage.setItem("iqDev", on() ? "0" : "1"); } catch { } }, edit, pick,

@@ -29,6 +29,8 @@ function formPage(frame, base) {
   const dr = (DRAFT[base] = DRAFT[base] || { t: {}, s: {} });
   const eds = [...frame.querySelectorAll(".card > .t, .tiles .card .t")].filter((e) => { const l = e.previousElementSibling; return l && l.classList.contains("s") && !/Kto zobaczy|Tak zobaczy|Teraz jest/.test(l.textContent) && !e.closest(".row"); });
   eds.forEach((e, i) => { e.contentEditable = "true"; e.style.cssText += ";outline:0;border-bottom:1.5px dashed #9DB8F5;min-width:40px"; if (dr.t[i] != null) e.textContent = dr.t[i]; e.dataset.ef = i; });
+  const kt = frame.querySelector('select[aria-label="Kto zobaczy"]'), KL = kt && window.IQ.L ? window.IQ.L.kto(base) : [];
+  if (KL.length) { kt.dataset.pills = "kto"; kt.replaceChildren(...KL.map((x) => { const o = document.createElement("option"); o.value = x.k; o.textContent = x.n; return o; })); if (KL.some((x) => x.k === dr.kto)) kt.value = dr.kto; kt.addEventListener("change", () => { dr.kto = kt.value; }); }
   const tg = [...frame.querySelectorAll('a.sg[href="#"], .ch')];
   tg.forEach((e, i) => { e.dataset.tg = i; if (dr.s[i] != null) e.classList.toggle("on", dr.s[i]); });
   frame.querySelectorAll("textarea,input:not([type=file])").forEach((e, i) => { const k = "i" + i; if (dr.t[k] != null) e.value = dr.t[k]; e.dataset.ik = k; });
@@ -38,7 +40,7 @@ function recFields(frame) {
   frame.querySelectorAll(".card").forEach((c) => { const l = c.querySelector(".s"), t = c.querySelector(":scope > .t"); if (l && t && !c.closest(".tabs") && !c.querySelector(".day")) { const lb = l.textContent.trim(); if (!/Kto zobaczy|Tak zobaczy|Historia/.test(lb)) f.push([lb, t.textContent.trim()]); } });
   frame.querySelectorAll("textarea,input:not([type=file])").forEach((e) => { const v = (e.value || "").trim(); if (v) f.push([e.getAttribute("aria-label") || (e.closest("div") && e.closest("div").querySelector(".s") ? e.closest("div").querySelector(".s").textContent : "Pole"), v]); });
   frame.querySelectorAll("select[aria-label]").forEach((e) => { if (e.selectedOptions[0]) f.push([e.getAttribute("aria-label"), e.selectedOptions[0].text]); });
-  frame.querySelectorAll(".seg").forEach((s) => { const on = [...s.children].filter((x) => x.classList.contains("on") && x.getAttribute("href") === "#"); if (on.length) f.push(["Wybór", on.map((x) => x.textContent.trim()).join(", ")]); });
+  frame.querySelectorAll(".seg").forEach((s) => { const on = [...s.children].filter((x) => x.classList.contains("on") && x.getAttribute("href") === "#"); if (on.length) f.push([s.dataset.lb || "Wybór", on.map((x) => x.textContent.trim()).join(", ")]); });
   const ch = [...frame.querySelectorAll(".ch.on")].map((x) => x.textContent.trim()); if (ch.length) f.push(["Kondygnacja", ch.join(", ")]);
   const tm = frame.querySelector(".row .tool.yellow"); if (tm) f.push(["Będę około", tm.textContent.trim()]);
   return f;
@@ -89,10 +91,19 @@ async function geocode(addr) {
   } catch {}
   if (!answered) throw new Error("geo"); return null;
 }
-/* zapas: zdjecie z lotu z geoportal.gov.pl (ortofotomapa) */
+/* zdjecie budynku z lotu z geoportal.gov.pl (ortofotomapa), kadr ok. 170 x 67 m wokol adresu */
 async function ortoImage(lat, lon) {
-  const dy = 0.0009, dx = dy * 2.5 / Math.cos(lat * Math.PI / 180), u = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Raster&STYLES=&SRS=EPSG:4326&FORMAT=image/jpeg&WIDTH=640&HEIGHT=256&BBOX=" + [lon - dx, lat - dy, lon + dx, lat + dy].map((v) => v.toFixed(6)).join(",");
-  await Promise.race([loadImg(u), new Promise((_, no) => setTimeout(() => no(new Error("orto")), 12000))]); return u;
+  const base = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=Raster&STYLES=&FORMAT=image/jpeg&WIDTH=960&HEIGHT=384", dy = 0.0003, dx = dy * 2.5 / Math.cos(lat * Math.PI / 180);
+  const R = 6378137, X = R * lon * Math.PI / 180, Y = R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)), h = 33.4 / Math.cos(lat * Math.PI / 180);
+  const urls = [base + "&SRS=EPSG:4326&BBOX=" + [lon - dx, lat - dy, lon + dx, lat + dy].map((v) => v.toFixed(7)).join(","), base + "&SRS=EPSG:3857&BBOX=" + [X - h * 2.5, Y - h, X + h * 2.5, Y + h].map((v) => v.toFixed(2)).join(",")];
+  for (const u of urls) {
+    try { /* najlepiej zapisac w telefonie, wtedy dziala tez bez zasiegu */
+      const b = await (await mapGet(u, 12000)).blob(); if (!/^image\//.test(b.type)) continue;
+      const m = await createImageBitmap(b), c = document.createElement("canvas"); c.width = m.width; c.height = m.height; c.getContext("2d").drawImage(m, 0, 0); return c.toDataURL("image/jpeg", 0.75);
+    } catch {}
+    try { await Promise.race([loadImg(u), new Promise((_, no) => setTimeout(() => no(new Error("orto")), 12000))]); return u; } catch {}
+  }
+  throw new Error("orto");
 }
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 async function osmImage(lat, lon) {
@@ -105,14 +116,15 @@ async function osmImage(lat, lon) {
   g.font = "11px sans-serif"; g.fillStyle = "rgba(255,255,255,.8)"; g.fillRect(W - 150, H - 17, 150, 17); g.fillStyle = "#333"; g.fillText("© autorzy OpenStreetMap", W - 144, H - 5);
   return c.toDataURL("image/jpeg", 0.72);
 }
-let entryErr = "";
+let entryErr = "", entryNote = "";
 async function autoEntry(site, addr) {
   if (!addr) return null; const full = (SITES_INFO.find((x) => x.n === site) || {}).a || "";
   if (full.startsWith(addr)) addr = full; /* na ekranie bywa sama ulica, bez miasta */
-  const key = localStorage.getItem("iqGKey");
-  try {
-    if (key) { const m = await (await fetch("https://maps.googleapis.com/maps/api/streetview/metadata?location=" + encodeURIComponent(addr) + "&key=" + encodeURIComponent(key))).json();
-      if (m.status === "OK") { const v = { src: "https://maps.googleapis.com/maps/api/streetview?size=640x256&fov=90&location=" + encodeURIComponent(addr) + "&key=" + encodeURIComponent(key), kind: "sv", addr }; eSet(site, v); return v; } }
+  const key = localStorage.getItem("iqGKey"); entryNote = "";
+  if (key) try { /* zdjecie z ulicy; pelny adres = kamera skierowana na budynek */
+    const q = "location=" + encodeURIComponent(addr) + "&source=outdoor&key=" + encodeURIComponent(key), m = await (await mapGet("https://maps.googleapis.com/maps/api/streetview/metadata?" + q)).json();
+    if (m.status === "OK") { const v = { src: "https://maps.googleapis.com/maps/api/streetview?size=640x256&fov=80&" + q, kind: "sv", addr }; await loadImg(v.src); eSet(site, v); return v; }
+    if (m.status === "REQUEST_DENIED") entryNote = "Google odrzucił klucz, więc jest zdjęcie z lotu. Sprawdź klucz w Ustawieniach.";
   } catch {}
   entryErr = ""; let g = null;
   if (navigator.onLine === false) { entryErr = "Brak internetu. Spróbuj, gdy wróci zasięg."; return null; }
@@ -122,15 +134,17 @@ async function autoEntry(site, addr) {
   if (!g && SITE_LOC[site] && (SITES_INFO.find((x) => x.n === site) || {}).a === addr) g = { p: SITE_LOC[site], ok: false };
   if (!g) return null;
   const [la, lo] = g.p; let v = null;
-  try { v = { src: await osmImage(la, lo), kind: g.ok ? "osm" : "osm2", addr }; } catch { try { v = { src: await ortoImage(la, lo), kind: g.ok ? "orto" : "orto2", addr }; } catch {} }
+  try { v = { src: await ortoImage(la, lo), kind: g.ok ? "orto" : "orto2", addr }; } catch { try { v = { src: await osmImage(la, lo), kind: g.ok ? "osm" : "osm2", addr, t: 1 }; } catch {} }
   if (!v) { entryErr = "Serwis map nie odpowiada. Spróbuj za chwilę."; return null; }
   eSet(site, v); return v;
 }
-const CAP = { sv: "Street View", osm: "Mapa z adresu", osm2: "Mapa okolicy, miejsce przybliżone", orto: "Zdjęcie z lotu · geoportal.gov.pl", orto2: "Zdjęcie z lotu, miejsce przybliżone · geoportal.gov.pl", user: "Twoje zdjęcie" };
+const CAP = { sv: "Zdjęcie z ulicy · Google", osm: "Mapa z adresu", osm2: "Mapa okolicy, miejsce przybliżone", orto: "Zdjęcie z lotu · geoportal.gov.pl", orto2: "Zdjęcie z lotu, miejsce przybliżone · geoportal.gov.pl", user: "Twoje zdjęcie" };
 function showEntry(hero, v) {
   if (!hero) return; const sv = hero.querySelector("svg"); if (sv) sv.style.display = v ? "none" : "";
   hero.style.background = v ? "url('" + v.src + "') center/cover" : ""; let cap = hero.querySelector(".iqCap"); if (cap) cap.remove();
   if (v) { cap = document.createElement("span"); cap.className = "iqCap"; cap.textContent = CAP[v.kind] || ""; cap.style.cssText = "position:absolute;left:8px;bottom:6px;background:rgba(20,33,61,.7);color:#fff;font:700 11px sans-serif;padding:3px 8px;border-radius:8px"; hero.appendChild(cap); }
+  let dot = hero.querySelector(".iqDot"); if (dot) dot.remove();
+  if (v && /^orto/.test(v.kind)) { dot = document.createElement("span"); dot.className = "iqDot"; dot.style.cssText = "position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-10px 0 0 -10px;border-radius:50%;background:#C62F3A;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5)"; hero.appendChild(dot); }
 }
 function entryCard(frame, base) {
   if (frame.querySelector("#iqEntryOk")) return;
@@ -147,9 +161,10 @@ function entryCard(frame, base) {
   }
   const card = hero.parentElement; card.id = "iqEntryOk"; card.dataset.site = site; card.dataset.addr = addr;
   const lab = card.querySelector("label.pill");
-  if (lab && !card.querySelector("[data-entry]")) { const b = document.createElement("button"); b.dataset.entry = "refresh"; b.textContent = "Z mapy"; b.style.cssText = "border:0;background:#E3E8F2;color:#14213D;border-radius:99px;min-height:34px;padding:0 12px;font:700 12px sans-serif;margin-right:6px;flex:none"; lab.parentElement.insertBefore(b, lab); lab.parentElement.style.gap = "6px"; }
-  const cur = eAll()[site]; if (cur) showEntry(hero, cur);
-  else if (addr) { const cap = document.createElement("span"); cap.className = "iqCap"; cap.textContent = "Pobieram zdjęcie z mapy…"; cap.style.cssText = "position:absolute;left:8px;bottom:6px;background:rgba(20,33,61,.7);color:#fff;font:700 11px sans-serif;padding:3px 8px;border-radius:8px"; hero.appendChild(cap);
+  if (lab && !card.querySelector("[data-entry]")) { const b = document.createElement("button"); b.dataset.entry = "refresh"; b.textContent = "Pobierz"; b.style.cssText = "border:0;background:#E3E8F2;color:#14213D;border-radius:99px;min-height:34px;padding:0 12px;font:700 12px sans-serif;margin-right:6px;flex:none"; lab.parentElement.insertBefore(b, lab); lab.parentElement.style.gap = "6px"; }
+  const cur = eAll()[site], oldMap = cur && /^osm/.test(cur.kind) && !cur.t; if (cur) showEntry(hero, cur);
+  if (oldMap) autoEntry(site, cur.addr || addr).then((v) => { const c = document.querySelector("#iqEntryOk"); if (v && c && c.dataset.site === site) showEntry(c.querySelector("[role=img]"), v); }); /* dawna mapka: podmien na zdjecie */
+  else if (!cur && addr) { const cap = document.createElement("span"); cap.className = "iqCap"; cap.textContent = "Pobieram zdjęcie z mapy…"; cap.style.cssText = "position:absolute;left:8px;bottom:6px;background:rgba(20,33,61,.7);color:#fff;font:700 11px sans-serif;padding:3px 8px;border-radius:8px"; hero.appendChild(cap);
     autoEntry(site, addr).then((v) => { const h = document.querySelector("#iqEntryOk [role=img]"); if (h && document.querySelector("#iqEntryOk").dataset.site === site) { if (v) showEntry(h, v); else { const c2 = h.querySelector(".iqCap"); if (c2) c2.textContent = "Brak zdjęcia z mapy – dodaj własne"; } } }); }
 }
 async function entryChange(t) {
@@ -159,7 +174,7 @@ async function entryChange(t) {
 async function entryRefresh(card) {
   const hero = card.querySelector("[role=img]"); let addr = card.dataset.addr;
   if (!addr || !/\d|,/.test(addr)) { addr = prompt("Podaj adres budowy (ulica, numer, miasto):") || ""; if (!addr) return; card.dataset.addr = addr; }
-  toast("Pobieram z mapy…"); const v = await autoEntry(card.dataset.site, addr); if (v) { showEntry(hero, v); toast("Mapa zapisana."); } else toast(entryErr || "Nie udało się pobrać mapy.");
+  toast("Szukam zdjęcia budynku…"); const v = await autoEntry(card.dataset.site, addr); if (v) { showEntry(hero, v); toast(/^osm/.test(v.kind) ? "Nie udało się pobrać zdjęcia, zapisano mapę." : entryNote || "Zdjęcie budynku zapisane."); } else toast(entryErr || "Nie udało się pobrać mapy.");
 }
 function gps(mode, site, out) {
   if (!navigator.geolocation) { out.textContent = "Ta przeglądarka nie obsługuje lokalizacji."; return; }
@@ -284,7 +299,7 @@ async function load(name) {
   if (cgm) { window.iqCG = cgm[1]; try { sessionStorage.setItem("iqCG", cgm[1]); } catch (e) {} name = "CzatMoja.dc.html"; }
   if (name === "HarmonogramPoprz.dc.html") name = "Harmonogram.dc.html"; /* dawny osobny ekran poprzedniego tygodnia */
   if (cache[name]) return cache[name];
-  const res = await fetch("screens/" + name + "?v=85");
+  const res = await fetch("screens/" + name + "?v=86");
   if (!res.ok) throw new Error("brak ekranu " + name);
   const doc = new DOMParser().parseFromString(await res.text(), "text/html");
   const dc = doc.querySelector("x-dc");

@@ -16,6 +16,17 @@ let box = null;
 const close = () => { if (box) { box.remove(); box = null; } };
 const same = (s) => [...document.querySelectorAll("#proto select")].filter((x) => x.getAttribute("aria-label") === s.getAttribute("aria-label"));
 
+/* uklada pigulki w jak najmniejszej liczbie rzedow; kolejnosc zmienia tylko wtedy, gdy to oszczedza rzad */
+function pack(ls) {
+  if (ls.querySelector(".gr")) return;
+  const cs = getComputedStyle(ls), W = ls.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), G = 6, B = [...ls.children].map((b) => ({ b, w: b.getBoundingClientRect().width / (ls.getBoundingClientRect().width / ls.offsetWidth || 1) + 0.5 }));
+  const fill = (L) => { const R = []; L.forEach((x) => { const r = R.find((q) => q.w + G + x.w <= W); if (r) { r.w += G + x.w; r.i.push(x); } else R.push({ w: x.w, i: [x] }); }); return R; };
+  let now = 1, w = 0; B.forEach((x) => { if (w && w + G + x.w > W) { now++; w = x.w; } else w += (w ? G : 0) + x.w; });
+  const R = fill([...B].sort((a, b) => b.w - a.w)); if (R.length >= now) return;
+  const at = (x) => B.indexOf(x); R.forEach((r) => r.i.sort((a, b) => at(a) - at(b))); R.sort((a, b) => at(a.i[0]) - at(b.i[0]));
+  R.forEach((r) => r.i.forEach((x) => ls.appendChild(x.b)));
+}
+
 function open(sel, kb) {
   close(); if (sel.disabled || !sel.options.length) return;
   const nth = same(sel).indexOf(sel), r = sel.getBoundingClientRect(), vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
@@ -34,10 +45,13 @@ function open(sel, kb) {
     });
     ls.appendChild(b);
   });
+  const L = window.IQ && window.IQ.L;
+  if (sel.dataset.pills && L && L.on()) { const b = document.createElement("button"); b.type = "button"; b.textContent = "✎ Edytuj"; b.style.background = "#FFC93C"; b.addEventListener("click", () => { close(); L.edit(sel.dataset.pills); }); ls.prepend(b); }
   box.appendChild(ls); document.body.appendChild(box);
   /* ta sama skala i te same marginesy (16 px) co ekran aplikacji */
   const fr = document.getElementById("frame"), f = fr.getBoundingClientRect(), k = f.width / (fr.offsetWidth || 390) || 1, tabs = fr.querySelector(".tabs"), tr = tabs && tabs.getBoundingClientRect();
   ls.style.width = fr.offsetWidth - 32 + "px"; ls.style.left = f.left + 16 * k + "px"; ls.style.transform = "scale(" + k + ")";
+  pack(ls);
   const floor = tr && tr.height && tr.top > r.bottom ? tr.top : vh, below = floor - r.bottom - 8, above = r.top - f.top - 8, need = ls.offsetHeight * k, down = need <= below || below >= above;
   ls.style.maxHeight = Math.max(100, (down ? below : above) / k) + "px"; ls.style.transformOrigin = down ? "0 0" : "0 100%";
   if (down) ls.style.top = r.bottom + 1 + "px"; else ls.style.bottom = window.innerHeight - r.top + 1 + "px";

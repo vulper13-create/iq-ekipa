@@ -81,3 +81,7 @@ details.dd.top h1{font-size:23px;line-height:30px;white-space:nowrap;overflow:hi
 .tip .tt{font-size:16px}
 .tip .hr2{padding:6px 0;border-top-color:#E3E8F2!important}
 .tip .hr2[style]{border-top-color:#C9D2E3!important}
+/* pigulki w formularzach: jak filtry w Historii */
+.seg.plr{gap:6px 5px;padding:8px 0 0;flex-wrap:wrap;overflow:visible}
+.pl{box-sizing:border-box;display:inline-flex;align-items:center;min-height:40px;padding:0 9px;border:2px solid #C9D2E3;border-radius:99px;background:#fff;color:#14213D;font:700 13px "Plus Jakarta Sans",sans-serif;text-decoration:none;white-space:nowrap}
+.pl.on{background:#14213D;color:#fff}.pl.ed{background:#FFC93C}
