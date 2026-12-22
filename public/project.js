@@ -3,12 +3,13 @@
 import { scan, CATS, ROLES, fold, short } from "./project-scan.js?v=92";
 import { openView } from "./project-view.js?v=92";
 import { share } from "./project-share.js?v=92";
+import { card, edit, live, catsOf, count } from "./project-edit.js?v=92";
 const F = "'Plus Jakarta Sans',sans-serif", V = "./vendor/pdfjs/";
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("iqProj", 1); r.onupgradeneeded = () => { r.result.createObjectStore("m"); r.result.createObjectStore("f"); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const tx = async (st, mode, fn) => { const d = await idb(); try { return await new Promise((res, rej) => { const t = d.transaction(st, mode), q = fn(t); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error("idb")); }); } finally { d.close(); } };
 const S = { list: null, busy: null, err: "", q: "", role: "wyk", cur: null, open: {} };
 try { S.role = localStorage.getItem("iqPrjRole") || "wyk"; } catch {}
-const draw = () => { if (/^(Projekt|PlanMoj)/.test(location.hash.slice(1))) try { window.IQ.redraw(); } catch {} };
+const draw = () => { if (/^(Projekt|PlanMoj|PlanyBudowy)/.test(location.hash.slice(1))) try { window.IQ.redraw(); } catch {} };
 let lib = null; const pdfjs = () => (lib = lib || import(V + "pdf.min.js").then((m) => { m.GlobalWorkerOptions.workerSrc = new URL(V + "pdf.worker.min.js", import.meta.url).href; return m; }).catch((e) => { lib = null; throw e; }));
 const openPdf = async (buf) => (await pdfjs()).getDocument({ data: new Uint8Array(buf), standardFontDataUrl: new URL(V + "standard_fonts/", import.meta.url).href, verbosity: 0 }).promise;
 const docs = new Map(); /* najwyzej dwa otwarte pliki naraz: tyle potrzebuje nakladanie */
@@ -51,25 +52,40 @@ const cur = () => (S.list || []).find((p) => p.id === S.cur) || null;
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function search(m, q) {
   const f = fold(q); if (f.length < 1) return null; const re = new RegExp("(^|[^a-z0-9])" + esc(f) + (/\d$/.test(f) ? "(?![0-9a-z])" : ""));
-  const so = m.sockets.filter((s) => re.test(fold(s.room)) || re.test(fold(s.id)) || fold(s.pd) === f), pg = m.pages.filter((p, i) => re.test(m.txt[i]) || re.test(fold(p.title + " " + p.no))).sort((a, b) => b.draw - a.draw || a.p - b.p);
+  const so = m.sockets.filter((s) => re.test(fold(s.room)) || re.test(fold(s.id)) || fold(s.pd) === f), pg = m.pages.filter((p, i) => !p.hid && (re.test(m.txt[i]) || re.test(fold(p.title + " " + p.no)))).sort((a, b) => b.draw - a.draw || a.p - b.p);
   return { so, pg };
 }
 const item = (m, p, q) => ({ title: p.title, sub: [p.no, p.floor, p.bld && "budynek " + p.bld, "str. " + p.p].filter(Boolean).join(" · "), hasTh: !!m.th[p.p], noTh: !m.th[p.p], th: "background:#fff url('" + (m.th[p.p] || "") + "') center/contain no-repeat", num: String(p.p), go: () => { if (q) view({ m, n: p.p, q }); else window.IQ.plan.openPage(m, p.p).then((x) => x && window.IQ.plan.go(m.site, x.id)); } });
 const view = (o) => { const P = window.IQ.plan; P.view = openView({ ...o, docOf: P.SRC.docOf, search, fold, esc, all: () => { const own = P.asProj(o.m.site); return (own ? [own] : []).concat(S.list || []); } }); };
 const PURP = { PL: "gniazdo", PEL: "gniazdo + 230V", AP: "Wi-Fi" };
 const rows = (so) => { const G = new Map(); so.forEach((s) => { const k = s.pd + "|" + (s.room || "?"); if (!G.has(k)) G.set(k, []); G.get(k).push(s); }); return [...G.values()].map((g) => ({ room: g[0].room ? (/^\d/.test(g[0].room) ? "Sala " + g[0].room : g[0].room) : "Brak numeru sali w projekcie", ids: g[0].pd + " · " + g.length + " szt.", list: g.map((s) => ({ id: s.id, u: PURP[s.use] || s.use, l: s.len + " m" })), len: "kabel ok. " + g.reduce((a, s) => a + s.len, 0) + " m" })); };
+/* czesci dla wybranej roli, w kolejnosci roli; wlasne czesci widzi kazda rola */
+const roleCats = (m) => { const C = catsOf(m), r = ROLES.find((x) => x.k === S.role) || ROLES[0]; return r.c.map((k) => C.find((c) => c.k === k)).filter(Boolean).concat(C.filter((c) => c.own)); };
+const PL = () => window.IQ.plan;
+function remove(m) {
+  S.cur = S.cur === m.id ? null : S.cur; S.list = S.list.filter((p) => p !== m); if (docs.has(m.id)) { docs.get(m.id).destroy(); docs.delete(m.id); }
+  PL().dropProj(m.id).then(() => PL().reset());
+  tx(["f", "m"], "readwrite", (t) => { t.objectStore("f").delete(m.id); return t.objectStore("m").delete(m.id); }).then(() => window.IQ.toast("Projekt usunięty z telefonu."), () => window.IQ.toast("Nie udało się usunąć projektu z pamięci telefonu."));
+}
+const change = (m) => edit(m, (W) => {
+  const old = JSON.parse(JSON.stringify({ name: m.name, site: m.site, pages: m.pages, ed: m.ed || {} })), o0 = m.orig; if (!m.orig) m.orig = old.pages; Object.assign(m, W);
+  save(m).then(() => { PL().syncProj(m).then(() => PL().reset()); window.IQ.toast("Projekt zapisany."); }, () => { Object.assign(m, old); m.orig = o0; draw(); window.IQ.toast("Brak miejsca w telefonie. Zmian nie zapisano."); });
+});
+/* karta z pigulkami: ekran Projekty i lista planow budowy; before zamyka okno, w ktorym karta stoi */
+const cardOf = (m, redo, before = (f) => f()) => card(m, { redo, open: () => before(() => { S.cur = m.id; S.q = ""; if (/^#?Projekty/.test(location.hash)) draw(); else location.hash = "Projekty.dc.html"; }), edit: () => before(() => change(m)), del: () => before(() => remove(m)) });
 window.IQ.prj = {
-  all: () => S.list || [], ready: () => { load(); return !!S.ok; }, docOf, search, short, view, groups: (m) => CATS.map((c) => ({ k: c.k, n: c.n.replace(/^(Tabele|Opis): (.)/, (a, b, d) => d.toUpperCase()), c: c.c, p: m.pages.filter((p) => p.cats.includes(c.k)) })).filter((g) => g.p.length),
+  card: cardOf, mount(f) { f.querySelectorAll("[data-prj]").forEach((d) => { const m = (S.list || []).find((p) => p.id === d.dataset.prj); if (m) d.replaceChildren(cardOf(m, () => window.IQ.redraw())); }); },
+  all: () => S.list || [], ready: () => { load(); return !!S.ok; }, docOf, search, short, view, live, groups: (m) => catsOf(m).map((c) => ({ k: c.k, n: c.n.replace(/^(Tabele|Opis): (.)/, (a, b, d) => d.toUpperCase()), c: c.c, p: live(m).filter((p) => p.cats.includes(c.k)) })).filter((g) => g.p.length),
   add, load, pdf: openPdf, async rename(a, b) { for (const p of (await tx("m", "readonly", (t) => t.objectStore("m").getAll())) || []) if (p.site === a) await tx("m", "readwrite", (t) => { t.objectStore("m").put({ ...p, site: b }, p.id); }); (S.list || []).forEach((p) => { if (p.site === a) p.site = b; }); }, forSite: (n) => { load(); return (S.list || []).filter((p) => p.site === n); }, open(id) { S.cur = id; S.q = ""; },
   ui() {
     load(); const m = cur(), o = { busy: !!S.busy, busyT: S.busy ? S.busy.t : "", busyV: S.busy ? Math.round(S.busy.v) : 0, err: S.err, hasErr: !!S.err, inList: !m, inP: !!m && !S.busy, back: () => { if (m) { S.cur = null; draw(); } else history.back(); } };
-    o.ttl = m ? m.name : "Projekty"; o.sub = m ? [m.site, m.no && "nr " + m.no, m.n + " stron"].filter(Boolean).join(" · ") : "Cały projekt z jednego pliku PDF"; o.canAdd = !m && !S.busy;
-    o.list = (S.list || []).map((p) => ({ name: p.name, sub: p.site + " · " + p.n + " stron, " + p.pages.filter((x) => x.draw).length + " rysunków", go: () => { S.cur = p.id; S.q = ""; draw(); } })); o.share = share.info(); o.none = !!S.list && !S.list.length && !S.busy;
+    o.ttl = m ? m.name : "Projekty"; o.sub = m ? [m.site, m.no && "nr " + m.no, count(m)].filter(Boolean).join(" · ") : "Cały projekt z jednego pliku PDF"; o.canAdd = !m && !S.busy;
+    o.list = (S.list || []).map((p) => ({ id: p.id })); o.share = share.info(); o.none = !!S.list && !S.list.length && !S.busy;
     o.q = S.q; o.setQ = (e) => { S.q = e.target.value; draw(); }; o.clrQ = () => { S.q = ""; draw(); }; o.hasQ = !!S.q.trim(); o.noQ = !o.hasQ;
     o.roles = ROLES.map((r) => ({ label: r.n, cls: S.role === r.k ? "pl on" : "pl", on: String(S.role === r.k), go: () => { S.role = r.k; try { localStorage.setItem("iqPrjRole", r.k); } catch {} draw(); } }));
-    o.groups = []; o.res = []; o.so = []; o.resT = ""; if (!m) return o;
+    o.edit = () => change(m); o.empty = !!m && !live(m).length; o.groups = []; o.res = []; o.so = []; o.resT = ""; if (!m) return o;
     if (o.hasQ) { const r = search(m, S.q.trim()); o.so = rows(r.so).slice(0, 60); o.res = r.pg.slice(0, 60).map((p) => item(m, p, S.q.trim())); o.resT = r.so.length || r.pg.length ? (r.so.length ? "Gniazda: " + r.so.length + " · " : "") + "strony: " + r.pg.length : "Nic nie znaleziono"; }
-    else o.groups = (ROLES.find((r) => r.k === S.role) || ROLES[0]).c.map((k) => CATS.find((c) => c.k === k)).map((c) => ({ c, p: m.pages.filter((p) => p.cats.includes(c.k)) })).filter((g) => g.p.length).map((g, i) => { const id = S.role + g.c.k, open = S.open[id] === undefined ? i === 0 : S.open[id]; return { n: g.c.n, col: g.c.c, cnt: String(g.p.length), open, ar: open ? "▴" : "▾", tog: () => { S.open[id] = !open; draw(); }, items: open ? g.p.map((p) => item(m, p, "")) : [], list: open && g.c.k === "gniazda" && m.sockets.length > 0, so: () => { S.all = !S.all; draw(); }, soT: S.all ? "Ukryj listę gniazd" : "Lista wszystkich gniazd (" + m.sockets.length + ")", rows: open && g.c.k === "gniazda" && S.all ? rows(m.sockets) : [] }; });
-    o.del = () => { if (S.ask !== m.id) { S.ask = m.id; draw(); return; } S.ask = null; S.cur = null; S.list = S.list.filter((p) => p !== m); window.IQ.plan.dropProj(m.id); if (docs.has(m.id)) { docs.get(m.id).destroy(); docs.delete(m.id); } tx(["f", "m"], "readwrite", (t) => { t.objectStore("f").delete(m.id); return t.objectStore("m").delete(m.id); }); draw(); }; o.delT = S.ask === m.id ? "Na pewno usunąć? Dotknij jeszcze raz" : "Usuń projekt z telefonu"; return o;
+    else o.groups = roleCats(m).map((c) => ({ c, p: live(m).filter((p) => p.cats.includes(c.k)) })).filter((g) => g.p.length).map((g, i) => { const id = S.role + g.c.k, open = S.open[id] === undefined ? i === 0 : S.open[id]; return { n: g.c.n, col: g.c.c, cnt: String(g.p.length), open, ar: open ? "▴" : "▾", tog: () => { S.open[id] = !open; draw(); }, items: open ? g.p.map((p) => item(m, p, "")) : [], list: open && g.c.k === "gniazda" && m.sockets.length > 0, so: () => { S.all = !S.all; draw(); }, soT: S.all ? "Ukryj listę gniazd" : "Lista wszystkich gniazd (" + m.sockets.length + ")", rows: open && g.c.k === "gniazda" && S.all ? rows(m.sockets) : [] }; });
+return o;
   }
 };

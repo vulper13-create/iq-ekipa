@@ -500,7 +500,7 @@ export async function show(name) {
     frame.replaceChildren(frag);
     collapsible(frame, name);
     flt(frame);
-    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {}
+    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {}
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {

@@ -14,6 +14,7 @@ export const ROLES = [
 ];
 /* krotka nazwa strony na przycisk */
 export function short(p) {
+  if (p.nm) return p.title.length > 22 ? p.title.slice(0, 21) + "…" : p.title;
   const t = p.title, w = p.cats[0] === "wifi" ? (/istniej/i.test(t) ? "Istn. " : "Plan. ") : "";
   if (p.draw && p.floor) return w + p.floor + (p.bld ? " " + p.bld.replace(/\+/g, "") : "");
   const c = p.draw && /\b(GPD|LPD\.?\d*|G?L?TK\/?\d*|[A-Z]{1,4}[\/.]\d+)\b/.exec(t); if (c) return c[1] + (/lokalizacj/i.test(t) ? " miejsce" : /widok szafy/i.test(t) ? " widok" : "");
