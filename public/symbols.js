@@ -5,6 +5,7 @@ export const KINDS = {
   swiecz: { n: ["łącznik świecznikowy", "łączniki świecznikowe", "łączników świecznikowych"], t: "Świecznikowy", d: "Dwa ramiona z jednej strony. Dwa światła z jednego miejsca." },
   schod: { n: ["łącznik schodowy", "łączniki schodowe", "łączników schodowych"], t: "Schodowy", d: "Dwa ramiona naprzeciw siebie. Jedno światło z dwóch miejsc." },
   krzyz: { n: ["łącznik krzyżowy", "łączniki krzyżowe", "łączników krzyżowych"], t: "Krzyżowy", d: "Cztery ramiona. Światło z trzech lub więcej miejsc, zawsze między dwoma schodowymi." },
+  siec: { n: ["gniazdo internetowe", "gniazda internetowe", "gniazd internetowych"], t: "Internet", d: "" },
   lampa: { n: ["punkt świetlny", "punkty świetlne", "punktów świetlnych"], t: "Punkt świetlny", d: "" }
 };
 /* okregi z linii: kolejne kreski jednej barwy, zamkniete, w tej samej odleglosci od srodka */
@@ -19,12 +20,14 @@ const gap = (a, b) => { const d = Math.abs(a - b) % TAU; return d > Math.PI ? TA
 export function find(S, B, p) {
   const out = [];
   for (const o of rings(S)) {
-    if (B ? o.x < B.x0 || o.x > B.x1 || o.y < B.y0 || o.y > B.y1 : Math.hypot(o.x - p.x, o.y - p.y) > o.r * 5) continue; const A = []; let cross = 0;
+    if (B ? o.x < B.x0 || o.x > B.x1 || o.y < B.y0 || o.y > B.y1 : Math.hypot(o.x - p.x, o.y - p.y) > o.r * 5) continue; const A = [], CR = [];
     S.forEach((s, k) => { if ((k >= o.i && k <= o.j) || s[4] !== o.c) return; const a = Math.hypot(s[0] - o.x, s[1] - o.y), b = Math.hypot(s[2] - o.x, s[3] - o.y); if (Math.min(a, b) > o.r * 1.3) return;
-      if (a < o.r * 1.12 && b < o.r * 1.12) { if (Math.hypot(s[2] - s[0], s[3] - s[1]) > o.r * 0.8) cross++; return; } const [q, w] = a < b ? [s, [s[2], s[3]]] : [[s[2], s[3]], [s[0], s[1]]], n = Math.min(a, b), f = Math.max(a, b); if (n < o.r * 0.75 || f < o.r * 1.4 || f > o.r * 6) return;
+      if (a < o.r * 1.12 && b < o.r * 1.12) { if (Math.hypot(s[2] - s[0], s[3] - s[1]) > o.r * 0.5) { const g = Math.atan2(s[3] - s[1], s[2] - s[0]); if (!CR.some((z) => Math.min(gap(z, g), Math.PI - gap(z, g)) < 0.2)) CR.push(g); } return; } const [q, w] = a < b ? [s, [s[2], s[3]]] : [[s[2], s[3]], [s[0], s[1]]], n = Math.min(a, b), f = Math.max(a, b); if (n < o.r * 0.75 || f < o.r * 1.4 || f > o.r * 6) return;
       const g = Math.atan2(w[1] - o.y, w[0] - o.x), h = Math.atan2(w[1] - q[1], w[0] - q[0]); if (gap(g, h) < 0.6 && !A.some((z) => gap(z, g) < 0.35)) A.push(g); });
-    const kind = cross >= 2 && A.length !== 4 ? "lampa" : A.length === 4 ? "krzyz" : A.length === 2 ? (gap(A[0], A[1]) > 2.4 ? "schod" : "swiecz") : A.length === 1 ? "jedno" : ""; if (kind) out.push({ kind, x: o.x, y: o.y, r: o.r, d: p ? Math.hypot(o.x - p.x, o.y - p.y) : 0 });
+    const cross = CR.length, kind = cross >= 2 && A.length !== 4 ? "lampa" : cross === 1 && A.length === 1 ? "siec" : A.length === 4 ? "krzyz" : A.length === 2 ? (gap(A[0], A[1]) > 2.4 ? "schod" : "swiecz") : A.length === 1 ? "jedno" : ""; if (kind) out.push({ kind, x: o.x, y: o.y, r: o.r, d: p ? Math.hypot(o.x - p.x, o.y - p.y) : 0 });
   }
+  /* CAD potrafi zapisac ten sam symbol dwa razy */
+  for (let i = out.length - 1; i > 0; i--) if (out.some((q, j) => j < i && Math.hypot(q.x - out[i].x, q.y - out[i].y) < q.r * 0.5)) out.splice(i, 1);
   return B ? out : out.sort((a, b) => a.d - b.d).slice(0, 1);
 }
 const pl = (n, w) => (n === 1 ? w[0] : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? w[1] : w[2]);

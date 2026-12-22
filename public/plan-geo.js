@@ -119,6 +119,14 @@ export function circuits(T) {
   A.forEach((q) => { const r = /^(.*)\/\d+-\d+$/.exec(q.s); if (r) put(P, r[1], q.t); else { if (one.has(q.s)) rep.add(pat(q.s)); one.set(q.s, 1); } });
   A.forEach((q) => { if (rep.has(pat(q.s)) && !/\d-\d+$/.test(q.s)) put(C, q.s, q.t); }); const srt = (M, kind) => [...M.entries()].map(([k, L]) => ({ k, kind, L })).sort((a, b) => a.k.localeCompare(b.k, "pl", { numeric: true })); return srt(C, "obwód").concat(srt(P, "panel"));
 }
+/* prawdziwa skala z wymiarow: liczba przy linii wymiarowej i odleglosc miedzy jej kreskami. Zwraca metry na jednostke planu, gdy zgadza sie wiele roznych wymiarow. */
+export function dimScale(S, T) {
+  const V = [], Hh = []; for (const s of S) { const a = Math.abs(s[0] - s[2]), b = Math.abs(s[1] - s[3]); if (a < 0.06 && b > 0.5) V.push([s[0], Math.min(s[1], s[3]), Math.max(s[1], s[3]), s[4]]); else if (b < 0.06 && a > 0.5) Hh.push([s[1], Math.min(s[0], s[2]), Math.max(s[0], s[2]), s[4]]); } V.sort((a, b) => a[0] - b[0]); Hh.sort((a, b) => a[0] - b[0]);
+  const from = (A, x) => { let l = 0, r = A.length; while (l < r) { const m = (l + r) >> 1; if (A[m][0] < x) l = m + 1; else r = m; } return l; }, R = [];
+  for (const t of T) { if (!/^\d{2,4}$/.test(t.s) || !t.w) continue; const v = +t.s, c = t.w / t.s.length, p = t.r ? t.y : t.x, q = t.r ? t.x : t.y, A = t.r ? V : Hh, B = t.r ? Hh : V; let n = 0;
+    for (let i = from(A, q - 3.4 * c); i < A.length && A[i][0] < q + 3.4 * c && n < 24; i++) { const [y, a, b, col] = A[i]; if (p < a - 3 * c || p > b + 3 * c || b - a < 1.5 * c) continue; n++; const L = [], P = []; for (let j = from(B, p) - 1; j >= 0 && L.length < 2 && p - B[j][0] < 220; j--) if (B[j][3] === col && B[j][1] <= y + 0.1 && B[j][2] >= y - 0.1 && B[j][2] - B[j][1] < 14 * c && p - B[j][0] > 0.4 && (!L.length || L[0] - B[j][0] > 0.3)) L.push(B[j][0]); for (let j = from(B, p); j < B.length && P.length < 2 && B[j][0] - p < 220; j++) if (B[j][3] === col && B[j][1] <= y + 0.1 && B[j][2] >= y - 0.1 && B[j][2] - B[j][1] < 14 * c && B[j][0] - p > 0.4 && (!P.length || B[j][0] - P[0] > 0.3)) P.push(B[j][0]); for (const l of L) for (const r of P) R.push([v / 100 / (r - l), v]); } }
+  if (R.length < 6) return 0; R.sort((a, b) => a[0] - b[0]); let best = null; for (let i = 0, j = 0; i < R.length; i++) { while (R[i][0] > R[j][0] * 1.016) j++; const D = new Set(R.slice(j, i + 1).map((q) => q[1])).size; if (!best || D > best.n) best = { n: D, j, i }; } return best.n >= 6 ? R[(best.i + best.j) >> 1][0] : 0;
+}
 /* krotkie oznaczenia obwodow przy symbolach: "20a", "20a,20b", "2e - osw. nad stol". Samo "20A" to zwykle ampery, wiec bierzemy je tylko, gdy nie ma malych liter. */
 const toks = (s) => s.split(/[\s,;+/()]+/).map((q) => q.replace(/[.:]+$/, "")).filter(Boolean);
 export function short(T, n) {

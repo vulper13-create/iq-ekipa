@@ -1,6 +1,6 @@
 // AI na planie: pytania o rzut (serwer worker/index.js) i narzedzia liczone dokladnie z linii PDF (plan-geo.js), a nie zgadywane przez AI.
-import * as G from "./plan-geo.js?v=99";
-import * as Y from "./symbols.js?v=99";
+import * as G from "./plan-geo.js?v=100";
+import * as Y from "./symbols.js?v=100";
 const F = "'Plus Jakarta Sans',sans-serif", K0 = 0.39, Q = () => window.IQ, VIO = "#7C3AED";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const fx = (v, d = 1) => v.toFixed(d).replace(".", ","), f1 = (v) => v.toFixed(1), fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -306,4 +306,5 @@ function menu(self, act, arg) {
   go.addEventListener("click", send); I.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
   S.b.style.overflowY = "hidden"; const XB = el("button", `border:0;border-radius:14px;min-height:46px;flex:none;background:#E4F4EC;color:#0B5F43;font:800 13px ${F};cursor:pointer`, window.IQ.xl.get(c.PL.site) ? "Lista obwodów z Excela" : "Wczytaj listę obwodów z Excela"); XB.addEventListener("click", () => { S.close(true); listOf(self); }); S.b.append(G3, Z, XB, L, ...(chip ? [chip] : []), R, el("div", `font:600 12px/1.4 ${F};color:#4A5568;flex:none`, "AI może się mylić. Obwody biorę z opisów na rzucie: przed pracą sprawdź brak napięcia. Pytanie, tekst projektu i wycinek planu trafiają do Cloudflare.")); draw(); if (act && DO[act]) DO[act]("", arg);
 }
-window.IQ.pai = { ui, tap, parse, box, framed, rd: (P) => rd(rect(P)) };
+window.IQ.geo = G;
+window.IQ.pai = { data, ui, tap, parse, box, framed, rd: (P) => rd(rect(P)) };

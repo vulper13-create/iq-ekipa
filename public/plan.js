@@ -109,8 +109,13 @@ window.addEventListener("pagehide", () => { if (tm) flush(); });
 /* obraz planu: jeden element na cale ogladanie, zeby nie dekodowac go przy kazdym odswiezeniu */
 const IM = new Map();
 const image = (key, p) => { if (IM.has(key)) return IM.get(key); const im = new Image(); im.alt = ""; IM.set(key, im); while (IM.size > 3) { const k = IM.keys().next().value; URL.revokeObjectURL(IM.get(k).src); IM.delete(k); } tx("f", "readonly", (t) => t.objectStore("f").get(key)).then((b) => b || (p && p.px ? pagePng(p) : null)).then((b) => { if (b) im.src = URL.createObjectURL(b); }).catch((e) => { console.warn("obraz", e); toast("Nie udało się pokazać planu."); }); return im; };
+/* skala z tabelki bywa nieprawdziwa (rysunek zmniejszony do A3), wiec raz sprawdzam ja wymiarami z rysunku; recznej kalibracji nie ruszam */
+async function check(p) {
+  const r = last(p); if (r.chk || /^odcinek/.test(r.cal || "")) return r.mpu; r.chk = 1; try { const D = await window.IQ.pai.data(p), q = window.IQ.geo.dimScale(D.S, D.T); if (!q || /^odcinek/.test(r.cal || "")) return r.mpu; const v = (await (await window.IQ.prj.docOf(p.px.m)).getPage(p.px.n)).getViewport({ scale: 1 }), N = Math.round((q * Math.min(1000 / v.width, 560 / v.height)) / (0.0254 / 72)); if (N < 12 || N > 700) return r.mpu;
+    if (!r.mpu || Math.abs(q / r.mpu - 1) > 0.02) { const was = r.mpu; r.mpu = q; r.cal = "wymiary na rysunku, 1:" + N; toast(was ? "Poprawiłem miarę: wymiary na rysunku pokazują skalę 1:" + N + "." : "Miara ustawiona z wymiarów na rysunku."); redraw(); } await put(p); } catch (e) { r.chk = 0; console.warn("skala", e); } return r.mpu;
+}
 function mount(frame, inst) {
-  const PL = inst && inst._pl; if (!PL) return;
+  const PL = inst && inst._pl; if (!PL) return; if (PL.p && PL.p.px && !PL.r.chk) setTimeout(() => check(PL.p), 900);
   const box = frame.querySelector("#iqOwn");
   if (box && PL.p) { const cmp = inst.state.cmp && PL.r.diff, im = image(PL.p.id + ":" + PL.r.k + (cmp ? ":d" : ""), PL.p), u = units(PL.r) * K0, w = PL.r.w * u, h = PL.r.h * u; im.style.cssText = `position:absolute;left:${(390 - w) / 2}px;top:${(218.4 - h) / 2}px;width:${w}px;height:${h}px;max-width:none;box-shadow:0 0 0 .5px #9AA6BD;background:#fff`; box.replaceChildren(im); }
   if (!PL.moj) return;
@@ -241,7 +246,7 @@ function form() {
   o.tgs = [tg("rep", !!p, "Zastąp poprzednią wersję", W.rep ? "Pinezki i rysunki przejdą na nowy plan. Rev. " + (p ? last(p).id : "") + " zostanie w historii." : "Będzie osobnym arkuszem, bez pinezek.", none), tg("cmp", !!p && W.rep, "Pokaż zmiany między wersjami", "Zielone: doszło. Czerwone: zniknęło.", p ? "Działa razem z „Zastąp poprzednią wersję”." : none), tg("ntf", canNtf(), "Powiadom ekipę", "Wiadomość na czacie budowy. Sam plan zostaje na Twoim telefonie.", "Ta budowa nie ma jeszcze swojego czatu.")];
   o.save = save; o.saveOp = W.blob && !W.busy ? "1" : ".6"; return o;
 }
-window.IQ.plan = { SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, lastOf, units, num, reset() { if (selfNow) { fresh(selfNow); selfNow._first = 0; } redraw(); },
+window.IQ.plan = { check, SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, lastOf, units, num, reset() { if (selfNow) { fresh(selfNow); selfNow._first = 0; } redraw(); },
   /* po edycji projektu: budowa i nazwy w zapisanych stronach, a ukryta strona przestaje byc "ostatnio otwarta" */
   async syncProj(m) { if (tm) await flush(); const D = (list || []).filter((p) => p.px && p.px.m === m.id); for (const p of D) { const g = m.pages[p.px.n - 1]; if (lastOf(p.site) === p.id && (g.hid || p.site !== m.site)) setLast(p.site, ""); p.site = m.site; p.floor = g.title; p.revs[0].name = g.title; p.revs[0].by = m.name; await put(p); } },
   async dropProj(id) { if (tm) await flush(); if (!list) await load(); try { const A = JSON.parse(localStorage.getItem("iqPlanLast") || "{}"); Object.keys(A).forEach((s) => { if (String(A[s]).startsWith("x" + id + "-")) setLast(s, ""); }); } catch {} const D = list.filter((p) => p.px && p.px.m === id); list = list.filter((p) => !D.includes(p)); await tx(["m", "f"], "readwrite", (t) => { D.forEach((p) => { t.objectStore("m").delete(p.id); t.objectStore("f").delete(p.id + ":r"); }); return t.objectStore("m").count(); }).catch(() => {}); }, join, keep, mount, calib, form, forSite, go, drop, today: iso, ago: (n) => iso(new Date(Date.now() - n * 864e5)),
