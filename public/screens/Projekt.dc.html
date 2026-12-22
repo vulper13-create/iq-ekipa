@@ -206,7 +206,7 @@ o.pd=e=>{const vp=e.currentTarget;self._vp=vp;const r=vp.getBoundingClientRect()
  const ids=Object.keys(self._P);const v=cur();
  if(ids.length===2){const a=self._P[ids[0]],b=self._P[ids[1]];self._pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,m:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},v:Object.assign({},v)};self._pen=null;self._moved=true;}
  else{self._pan={x:pt.x,y:pt.y,v:Object.assign({},v)};self._pinch=null;
-  if((self.state&&self.state.tool)==="pen"){const pp=toPlan(pt,v);self._pen={pts:[pp]};}else self._pen=null;}
+  if((self.state&&self.state.tool)==="pen"||((self.state&&self.state.tool)==="ai"&&window.IQ.pai.box(self)&&!(e.target.closest&&e.target.closest("button")))){const pp=toPlan(pt,v);self._pen={pts:[pp]};}else self._pen=null;}
 };
 o.pm=e=>{if(!self._P||!self._P[e.pointerId])return;const r=self._r;const k=self._k;const pt=PT(e,r,k);self._P[e.pointerId]=pt;
  const ids=Object.keys(self._P);
@@ -214,6 +214,7 @@ o.pm=e=>{if(!self._P||!self._P[e.pointerId])return;const r=self._r;const k=self.
   const ns=clamp(p0.v.s*d/p0.d,0.8,10);const nv={s:ns,x:m.x-(p0.m.x-p0.v.x)*ns/p0.v.s,y:m.y-(p0.m.y-p0.v.y)*ns/p0.v.s};self._live=nv;apply(nv);return;}
  if(ids.length===1){const st=self._start;if(Math.hypot(pt.x-st.x,pt.y-st.y)>6)self._moved=true;
   const t=(self.state&&self.state.tool)||"pan";
+  if(t==="ai"&&self._pen){self._pen.pts[1]=toPlan(pt,cur());const el=self._vp.querySelector("#dr"+self._sheet)||self._vp.querySelector("#drx");if(el){el.style.stroke="#7C3AED";el.style.strokeWidth=String(3/(cur().s*K0));el.setAttribute("d",window.IQ.pai.rd(self._pen.pts));}return;}
   if(t==="pen"&&self._pen){const pp=toPlan(pt,cur());const shp=(self.state&&self.state.shape)||"free";if(shp==="free")self._pen.pts.push(pp);else self._pen.pts[1]=pp;const sh=self._sheet;const el=self._vp.querySelector("#dr"+sh);if(el)el.setAttribute("d",mk(shp,self._pen.pts));return;}
   if(self._pan&&self._moved){const nv={s:self._pan.v.s,x:self._pan.v.x+(pt.x-self._pan.x),y:self._pan.v.y+(pt.y-self._pan.y)};self._live=nv;apply(nv);}}
 };
@@ -221,7 +222,8 @@ const finish=(e)=>{if(!self._P||!self._P[e.pointerId])return;const before=Object
  const left=Object.keys(self._P);const S=self.state||{};const t=S.tool||"pan";const sh=self._sheet;
  const onBtn=e.target&&e.target.closest&&e.target.closest("button");
  if(before===1&&e.type==="pointerup"){
-  if(t==="pen"&&self._pen&&self._pen.pts.length>1){const d=mk(S.shape||"free",self._pen.pts);const st=Object.assign({},S.strokes||{});st[sh]=(st[sh]||[]).concat([{c:S.pci||0,d:d}]);const el=self._vp&&self._vp.querySelector("#dr"+sh);if(el)el.setAttribute("d","");self._pen=null;self.setState({strokes:st,hist:(S.hist||[]).concat([{k:"s",sh:sh}])});}
+  if(t==="ai"&&self._pen&&self._moved&&self._pen.pts.length>1){const P=self._pen.pts;self._pen=null;window.IQ.pai.framed(self,P,cur().s);}
+  else if(t==="pen"&&self._pen&&self._pen.pts.length>1){const d=mk(S.shape||"free",self._pen.pts);const st=Object.assign({},S.strokes||{});st[sh]=(st[sh]||[]).concat([{c:S.pci||0,d:d}]);const el=self._vp&&self._vp.querySelector("#dr"+sh);if(el)el.setAttribute("d","");self._pen=null;self.setState({strokes:st,hist:(S.hist||[]).concat([{k:"s",sh:sh}])});}
   else if(!self._moved&&!onBtn&&(t==="pin"||t==="ruler"||t==="note"||t==="ai")){const pp=toPlan(pt,cur());
    if(!o.noPl&&pp.x>=0&&pp.x<=1000&&pp.y>=0&&pp.y<=560){
     if(t==="ai"){if(self._live){S.view=self._live;self._live=null;}window.IQ.pai.tap(self,pp,cur().s);}

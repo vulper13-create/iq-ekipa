@@ -73,6 +73,12 @@ export function between(g, p, q, tol) {
   const i = put(a), j = put(b); if (a.e === b.e) { const e = { a: i, b: j, w: Math.hypot(N[i].x - N[j].x, N[i].y - N[j].y) }; N[i].e.push(e); N[j].e.push(e); }
   const r = dij(h, i, j); return r && { d: r.d, p: r.p.map((k) => ({ x: N[k].x, y: N[k].y })) };
 }
+/* napisy w prostokacie B = { x0, y0, x1, y1 } i ile jest kazdego wzoru, np. "GPD/#/#-#": 13 */
+export function inside(T, B) {
+  const L = T.filter((t) => t.x >= B.x0 && t.x <= B.x1 && t.y >= B.y0 && t.y <= B.y1).sort((a, b) => a.y - b.y || a.x - b.x), M = new Map();
+  L.forEach((t) => { if (!/[A-Za-z]/.test(t.s) || !/\d/.test(t.s) || /m\s*[²2]\s*$/.test(t.s)) return; const k = t.s.replace(/\s+/g, "").replace(/\d+/g, "#"); M.set(k, (M.get(k) || 0) + 1); });
+  return { T: L.map((t) => t.s), G: [...M.entries()].filter((q) => q[1] > 1).sort((a, b) => b[1] - a[1]) };
+}
 export const area = (P) => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p.x * q.y - q.x * p.y; }, 0)) / 2;
 export const along = (P) => P.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - P[i].x, p.y - P[i].y), 0);
 
