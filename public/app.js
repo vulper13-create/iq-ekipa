@@ -4,16 +4,18 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, setDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=92";
-import "./photo-edit.js?v=92";
-import "./select-panel.js?v=92";
-import "./pills.js?v=92";
-import "./profile.js?v=92";
-import "./project.js?v=92";
-import "./plan.js?v=92";
-import "./db.js?v=92";
-import "./site-info.js?v=92";
-import "./chat-look.js?v=92";
+import { mount, show } from "./runtime.js?v=93";
+import "./photo-edit.js?v=93";
+import "./select-panel.js?v=93";
+import "./pills.js?v=93";
+import "./profile.js?v=93";
+import "./project.js?v=93";
+import "./plan.js?v=93";
+import "./db.js?v=93";
+import "./site-info.js?v=93";
+import "./chat-look.js?v=93";
+import "./msg-menu.js?v=93";
+import "./access.js?v=93";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -40,6 +42,7 @@ let site = ls.get("iqSite") || SITES[0];
 let unsub = [];
 const stop = () => { unsub.forEach((f) => f()); unsub = []; };
 
+window.IQ.token = async () => (user ? user.getIdToken() : "");
 onAuthStateChanged(auth, (u) => { user = u; render(); });
 
 const useCss = (w) => {

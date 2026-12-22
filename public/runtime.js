@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=92";
+import { S } from "./sites.js?v=93";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -317,7 +317,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=92");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=93");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -474,6 +474,8 @@ const planTab = (name) => {
 };
 export async function show(name) {
   name = planTab(name); const my = ++token;
+  const AC = window.IQ.ac;
+  if (AC && AC.locked(name)) { current = { state: {}, setState() {}, __render() { if (!AC.locked(name)) show(name); } }; AC.lock(frame, name); return; }
   let pg;
   try { pg = await load(name); }
   catch (e) { frame.innerHTML = `<div style="padding:30px;font-family:sans-serif">Nie znaleziono ekranu.<br><a href="#Main.dc.html">Wróć do początku</a></div>`; return; }
@@ -486,6 +488,7 @@ export async function show(name) {
   const tmp = document.createElement("div");
   tmp.innerHTML = pg.tpl;
   const render = () => {
+    if (AC && AC.locked(name)) { show(name); return; }
     const ae = document.activeElement;
     let idx = -1, ss = 0, se = 0;
     if (ae && frame.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
@@ -500,7 +503,7 @@ export async function show(name) {
     frame.replaceChildren(frag);
     collapsible(frame, name);
     flt(frame);
-    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {}
+    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {
@@ -515,6 +518,7 @@ export async function show(name) {
     const ss0 = inst.setState.bind(inst);
     inst.setState = (p) => { ss0(p); try { const o = {}; for (const k of PK) if (inst.state[k] !== undefined) o[k] = inst.state[k]; localStorage.setItem(key, JSON.stringify(o)); } catch {} };
   }
+  if (/^Dm/.test(name)) { const r = window.IQ.mm && window.IQ.mm.take(name); if (r) inst.state.reply = r; }
   inst.__render = render;
   current = inst;
   render();

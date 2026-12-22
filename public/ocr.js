@@ -25,6 +25,44 @@ export async function readReceipt(file, onProgress) {
   try { await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); const r = await w.recognize(cv); return enhance(parseReceipt(r.data.text)); }
   finally { try { await w.terminate(); } catch {} }
 }
+/* wyrownuje cien i slabe swiatlo: jasnosc wzgledem najblizszego otoczenia; bin = czysto czarno-biale */
+function flatten(cv, bin) {
+  const w = cv.width, h = cv.height, c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"); g.drawImage(cv, 0, 0); const im = g.getImageData(0, 0, w, h), d = im.data, W = w + 1, S = new Float64Array(W * (h + 1)), r = Math.max(12, Math.round(Math.max(w, h) / 60));
+  for (let y = 0; y < h; y++) { let a = 0; for (let x = 0; x < w; x++) { a += d[(y * w + x) * 4]; S[(y + 1) * W + x + 1] = S[y * W + x + 1] + a; } }
+  for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1); for (let x = 0; x < w; x++) {
+    const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), m = (S[y1 * W + x1] - S[y0 * W + x1] - S[y1 * W + x0] + S[y0 * W + x0]) / ((y1 - y0) * (x1 - x0)), i = (y * w + x) * 4, q = d[i] / (m || 1);
+    d[i] = d[i + 1] = d[i + 2] = bin ? (q < 0.82 ? 0 : 255) : Math.max(0, Math.min(255, (q - 0.45) * 480)); } }
+  g.putImageData(im, 0, 0); return c;
+}
+/* ponowne sprawdzenie: trzy odczyty tego samego zdjecia roznymi metodami, potem glosowanie (takze z poprzednim wynikiem) */
+export async function recheckReceipt(file, prev, onProgress) {
+  const T = await loadLib(), cv = await prepare(file); let n = 0;
+  const w = await T.createWorker("pol", 1, { logger: (m) => { if (m.status === "recognizing text" && onProgress) onProgress(Math.min(99, Math.round((n + m.progress) * 100 / 3))); } });
+  const R = []; let bad = null;
+  try {
+    for (const [mk, psm] of [[() => flatten(cv, false), "6"], [() => flatten(cv, true), "6"], [() => cv, "4"]]) {
+      try { await w.setParameters({ tessedit_pageseg_mode: psm, preserve_interword_spaces: "1" }); R.push(enhance(parseReceipt((await w.recognize(mk())).data.text))); } catch (e) { bad = e; }
+      n++;
+    }
+  } finally { try { await w.terminate(); } catch {} }
+  if (!R.length) throw bad || new Error("Nie udało się odczytać zdjęcia.");
+  return merge(prev ? [prev, ...R] : R);
+}
+const rateFits = (t, v) => [23, 8, 5].some((r) => Math.abs(t * r / (100 + r) - v) < 0.011);
+export function merge(R) {
+  const vote = (key, wt = () => 1) => { const M = new Map(); R.forEach((r) => { const v = r[key]; if (v === "" || v == null) return; M.set(v, (M.get(v) || 0) + wt(r)); }); return [...M.entries()].sort((a, b) => b[1] - a[1])[0] || ["", 0]; };
+  const o = { fixes: [], conf: [] };
+  o.nip = vote("nip", (r) => (r.nipValid ? 10 : 1))[0]; o.nipValid = nipOk(o.nip);
+  const same = R.filter((r) => r.nip === o.nip && r.seller); o.seller = (same.length ? merge1(same, "seller") : "") || vote("seller")[0];
+  const B = R.filter((r) => r.bnip && r.bnip !== o.nip); o.bnip = B.length ? (B.find((r) => r.bnipValid) || B[0]).bnip : ""; o.bnipValid = nipOk(o.bnip);
+  const t = vote("total", (r) => (r.conf && r.conf[0] ? r.conf[0].score : 1)); o.total = t[0] === "" ? null : t[0];
+  const hits = R.filter((r) => r.total === o.total).length; o.sure = o.total > 0 && (R.some((r) => r.total === o.total && r.sure) || hits >= 3); o.conf = [{ amount: o.total, score: t[1] }];
+  const v = vote("vat", (r) => (o.total > 0 && rateFits(o.total, r.vat) ? 10 : 1)); o.vat = v[0] === "" ? null : v[0];
+  o.date = vote("date")[0]; o.no = vote("no")[0]; o.pay = vote("pay")[0]; o.fuel = R.filter((r) => r.fuel).length * 2 > R.length;
+  return o;
+}
+function merge1(R, key) { const M = new Map(); R.forEach((r) => M.set(r[key], (M.get(r[key]) || 0) + 1)); return [...M.entries()].sort((a, b) => b[1] - a[1])[0][0]; }
 const money = (s) => { const m = String(s).match(/(\d{1,6})[.,\s](\d{2})(?!\d)/); return m ? parseFloat(m[1] + "." + m[2]) : null; };
 const allMoney = (line) => [...String(line).matchAll(/(\d{1,6})\s?[.,]\s?(\d{2})(?!\d)/g)].map((m) => parseFloat(m[1] + "." + m[2]));
 export function nipOk(n) { const d = String(n).replace(/\D/g, ""); if (d.length !== 10) return false; const w = [6, 5, 7, 2, 3, 4, 5, 6, 7]; let s = 0; for (let i = 0; i < 9; i++) s += w[i] * +d[i]; return s % 11 === +d[9]; }
