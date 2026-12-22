@@ -1,38 +1,34 @@
-// Zolty przycisk szybkiej wiadomosci: mozna go przesunac palcem. Miejsce jest jedno dla calej aplikacji, liczone od dolnego menu. Czerwony krzyzyk w otwartym oknie usuwa przycisk, wraca w Personalizacji.
-const SEL = 'button[data-fab]', S = 46, PAD = 6;
-const saved = () => { try { const v = JSON.parse(localStorage.getItem("iqFab2") || "null"); return v && v.fx >= 0 && v.up >= 0 ? v : null; } catch { return null; } }, bar = () => { const b = fr.querySelector(".tabs"); return fr.offsetHeight - (b ? b.offsetHeight : 76); };
-let name0 = "", drag = null, fr = null, mute = 0;
-/* dozwolone miejsce: pod naglowkiem i nad dolnym paskiem, w jednostkach ramki (390 px szerokosci) */
-const room = () => { const h = fr.offsetHeight, t = fr.querySelector(".top"), b = fr.querySelector(".tabs"); return { x0: PAD, x1: fr.offsetWidth - S - PAD, y0: (t ? t.offsetTop + t.offsetHeight : 60) + PAD, y1: h - (b ? b.offsetHeight : 76) - S - PAD }; };
-const put = (e, x, y) => { const R = room(); x = Math.max(R.x0, Math.min(R.x1, x)); y = Math.max(R.y0, Math.min(R.y1, y)); e.style.left = x + "px"; e.style.top = y + "px"; e.style.right = e.style.bottom = "auto"; return { x, y }; };
-function mount(frame, name) {
-  fr = frame; name0 = name; const e = frame.querySelector("button[data-fabx]"); if (!e) return; const open = e.style.width !== S + "px";
-  if (!open && !window.IQ.ac.shown("f:fab")) { e.style.display = "none"; return; }
-  if (open) return void bin(e); /* otwarte okno: przycisk jest wtedy krzyzykiem w rogu okna */
-  e.dataset.fab = "1"; e.style.touchAction = "none"; const vp = frame.querySelector("#vp");
-  if (vp && frame.querySelector('[data-ans], .npsh, [aria-label="Zamknij narzędzie AI"]')) { e.style.display = "none"; return; } /* nie zaslania odpowiedzi AI */
-  if (drag && drag.on) return void put(e, drag.x, drag.y); const p = saved(); if (p) return void put(e, p.fx * fr.offsetWidth, bar() - p.up);
-  if (vp) { let y = vp.offsetHeight, q = vp; while (q && q !== frame) { y += q.offsetTop; q = q.offsetParent; } const b = frame.querySelector(".body"); put(e, 390, y - (b ? b.scrollTop : 0) - S - 8); } /* na planie: nad narzedziami, zeby nie zaslaniac Cofnij */
+// Zolty przycisk szybkiej wiadomosci: stale miejsce, bez przesuwania. Na planie stoi przy wysylaniu szkicow, na innych ekranach w prawym dolnym rogu.
+// W otwartym oknie: zielona sluchawka dzwoni do wybranej osoby, "Edytuj" ustawia domyslnego odbiorce i przypiete osoby.
+const F = "'Plus Jakarta Sans',sans-serif", S = 46, BOSS = "Jarosław L."; try { localStorage.removeItem("iqFab2"); localStorage.removeItem("iqFab"); } catch {}
+const lj = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : null; } catch { return null; } }, sj = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); return true; } catch { window.IQ.toast("Nie zapisano. Brak miejsca w telefonie."); return false; } };
+const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; }, crew = () => window.IQ.crewOf();
+/* domyslni odbiorcy (na poczatku kierownik) i przypiete osoby (null = najczestsze rozmowy) */
+const to = () => { const C = crew(); return (lj("iqQDef") || [BOSS]).filter((n) => C.includes(n)); }, pins = () => { const C = crew(), P = (lj("iqQPin") || []).filter((n) => C.includes(n)); return P.length ? P : null; };
+function mount(frame) {
+  const e = frame.querySelector("button[data-fabx]"); if (!e) return; const open = e.style.width !== S + "px"; if (!open && !window.IQ.ac.shown("f:fab")) { e.style.display = "none"; return; }
+  if (!open) { const v = e.querySelector("svg"); if (v) v.innerHTML = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>'; }
+  if (open) return void phone(e); /* otwarte okno: przycisk jest wtedy krzyzykiem w rogu okna */
+  e.dataset.fab = "1"; const vp = frame.querySelector("#vp"); if (!vp) return;
+  const s = vp.querySelector('[aria-label="Zapisz lub wyślij rysunek"]'); if (!s) return; e.style.cssText = "flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#FFC93C;color:#14213D;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(20,33,61,.25);cursor:pointer"; const v = e.querySelector("svg"); if (v) { v.setAttribute("width", 20); v.setAttribute("height", 20); } s.after(e);
 }
-const at = (ev) => { const r = fr.getBoundingClientRect(), k = r.width / fr.offsetWidth || 1; return { x: (ev.clientX - r.left) / k, y: (ev.clientY - r.top) / k }; };
-document.addEventListener("pointerdown", (ev) => { const e = ev.target.closest && ev.target.closest(SEL); if (!e || !fr || drag) return; const p = at(ev); drag = { id: ev.pointerId, dx: p.x - e.offsetLeft, dy: p.y - e.offsetTop, sx: p.x, sy: p.y, on: false, x: e.offsetLeft, y: e.offsetTop }; }, true);
-document.addEventListener("pointermove", (ev) => {
-  if (!drag || ev.pointerId !== drag.id) return; const p = at(ev); if (!drag.on && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 8) return; const e = fr.querySelector(SEL); if (!e) return;
-  if (!drag.on) { drag.on = true; try { navigator.vibrate && navigator.vibrate(12); } catch {} } ev.preventDefault(); Object.assign(drag, put(e, p.x - drag.dx, p.y - drag.dy)); e.style.boxShadow = "0 12px 26px rgba(20,33,61,.5)"; e.style.transform = "scale(1.12)";
-}, { capture: true, passive: false });
-const end = (ev) => {
-  if (!drag || ev.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return; mute = Date.now(); const e = fr.querySelector(SEL); if (e) { e.style.boxShadow = "0 6px 16px rgba(20,33,61,.35)"; e.style.transform = ""; }
-  try { localStorage.setItem("iqFab2", JSON.stringify({ fx: d.x / fr.offsetWidth, up: bar() - d.y })); localStorage.removeItem("iqFab"); } catch {}
-};
-document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
-/* po przesunieciu puszczenie palca nie otwiera wiadomosci */
-document.addEventListener("click", (ev) => { if (Date.now() - mute < 120 && ev.target.closest && ev.target.closest(SEL)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
-["selectstart", "dragstart"].forEach((t) => document.addEventListener(t, (ev) => { if (drag) ev.preventDefault(); }, true)); /* myszka na komputerze */
-/* maly czerwony krzyzyk obok zamykania: usuwa przycisk ze wszystkich ekranow */
-function bin(e) {
-  const b = document.createElement("button"); b.setAttribute("aria-label", "Usuń żółty przycisk z ekranów"); b.dataset.fabdel = "1"; b.style.cssText = `position:absolute;right:${parseFloat(e.style.right) + e.offsetWidth + 6}px;bottom:${parseFloat(e.style.bottom) + 1}px;width:40px;height:40px;border:0;background:none;padding:0;display:grid;place-items:center;z-index:70;cursor:pointer`;
-  b.innerHTML = '<span style="width:22px;height:22px;border-radius:50%;background:#D22F3A;display:grid;place-items:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></span>';
-  b.addEventListener("click", () => { if (window.IQ.ac.shown("f:fab")) window.IQ.ac.flip("f:fab"); e.click(); window.IQ.toast("Usunięto przycisk. Wróci w: Ustawienia → Personalizacja."); }); e.after(b);
+const num = (n) => String(window.IQ.db.osoba(n).t || "").replace(/[^\d+]/g, ""), dial = (t) => { const a = document.createElement("a"); a.href = "tel:" + t; a.click(); };
+function phone(e) {
+  const b = el("button", `position:absolute;right:${parseFloat(e.style.right) + 52}px;bottom:${e.style.bottom};width:42px;height:42px;border-radius:50%;border:0;background:#15935B;color:#fff;display:grid;place-items:center;padding:0;z-index:70;box-shadow:0 6px 16px rgba(20,33,61,.3);cursor:pointer`); b.setAttribute("aria-label", "Zadzwoń do wybranej osoby");
+  b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>'.replace(/\.500/g, ".5");
+  b.addEventListener("click", () => { const C = crew(), L = (window.IQ.fab.sel || []).filter((n) => C.includes(n)); if (L.length === 1) return call(L[0]); if (!L.length) return window.IQ.toast("Najpierw wybierz osobę, do której dzwonisz."); const D = window.IQ.L.sheet("Do kogo dzwonisz?", null, null); D.x.textContent = "Anuluj"; L.forEach((n) => { const q = el("button", `flex:none;min-height:48px;border:0;border-radius:99px;background:#E4F4EC;color:#0B5F43;font:800 15px ${F};cursor:pointer`, n); q.addEventListener("click", () => { D.close(true); call(n); }); D.b.append(q); }); }); e.after(b);
 }
-window.addEventListener("resize", () => requestAnimationFrame(() => { if (fr && fr.isConnected && !drag && fr.querySelector(SEL)) mount(fr, name0); }));
-window.IQ.fab = { mount };
+/* bez numeru: pytam o niego raz i zapisuje przy osobie */
+function call(n) {
+  const t = num(n); if (t.length > 5) return dial(t); const D = window.IQ.L.sheet("Brak numeru", n, null), i = el("input", `flex:none;box-sizing:border-box;width:100%;height:48px;border:1px solid #C9D2E3;border-radius:14px;padding:0 14px;font:700 18px ${F};color:#14213D;background:#fff`), b = el("button", `flex:none;min-height:48px;border:0;border-radius:99px;background:#15935B;color:#fff;font:800 15px ${F};cursor:pointer`, "Zapisz i zadzwoń"); D.x.textContent = "Anuluj"; i.type = "tel"; i.inputMode = "tel"; i.placeholder = "Numer telefonu"; i.setAttribute("aria-label", "Numer telefonu: " + n);
+  b.addEventListener("click", () => { const v = i.value.trim(), d = v.replace(/[^\d+]/g, ""); if (d.length < 6) return i.focus(); if (!window.IQ.db.put("person", { id: n, t: v })) return; D.close(true); dial(d); }); D.b.append(i, b, el("div", `font:600 12.5px/1.4 ${F};color:#4A5568`, "Numer zapisze się w tym telefonie, w profilu osoby.")); i.focus();
+}
+function edit() {
+  const D = window.IQ.L.sheet("Szybka wiadomość", "Zapisane w tym telefonie", () => window.IQ.redraw()), box = el("div", "display:flex;flex-direction:column;gap:8px"); D.x.textContent = "Gotowe"; D.b.append(box); const C = crew(); let dflt = to(), pin = pins() || [];
+  const row = (t, s, L, lab, go) => { const g = el("div", "display:flex;flex-wrap:wrap;gap:6px"); g.setAttribute("role", "group"); g.setAttribute("aria-label", t); L.forEach(([n, on]) => { const b = el("button", `border:2px solid ${on ? "#14213D" : "#C9D2E3"};border-radius:99px;min-height:38px;padding:0 13px;background:${on ? "#14213D" : "#fff"};color:${on ? "#fff" : "#14213D"};font:700 13px ${F};cursor:pointer`, n); b.setAttribute("aria-pressed", on); b.addEventListener("click", () => { go(n); draw(); }); g.append(b); }); box.append(el("div", `font:800 14px ${F};color:#14213D;margin-top:4px`, t), el("div", `font:600 12.5px/1.35 ${F};color:#4A5568;margin-top:-4px`, s), g); };
+  const draw = () => { const y = D.b.scrollTop; box.replaceChildren();
+    row("Domyślnie do", "Zaznaczone od razu po otwarciu okna.", C.map((n) => [n, dflt.includes(n)]), "", (n) => { dflt = dflt.includes(n) ? dflt.filter((x) => x !== n) : dflt.concat([n]); sj("iqQDef", dflt); });
+    row("Przypięte osoby", pin.length ? "Wybrane: " + pin.length + " z 3." : "Teraz automatycznie: osoby, z którymi piszesz najczęściej.", [["Automatycznie", !pin.length]].concat(C.map((n) => [n, pin.includes(n)])), "", (n) => { if (n === "Automatycznie") pin = []; else if (pin.includes(n)) pin = pin.filter((x) => x !== n); else if (pin.length > 2) return window.IQ.toast("Możesz przypiąć 3 osoby. Najpierw odznacz jedną."); else pin = pin.concat([n]); sj("iqQPin", pin.length ? pin : null); }); D.b.scrollTop = y; };
+  draw();
+}
+window.IQ.fab = { mount, to, pins, edit, sel: [] };

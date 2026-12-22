@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=103";
+import { S } from "./sites.js?v=104";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -321,7 +321,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=103");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=104");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -351,15 +351,22 @@ function side() {
     '<div style="margin-top:auto;font:500 12px sans-serif;opacity:.7">Wersja komputerowa</div>';
 }
 const isFull = () => !!frame.querySelector('button[aria-label="Zamknij pełny ekran"]'); let wasFull = false, fullH = 0;
+/* kat obrotu ekranu: 0 pion, 90 i 270 to poziom w jedna i w druga strone */
+const angle = () => { const o = window.screen && window.screen.orientation, a = o && typeof o.angle === "number" ? o.angle : window.orientation || 0; return (Math.round(a / 90) * 90 + 360) % 360; };
+/* pelny ekran planu: chowam pasek przegladarki i blokuje obracanie. Gdy telefon na to nie pozwala, rysunek i tak stoi w tym samym miejscu na szkle (fit) */
+let fsOwn = false; const lockScreen = (on) => {
+  const d = document, h = d.documentElement, o = window.screen && window.screen.orientation, lk = () => { try { const p = o && o.lock && o.lock("portrait-primary"); if (p && p.catch) p.catch(() => {}); } catch {} }; if (!window.matchMedia("(pointer: coarse)").matches) return;
+  try { if (on) { if (d.fullscreenElement) return lk(); const f = h.requestFullscreen || h.webkitRequestFullscreen; if (!f) return; const p = f.call(h); fsOwn = true; if (p && p.then) p.then(lk, () => { fsOwn = false; }); else lk(); } else { if (o && o.unlock) o.unlock(); if (fsOwn && d.fullscreenElement) { const p = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (p && p.catch) p.catch(() => {}); } fsOwn = false; } } catch {}
+};
 function fit() {
   const d = isDesk(), vv = window.visualViewport, vw = window.innerWidth, vh = Math.round((vv && vv.height) || window.innerHeight);
   const phone = !d && vw < 700;
   root.style.boxSizing = "border-box";
   /* pelny ekran planu na obroconym telefonie: plan zostaje w tym samym miejscu na szkle i wypelnia ekran, zamiast zmalec */
-  const up = !d && !phone && vw > window.innerHeight && window.innerHeight < 600 && isFull(); window.IQ.up = up;
+  const up = !d && !phone && vw > window.innerHeight && window.innerHeight < 600 && isFull(), flip = up && angle() === 270; window.IQ.up = up; window.IQ.flip = flip;
   if (up) {
     const s = window.innerHeight / FRAME_W, H = vw / s;
-    frame.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;width:" + FRAME_W + "px;height:" + H + "px;--fh:" + H + "px;transform:translate(0," + window.innerHeight + "px) rotate(-90deg) scale(" + s + ")";
+    frame.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;width:" + FRAME_W + "px;height:" + H + "px;--fh:" + H + "px;transform:" + (flip ? "translate(" + vw + "px,0) rotate(90deg)" : "translate(0," + window.innerHeight + "px) rotate(-90deg)") + " scale(" + s + ")";
     root.style.paddingLeft = ""; root.style.background = "#fff"; frame.classList.remove("kb"); return side();
   }
   if (phone) {
@@ -381,6 +388,7 @@ export function mount() {
   root.innerHTML = `<div id="frame"></div>`;
   frame = document.getElementById("frame");
   fit(); formsWire(frame);
+  window.IQ.lock = lockScreen; window.IQ.angle = angle; try { window.screen.orientation.addEventListener("change", fit); } catch {} window.addEventListener("orientationchange", () => setTimeout(fit, 60));
   window.addEventListener("resize", fit); if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
   /* niektore przegladarki po schowaniu paska adresu nie zglaszaja nowej wysokosci: sprawdzam ja tez przy dotknieciu i chwile po zmianie */
   let seen = ""; const again = () => { const v = window.visualViewport, k = window.innerWidth + "x" + Math.round((v && v.height) || window.innerHeight); if (k !== seen) { seen = k; fit(); } }; window.addEventListener("resize", () => [150, 500].forEach((t) => setTimeout(again, t))); root.addEventListener("pointerdown", again, true); root.addEventListener("pointerup", () => setTimeout(again, 350), true);
@@ -517,7 +525,7 @@ export async function show(name) {
     for (const c of tmp.childNodes) walk(c, vals, frag);
     frame.replaceChildren(frag);
     anim().forEach(([e, n, c]) => { if (c === "infinite") e.style.animationDelay = "-" + Math.round(performance.now()) + "ms"; else if (was.has(n)) e.style.animationName = "none"; });
-    if (isFull() !== wasFull) { wasFull = !wasFull; if (window.innerWidth >= 700) fit(); }
+    if (isFull() !== wasFull) { wasFull = !wasFull; lockScreen(wasFull); if (window.innerWidth >= 700) fit(); }
     collapsible(frame, name);
     flt(frame);
     forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame); } catch (e) { console.warn("kolo", e); } try { window.IQ.tp.mount(frame); } catch (e) { console.warn("godziny", e); } try { window.IQ.board.mount(frame); } catch (e) { console.warn("tablica", e); } try { window.IQ.day.mount(frame); } catch (e) { console.warn("dzien", e); } try { window.IQ.fab.mount(frame, name); } catch (e) { console.warn("przycisk", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
@@ -878,7 +886,7 @@ window.IQ.chat = {
   probe(from) { if (!L.on) return false; chPost("dm_" + slug(L.me), { name: from, text: "🔔 Próba powiadomienia, można zignorować.", st: null, cid: cid(), to: L.me }); return true; },
   hrefOf: chHrefOf, nameOf: chNameOf, keyOf: (n) => (chGroupsAll().find((g) => g.name === n) || {}).key,
   /* zdjecia z szybkiej wiadomosci czekaja tu do wyslania */
-  qph(f) { if (f) (this._q = this._q || []).push(small(f, 900).catch(() => "")); },
+  qph(f, M = 900) { if (f) (this._q = this._q || []).push(small(f, M).catch(() => "")); },
   start(db, fs, me) {
     if (L.on) return; L.db = db; L.fs = fs; L.me = me; L.on = true;
     chGroupsAll().forEach((g) => chListen(g.gid, g.key, false));
@@ -1190,5 +1198,8 @@ new MutationObserver(() => { document.querySelectorAll('#frame textarea[aria-lab
 document.addEventListener("keydown", (e) => { const t = e.target; if (e.key === "Enter" && t && t.tagName === "INPUT" && t.getAttribute("aria-label") === "Szukaj w czacie") { e.preventDefault(); t.blur(); } }, true);
 document.addEventListener("click", (e) => { const q = document.querySelector('#frame input[aria-label="Szukaj w czacie"]'); if (q && e.target !== q && q.parentElement && q.parentElement.contains(e.target)) { e.preventDefault(); q.blur(); } }, true);
 
+/* ptaszek albo Enter na klawiaturze zamyka ja; w polach czatu Enter dziala po staremu (tam jest textarea) */
+document.addEventListener("keydown", (e) => { const t = e.target; if (e.key === "Enter" && !e.defaultPrevented && t && t.tagName === "INPUT" && !/^(checkbox|radio|button|submit|file|range)$/.test(t.type)) { const l = t.getAttribute("aria-label"), off = () => { const a = document.activeElement; if (a && a.tagName === "INPUT" && (a === t || (l && a.getAttribute("aria-label") === l))) a.blur(); }; /* ekran moze sie w tym czasie przerysowac i oddac fokus nowemu polu */ [0, 40, 120].forEach((d) => setTimeout(off, d)); } });
+document.addEventListener("focusin", (e) => { const t = e.target; if (t && t.tagName === "INPUT" && !t.enterKeyHint) t.enterKeyHint = "done"; });
 /* klawiatura: aktywne pole przewijane na srodek widocznego obszaru */
 document.addEventListener("focusin", (e) => { const t = e.target; if (!t || !t.closest || !t.closest("#frame") || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return; setTimeout(() => { try { t.scrollIntoView({ block: "center", behavior: "smooth" }); } catch {} }, 350); });

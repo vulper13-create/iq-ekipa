@@ -22,10 +22,14 @@ const nearPt = (P, p, t) => { let j = -1, d = t; P.forEach((q, i) => { const e =
 const mids = (P, s) => P.slice(1).map((b, i) => ({ k: i + 1, x: (b.x + P[i].x) / 2, y: (b.y + P[i].y) / 2, l: d2(b, P[i]) * s * K0 })).filter((q) => q.l > 64);
 const ok = (p) => ({ x: Math.max(0, Math.min(1000, p.x)), y: Math.max(0, Math.min(560, p.y)) });
 
+/* pigulka z dlugoscia pod palcem (napis stoi 24 px nad srodkiem linii); wybranej linii nie ma na planie */
+const pillAt = (self, p, s) => { const v = self._vp, L = list(self.state, self._sheet); if (!v) return -1; let r = -1; v.querySelectorAll("[data-ml]").forEach((e) => { const i = +e.dataset.ml; if (!L[i]) return; const c = mid(pts(L[i])); if (Math.abs((p.x - c.x) * s * K0) < e.offsetWidth / 2 + 3 && Math.abs((p.y - c.y) * s * K0 + 24) < 14) r = i; }); return r; };
+/* punkt istniejacego pomiaru blisko palca: nowy punkt trasy staje dokladnie na nim */
+const onto = (self, p, s) => { let b = null; list(self.state, self._sheet).forEach((m) => { const P = pts(m), n = nearPt(P, p, 16 / (s * K0)); if (n && (!b || n.d < b.d)) b = { d: n.d, x: P[n.j].x, y: P[n.j].y }; }); return b ? { x: b.x, y: b.y } : ok(p); };
 /* palec na punkcie: zaczynam przesuwanie; na malym plusie w polowie odcinka: nowy punkt */
 function down(self, p, s) {
-  const S = self.state, sh = self._sheet, L = list(S, sh), q = picked(S, sh), t = (q && q.go ? 14 : 24) / (s * K0); self._md = null; if (S.pend) return;
-  if (q) { const P = pts(L[q.i]), n = nearPt(P, p, t); if (n) { self._md = { sh, i: q.i, j: n.j, P: P.map((x) => ({ ...x })), at: p, el: "p" + n.j }; return; }
+  const S = self.state, sh = self._sheet, L = list(S, sh), q = picked(S, sh), t = (q && q.go ? 14 : 24) / (s * K0); self._md = null; if (S.pend || (!(q && q.go) && pillAt(self, p, s) >= 0)) return;
+  if (q) { const P = pts(L[q.i]), n = nearPt(P, p, t); if (n) { self._md = { sh, i: q.i, j: n.j, P: P.map((x) => ({ ...x })), at: p, el: "p" + n.j, add: !!q.go, was: q.j }; return; }
     const m = mids(P, s).map((x) => ({ x, d: d2(p, x) })).filter((x) => x.d < t * 0.8).sort((a, b) => a.d - b.d)[0]; if (m) { const N = P.map((x) => ({ ...x })); N.splice(m.x.k, 0, { x: m.x.x, y: m.x.y }); self._md = { sh, i: q.i, j: m.x.k, P: N, at: p, el: "m" + m.x.k, ins: true }; return; } if (q.go) return; }
   let b = null; L.forEach((m, i) => { const P = pts(m), n = nearPt(P, p, t); if (n && (!b || n.d < b.d)) b = { i, j: n.j, d: n.d, P }; }); if (b) self._md = { sh, i: b.i, j: b.j, P: b.P.map((x) => ({ ...x })), at: p, el: "" };
 }
@@ -41,12 +45,18 @@ function move(self, p) { const m = self._md; if (!m) return; if (!m.o) m.o = { .
 /* koniec dotkniecia punktu; true: obsluzone */
 function up(self, moved, good) {
   const m = self._md; if (!m) return false; self._md = null; const q = picked(self.state, m.sh), go = !!(q && q.i === m.i && q.go);
-  if (!good) { upd(self); return true; } const ms = { sh: m.sh, i: m.i, j: m.j, go }; if (moved || m.ins) put(self, m.sh, m.i, m.P, ms); else self.setState({ ms }); return true;
+  if (!good) { upd(self); return true; }
+  if (!moved && !m.ins && q && q.i === m.i) { /* dotkniecie punktu: w trakcie trasy dociaga do niego linie, na ostatnim konczy; drugi koniec trasy ja zamyka */
+    const P = pts(list(self.state, m.sh)[m.i]).map((x) => ({ ...x })), e = P.length - 1, shut = d2(P[0], P[e]) < 0.01; if (m.add && m.j === e) { self.setState({ ms: { sh: m.sh, i: m.i, j: e, go: false } }); return true; }
+    const ends = e > 1 && !shut && ((m.was === e && m.j === 0) || (m.was === 0 && m.j === e)); if (m.add || ends) { const o = m.was === 0 && !m.add ? P[0] : P[m.j], cl = m.add ? m.j === 0 : true; put(self, m.sh, m.i, P.concat([{ x: o.x, y: o.y }]), { sh: m.sh, i: m.i, j: e + 1, go: !cl }); if (cl) window.IQ.toast("Trasa zamknięta."); return true; }
+  }
+  const ms = { sh: m.sh, i: m.i, j: m.j, go }; if (moved || m.ins) put(self, m.sh, m.i, m.P, ms); else self.setState({ ms }); return true;
 }
 const upd = (self) => self.setState({ _r: Date.now() });
 /* dotkniecie planu: kolejny punkt, wybor istniejacej linii albo poczatek nowej */
 function tap(self, p, s) {
-  const S = self.state, sh = self._sheet, L = list(S, sh), q = picked(S, sh), pe = S.pend, n = ok(p);
+  const S = self.state, sh = self._sheet, L = list(S, sh), q = picked(S, sh), pe = S.pend, n = (q && q.go) || (pe && pe.sh === sh) ? onto(self, p, s) : ok(p);
+  if (!(q && q.go) && !(pe && pe.sh === sh)) { const k = pillAt(self, p, s); if (k >= 0) { save(self, sh, L.filter((x, i) => i !== k), null); window.IQ.toast("Usunięto pomiar. Strzałka ↶ cofa."); return; } }
   if (q && q.go) { const P = pts(L[q.i]).concat([n]); return put(self, sh, q.i, P, { ...q, j: P.length - 1 }); }
   if (pe && pe.sh === sh) { if (d2(pe, n) * s * K0 < 5) return; return save(self, sh, L.concat([item([{ x: pe.x, y: pe.y }, n])]), { sh, i: L.length, j: 1, go: !!S.mRoute }, { pend: null }); }
   let b = null; L.forEach((m, i) => { const P = pts(m); for (let k = 1; k < P.length; k++) { const d = seg(p, P[k - 1], P[k]); if (d < 14 / (s * K0) && (!b || d < b.d)) b = { i, d }; } }); if (b) return self.setState({ ms: { sh, i: b.i, j: null, go: false } });
@@ -68,7 +78,7 @@ function ui(self, c) {
   o.measLabels = L.map((m, i) => { const p = mid(pts(m)); return { i, left: p.x * K0, top: TOP + p.y * K0, label: total(pts(m), mpu) }; }).filter((m) => !q || m.i !== q.i); /* dlugosc wybranej jest w okienku */
   o.msX = L.flatMap((m, i) => pts(m).map((p, j) => ({ id: i + ":" + j, a: p.a, left: p.x * K0, top: TOP + p.y * K0, t: xt(p.a || 0) })).filter((p) => p.a));
   o.msH = sel ? sel.map((p, j) => ({ id: "p" + j, left: p.x * K0, top: TOP + p.y * K0, w: j === q.j ? 24 : 18, h: -(j === q.j ? 12 : 9), bg: j === q.j ? "#FFC93C" : GRN, bd: j === q.j ? "#14213D" : "#fff", t: "" })).concat(q.go ? [] : mids(sel, c.view.s).map((p) => ({ id: "m" + p.k, left: p.x * K0, top: TOP + p.y * K0, w: 20, h: -10, bg: "#fff", bd: GRN, t: "+" }))) : [];
-  o.msOn = !!q; o.msHint = on && !q; o.msHt = S.pend && S.pend.sh === sh ? "Dotknij drugiego punktu" : S.mRoute ? "Dotknij początku trasy" : "Dotknij pierwszego punktu"; const e = sel ? extra(sel) : 0;
+  o.msOn = !!q; o.msRow = !!sel && (sel.length > 2 || !!S.mRoute || !!q.go || extra(sel) > 0); o.msHint = on && !q; o.msHt = S.pend && S.pend.sh === sh ? "Dotknij drugiego punktu" : S.mRoute ? "Dotknij początku trasy" : "Dotknij pierwszego punktu"; const e = sel ? extra(sel) : 0;
   o.msT = sel ? total(sel, mpu) : ""; o.msSub = !sel ? "" : !mpu ? "Podaj prawdziwą długość: Kalibruj" : (sel.length > 2 ? sel.length + " pkt" : "Odcinek") + (q.go ? " · dotykaj kolejnych punktów" : " · przesuń punkt palcem"); o.msE = e ? xt(e) : "0 " + UN.u; o.msEo = e ? 1 : 0.4; o.msLo = sel && sel.length > 2 ? 1 : 0.4;
   o.msAdd = () => add(self, 1); o.msSubt = () => add(self, -1); o.msLess = () => less(self); o.msGoBg = q && q.go ? "#14213D" : "#E3E8F2"; o.msGoFg = q && q.go ? "#fff" : "#14213D"; o.msGo = () => { const m = picked(self.state, sh); if (m) self.setState({ ms: { ...m, go: !m.go } }); };
   o.msFix = () => fix(self); o.msFo = c.PL.p && c.PL.p.px ? 1 : 0.4; o.msDel = () => { const m = picked(self.state, sh); if (m) save(self, sh, list(self.state, sh).filter((x, i) => i !== m.i), null); }; o.msEnd = () => self.setState({ ms: null, pend: null });
@@ -82,7 +92,7 @@ let busy = false;
 async function fix(self) {
   const S0 = self.state, PL = self._pl, sh = self._sheet, q = picked(S0, sh), toast = window.IQ.toast; if (!q || busy) return; if (!PL.p || !PL.p.px) return toast("Ten plan to zdjęcie albo rysunek pokazowy, nie ma linii do przyciągania."); if (!PL.mpu) return toast("Najpierw ustaw miarę: Kalibruj."); busy = true;
   try {
-    const u = PL.mpu, src = pts(list(S0, sh)[q.i]), D = await window.IQ.pai.data(PL.p), W = await import("./plan-walls.js?v=103"), P = D.S.map((s) => ({ c: s[4], S: [[s[0], s[1], s[2], s[3], 0]] })), [H, V] = W.plain(P, u).map((K) => K.filter((l) => l.b - l.a > 0.18)); if (H.length + V.length < 4) return toast("Nie widzę na tym planie linii do przyciągania.");
+    const u = PL.mpu, src = pts(list(S0, sh)[q.i]), D = await window.IQ.pai.data(PL.p), W = await import("./plan-walls.js?v=104"), P = D.S.map((s) => ({ c: s[4], S: [[s[0], s[1], s[2], s[3], 0]] })), [H, V] = W.plain(P, u).map((K) => K.filter((l) => l.b - l.a > 0.18)); if (H.length + V.length < 4) return toast("Nie widzę na tym planie linii do przyciągania.");
     const R = 0.6, C = src.map((p) => { const x = p.x * u, y = p.y * u, o = [{ x, y, k: 0, w: 0.55 }], h = H.filter((l) => Math.abs(l.c - y) < R && l.a < x + R && l.b > x - R), v = V.filter((l) => Math.abs(l.c - x) < R && l.a < y + R && l.b > y - R);
       h.forEach((a) => v.forEach((b) => { if (b.c < a.a - 0.03 || b.c > a.b + 0.03 || a.c < b.a - 0.03 || a.c > b.b + 0.03) return; const d = Math.hypot(b.c - x, a.c - y); if (d < R) o.push({ x: b.c, y: a.c, k: 2, w: d }); }));
       h.forEach((a) => { const d = Math.abs(a.c - y); if (d < 0.35 && a.a <= x && a.b >= x) o.push({ x, y: a.c, k: 1, w: d + 0.28 }); }); v.forEach((b) => { const d = Math.abs(b.c - x); if (d < 0.35 && b.a <= y && b.b >= y) o.push({ x: b.c, y, k: 1, w: d + 0.28 }); }); return o.sort((a, b) => a.w - b.w).slice(0, 24); });
