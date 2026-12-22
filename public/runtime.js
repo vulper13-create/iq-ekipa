@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=93";
+import { S } from "./sites.js?v=94";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -17,7 +17,7 @@ const SITE_LOC = { "Hala Wilanów": [52.1573, 21.0907], "Światłowód Ursynów"
 const lj = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || d); } catch { return JSON.parse(d); } };
 const pad2 = (n) => ("0" + n).slice(-2);
 const nowStr = () => { const d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()); };
-const toast = (t) => { let n = document.getElementById("iqToast"); if (!n) { n = document.createElement("div"); n.id = "iqToast"; n.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14213D;color:#fff;font:700 13px sans-serif;padding:10px 16px;border-radius:14px;z-index:99999;max-width:80%"; document.body.appendChild(n); } n.textContent = t; n.style.display = "block"; clearTimeout(n._t); n._t = setTimeout(() => (n.style.display = "none"), 2600); };
+const toast = (t) => { let n = document.getElementById("iqToast"); if (!n) { n = document.createElement("div"); n.id = "iqToast"; n.style.cssText = "pointer-events:none;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#14213D;color:#fff;font:700 13px sans-serif;padding:10px 16px;border-radius:14px;z-index:99999;max-width:80%"; document.body.appendChild(n); } n.textContent = t; n.style.display = "block"; clearTimeout(n._t); n._t = setTimeout(() => (n.style.display = "none"), 2600); };
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("iqFiles", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const idbPut = async (id, blob) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("f", "readwrite"); t.objectStore("f").put(blob, id); t.oncomplete = res; t.onerror = () => rej(t.error); }); };
 const idbGet = async (id) => { const db = await idb(); return new Promise((res) => { const r = db.transaction("f").objectStore("f").get(id); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); };
@@ -317,7 +317,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=93");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=94");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -503,7 +503,7 @@ export async function show(name) {
     frame.replaceChildren(frag);
     collapsible(frame, name);
     flt(frame);
-    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
+    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame); } catch (e) { console.warn("kolo", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {

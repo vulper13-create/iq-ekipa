@@ -1,0 +1,94 @@
+// Geometria rzutu: linie i teksty z PDF w jednostkach planu (1000 x 560). Czyste funkcje, bez ekranu i sieci.
+const mul = (m, t) => [m[0] * t[0] + m[2] * t[1], m[1] * t[0] + m[3] * t[1], m[0] * t[2] + m[2] * t[3], m[1] * t[2] + m[3] * t[3], m[0] * t[4] + m[2] * t[5] + m[4], m[1] * t[4] + m[3] * t[5] + m[5]];
+/* linie rysowane kreska: [x1, y1, x2, y2, kolor]; base = przeksztalcenie strony na jednostki planu */
+export function lines(ops, O, base) {
+  const S = []; let m = base, col = 0; const st = []; let path = null;
+  const pt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+  const add = (a, b) => { if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-3) path.push([a[0], a[1], b[0], b[1], 0]); };
+  ops.fnArray.forEach((f, i) => {
+    const a = ops.argsArray[i];
+    if (f === O.save) st.push([m, col]); else if (f === O.restore) { const q = st.pop(); if (q) [m, col] = q; } else if (f === O.transform) m = mul(m, a);
+    else if (f === O.paintFormXObjectBegin) { st.push([m, col]); if (a && a[0]) m = mul(m, a[0]); } else if (f === O.paintFormXObjectEnd) { const q = st.pop(); if (q) [m, col] = q; }
+    else if (f === O.setStrokeRGBColor) col = (a[0] << 16) | (a[1] << 8) | a[2];
+    else if (f === O.constructPath) {
+      path = path || []; const [T, V] = a; let k = 0, c = [0, 0], s = c;
+      for (const t of T) {
+        if (t === O.rectangle) { const x = V[k++], y = V[k++], w = V[k++], h = V[k++], q = [pt(x, y), pt(x + w, y), pt(x + w, y + h), pt(x, y + h)]; for (let j = 0; j < 4; j++) add(q[j], q[(j + 1) % 4]); c = s = q[0]; }
+        else if (t === O.moveTo) { c = s = pt(V[k++], V[k++]); } else if (t === O.lineTo) { const n = pt(V[k++], V[k++]); add(c, n); c = n; }
+        else if (t === O.curveTo || t === O.curveTo2 || t === O.curveTo3) { const n = t === O.curveTo ? 6 : 4, R = []; for (let j = 0; j < n; j += 2) R.push(pt(V[k + j], V[k + j + 1])); k += n; const e = R[R.length - 1], p1 = t === O.curveTo2 ? c : R[0], p2 = t === O.curveTo ? R[1] : t === O.curveTo2 ? R[0] : e; let q = c; for (let j = 1; j <= 6; j++) { const u = j / 6, v = 1 - u, g = (d) => v * v * v * c[d] + 3 * v * v * u * p1[d] + 3 * v * u * u * p2[d] + u * u * u * e[d], z = [g(0), g(1)]; add(q, z); q = z; } c = e; }
+        else if (t === O.closePath) { add(c, s); c = s; }
+      }
+    } else if ([O.stroke, O.closeStroke, O.fillStroke, O.eoFillStroke, O.closeFillStroke, O.closeEOFillStroke].includes(f)) { if (path) for (const q of path) { q[4] = col; S.push(q); } path = null; }
+    else if ([O.fill, O.eoFill, O.endPath].includes(f)) path = null;
+  });
+  return S;
+}
+export const gray = (c) => { const r = c >> 16, g = (c >> 8) & 255, b = c & 255; return Math.max(r, g, b) - Math.min(r, g, b) < 30; };
+/* najblizszy punkt odcinka: [x, y, t, odleglosc] */
+const near = (s, p) => { const dx = s[2] - s[0], dy = s[3] - s[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p.x - s[0]) * dx + (p.y - s[1]) * dy) / L)) : 0, x = s[0] + t * dx, y = s[1] + t * dy; return [x, y, t, Math.hypot(p.x - x, p.y - y)]; };
+/* trasa przewodu jest kolorowa; szare i czarne linie to podklad budowlany, bierzemy je dopiero, gdy nic innego nie ma */
+export function hit(S, p, tol) { let b = null, g = null; for (const s of S) { const d = near(s, p)[3]; if (d > tol) continue; if (gray(s[4])) { if (!g || d < g.d) g = { s, d }; } else if (!b || d < b.d) b = { s, d }; } return (b || g || {}).s || null; }
+export const snap = (S, p, tol) => { let b = null, d0 = tol; for (const s of S) for (const j of [0, 2]) { const d = Math.hypot(s[j] - p.x, s[j + 1] - p.y); if (d < d0) { d0 = d; b = { x: s[j], y: s[j + 1] }; } } return b || p; };
+
+/* siec polaczonych linii tego samego koloru. eps: styk, gap: przerwa linii przerywanej (jednostki planu) */
+export function net(S, seed, eps, gap) {
+  const A = S.filter((s) => s[4] === seed[4]), cell = Math.max(gap, eps) * 2, G = new Map(), key = (x, y) => Math.floor(x / cell) + ":" + Math.floor(y / cell);
+  const len = A.map((s) => Math.hypot(s[2] - s[0], s[3] - s[1]));
+  A.forEach((s, i) => { const n = Math.ceil(len[i] / cell) + 1; let l = ""; for (let j = 0; j <= n; j++) { const k = key(s[0] + (s[2] - s[0]) * j / n, s[1] + (s[3] - s[1]) * j / n); if (k !== l) { if (!G.has(k)) G.set(k, new Set()); G.get(k).add(i); l = k; } } });
+  const around = (x, y) => { const R = new Set(), a = Math.floor(x / cell), b = Math.floor(y / cell); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) (G.get((a + i) + ":" + (b + j)) || []).forEach((q) => R.add(q)); return R; };
+  const cuts = new Map(), jumps = [], seen = new Set(), Q = [A.indexOf(seed)]; seen.add(Q[0]); const cut = (i, t) => { if (!cuts.has(i)) cuts.set(i, [0, 1]); cuts.get(i).push(t); };
+  /* ktore linie maja koniec na wnetrzu i-tej: szukamy przez komorki wzdluz niej */
+  const along = (i) => { const s = A[i], n = Math.ceil(len[i] / cell) + 1, R = new Set(); for (let j = 0; j <= n; j++) around(s[0] + (s[2] - s[0]) * j / n, s[1] + (s[3] - s[1]) * j / n).forEach((q) => R.add(q)); return R; };
+  while (Q.length) {
+    const i = Q.pop(), s = A[i]; if (!cuts.has(i)) cuts.set(i, [0, 1]);
+    for (const j of along(i)) {
+      if (j === i) continue; const q = A[j]; let on = false;
+      for (const e of [0, 2]) { const a = near(q, { x: s[e], y: s[e + 1] }); if (a[3] <= eps) { on = true; cut(j, a[2]); } const b = near(s, { x: q[e], y: q[e + 1] }); if (b[3] <= eps) { on = true; cut(i, b[2]); } }
+      if (!on && len[i] && len[j]) { /* kreski linii przerywanej: ten sam kierunek, mala przerwa */
+        const ux = (s[2] - s[0]) / len[i], uy = (s[3] - s[1]) / len[i]; if (Math.abs(ux * (q[3] - q[1]) - uy * (q[2] - q[0])) / len[j] < 0.05)
+          for (const e of [0, 2]) for (const f of [0, 2]) { const dx = q[f] - s[e], dy = q[f + 1] - s[e + 1], d = Math.hypot(dx, dy); if (!on && d <= Math.min(gap, 1.5 * Math.max(len[i], len[j])) && Math.abs(ux * dy - uy * dx) <= eps && near(s, { x: q[f], y: q[f + 1] })[3] > eps) { on = true; jumps.push([s[e], s[e + 1], q[f], q[f + 1]]); } } }
+      if (on && !seen.has(j)) { seen.add(j); Q.push(j); }
+    }
+  }
+  /* graf */
+  const N = [], H = new Map(), E = [], hk = (x, y) => Math.floor(x / eps) + ":" + Math.floor(y / eps);
+  const node = (x, y) => { const a = Math.floor(x / eps), b = Math.floor(y / eps); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const n of H.get((a + i) + ":" + (b + j)) || []) if (Math.hypot(N[n].x - x, N[n].y - y) <= eps) return n; N.push({ x, y, e: [] }); const k = hk(x, y); if (!H.has(k)) H.set(k, []); H.get(k).push(N.length - 1); return N.length - 1; };
+  const have = new Set(), edge = (a, b) => { const k = a < b ? a + "-" + b : b + "-" + a; if (a === b || have.has(k)) return; have.add(k); const e = { a, b, w: Math.hypot(N[a].x - N[b].x, N[a].y - N[b].y) }; E.push(e); N[a].e.push(e); N[b].e.push(e); };
+  for (const [i, T] of cuts) { const s = A[i]; T.sort((a, b) => a - b); let p = null; for (const t of T) { const n = node(s[0] + (s[2] - s[0]) * t, s[1] + (s[3] - s[1]) * t); if (p !== null) edge(p, n); p = n; } }
+  jumps.forEach((j) => edge(node(j[0], j[1]), node(j[2], j[3])));
+  return { N, E, c: seed[4] };
+}
+/* najkrotsza droga po sieci; no = pomijana krawedz, max = limit dlugosci */
+function dij(g, a, b, no, max = Infinity) {
+  const D = new Map([[a, 0]]), P = new Map(), H = [[0, a]], done = new Set(); const push = (v) => { H.push(v); let i = H.length - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, pop = () => { const t = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[c], H[i]] = [H[i], H[c]]; i = c; } } return t; };
+  while (H.length) { const [d, n] = pop(); if (done.has(n)) continue; done.add(n); if (n === b) { const R = [n]; let q = n; while (P.has(q)) R.push(q = P.get(q)); return { d, p: R.reverse() }; } if (d > max) return null; for (const e of g.N[n].e) { if (e === no) continue; const o = e.a === n ? e.b : e.a, v = d + e.w; if (v < (D.has(o) ? D.get(o) : Infinity)) { D.set(o, v); P.set(o, n); push([v, o]); } } }
+  return null;
+}
+/* suma dlugosci bez malych petli (ramki symboli gniazd); loop = najwiekszy obwod takiej petli */
+export function total(g, loop) { if (g.E.length > 6000) return { d: g.E.reduce((a, e) => a + e.w, 0), E: g.E }; const E = g.E.filter((e) => e.w >= loop || !dij(g, e.a, e.b, e, loop - e.w)); return { d: E.reduce((a, e) => a + e.w, 0), E }; }
+/* droga po linii miedzy dwoma dotknietymi miejscami */
+export function between(g, p, q, tol) {
+  const at = (z) => { let b = null; for (const e of g.E) { const A = g.N[e.a], B = g.N[e.b], r = near([A.x, A.y, B.x, B.y], z); if (r[3] <= tol && (!b || r[3] < b.r[3])) b = { e, r }; } return b; };
+  const a = at(p), b = at(q); if (!a || !b) return null; const N = g.N.map((n) => ({ ...n, e: n.e.slice() })), h = { N }; const put = (z) => { N.push({ x: z.r[0], y: z.r[1], e: [] }); const n = N.length - 1; [z.e.a, z.e.b].forEach((k) => { const e = { a: n, b: k, w: Math.hypot(N[k].x - N[n].x, N[k].y - N[n].y) }; N[n].e.push(e); N[k].e.push(e); }); return n; };
+  const i = put(a), j = put(b); if (a.e === b.e) { const e = { a: i, b: j, w: Math.hypot(N[i].x - N[j].x, N[i].y - N[j].y) }; N[i].e.push(e); N[j].e.push(e); }
+  const r = dij(h, i, j); return r && { d: r.d, p: r.p.map((k) => ({ x: N[k].x, y: N[k].y })) };
+}
+export const area = (P) => Math.abs(P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p.x * q.y - q.x * p.y; }, 0)) / 2;
+export const along = (P) => P.slice(1).reduce((a, p, i) => a + Math.hypot(p.x - P[i].x, p.y - P[i].y), 0);
+
+/* opis pokoju przy punkcie: powierzchnia, numer i nazwa z tekstow rzutu. T: [{ s, x, y }], lim: zasieg w jednostkach planu */
+export function room(T, p, lim) {
+  const d = (t) => Math.hypot(t.x - p.x, t.y - p.y), A = [];
+  T.forEach((t) => { const m = /(\d{1,4}[.,]\d{1,2})\s*m\s*(²|2)(?!\d)/.exec(t.s); if (m) A.push({ t, v: parseFloat(m[1].replace(",", ".")) }); else if (/^\s*\d{1,4}[.,]\d{1,2}\s*$/.test(t.s)) { const u = T.find((q) => /^\s*m\s*(²|2)/.test(q.s) && Math.abs(q.y - t.y) < lim * 0.06 && q.x > t.x && q.x - t.x < lim * 0.35); if (u) A.push({ t, v: parseFloat(t.s.replace(",", ".")) }); } });
+  const a = A.sort((x, y) => d(x.t) - d(y.t))[0], ok = a && d(a.t) <= lim, c = ok ? a.t : p, dc = (t) => Math.hypot(t.x - c.x, t.y - c.y), R = lim * 0.45;
+  const n = T.filter((t) => /^\s*\d{1,4}[a-zA-Z]?\s*$/.test(t.s) && dc(t) < (ok ? R : lim)).sort((x, y) => dc(x) - dc(y))[0], w = T.filter((t) => /^[A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż .\-]{4,40}$/.test(t.s.trim()) && dc(t) < R).sort((x, y) => dc(x) - dc(y))[0];
+  return { v: ok ? a.v : 0, no: n ? n.s.trim() : "", name: w ? w.s.trim() : "", at: ok ? { x: a.t.x, y: a.t.y } : null };
+}
+/* gniazda przy scianach: W = [[p, q], ...], n sztuk, co najmniej min metrow od siebie, mar metrow od koncow sciany */
+export function sockets(W, n, min, mpu, side = 1, mar = 0.3) {
+  const L = W.map(([p, q]) => Math.hypot(q.x - p.x, q.y - p.y) * mpu), cap = L.map((l) => (l < 2 * mar ? (l > 0.2 ? 1 : 0) : Math.floor((l - 2 * mar) / min + 1e-6) + 1)), max = cap.reduce((a, b) => a + b, 0), k = cap.map(() => 0); let left = Math.min(n, max);
+  while (left > 0) { let b = -1; cap.forEach((c, i) => { if (k[i] < c && (b < 0 || L[i] / (k[i] + 1) > L[b] / (k[b] + 1))) b = i; }); k[b]++; left--; }
+  const out = []; let gap = Infinity;
+  W.forEach(([p, q], i) => { const l = L[i]; if (!k[i]) return; const ux = (q.x - p.x) * mpu / l, uy = (q.y - p.y) * mpu / l, st = k[i] > 1 ? (l - 2 * mar) / (k[i] - 1) : 0; if (st) gap = Math.min(gap, st); for (let j = 0; j < k[i]; j++) { const t = (k[i] > 1 ? mar + j * st : l / 2) / mpu; out.push({ x: p.x + ux * t, y: p.y + uy * t, ux, uy, nx: -uy * side, ny: ux * side }); } });
+  return { out, max, gap: gap === Infinity ? 0 : gap, L };
+}

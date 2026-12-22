@@ -4,18 +4,21 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, setDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=93";
-import "./photo-edit.js?v=93";
-import "./select-panel.js?v=93";
-import "./pills.js?v=93";
-import "./profile.js?v=93";
-import "./project.js?v=93";
-import "./plan.js?v=93";
-import "./db.js?v=93";
-import "./site-info.js?v=93";
-import "./chat-look.js?v=93";
-import "./msg-menu.js?v=93";
-import "./access.js?v=93";
+import { mount, show } from "./runtime.js?v=94";
+import "./photo-edit.js?v=94";
+import "./select-panel.js?v=94";
+import "./pills.js?v=94";
+import "./profile.js?v=94";
+import "./project.js?v=94";
+import "./plan.js?v=94";
+import "./plan-ai.js?v=94";
+import "./time-pick.js?v=94";
+import "./wheel.js?v=94";
+import "./db.js?v=94";
+import "./site-info.js?v=94";
+import "./chat-look.js?v=94";
+import "./msg-menu.js?v=94";
+import "./access.js?v=94";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
