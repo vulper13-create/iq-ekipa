@@ -1,6 +1,6 @@
 // Magazynier: karty aut, to, co niesiesz, i ulepszenia. Male okna na brzegach poziomego ekranu.
-import { MAT, NOS, NAW, BUT, FLO, WIE, AUTA } from "./gry-mag-dane.js?v=117";
-import { ikona, ikNos, ikNaw, ikBut, ikBus } from "./gry-mag-rys.js?v=117";
+import { MAT, NOS, NAW, BUT, FLO, WIE, AUTA } from "./gry-mag-dane.js?v=118";
+import { ikona, ikNos, ikNaw, ikBut, ikBus } from "./gry-mag-rys.js?v=118";
 const INK = "#33291F", GR = "#6B5D4D", BG = "rgba(255,252,246,.97)", SH = "0 3px 12px rgba(60,44,28,.28)", RED = "#B3190F", GRN = "#1B7A3E", OR = "#B4500F";
 const zl = (v) => String(Math.floor(v)).replace(/\B(?=(\d{3})+$)/g, " ") + " zł", mm = (v) => { v = Math.max(0, Math.ceil(v)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
 export function panel(host, game, S, el, F, ui) {
