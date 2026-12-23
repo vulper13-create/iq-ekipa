@@ -174,7 +174,7 @@ function gear(frame, self, L) {
   b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); setup(self, L); }); cv.before(b);
 }
 /* szczotka: czyszczenie otwartego planu, zawsze do cofniecia */
-const BRM = '<path d="M20.5 3.5l-7 7"/><path d="M10.2 8.200l5.600 5.600"/><path d="M9.6 8.800C6 9.800 3.700 12.600 3 20.500c7.900-.7 10.700-3 11.700-6.600z"/><path d="M7 20l2.200-4M4 17l3.400-1.900"/>'.replace(/(\.\d)00/g, "$1");
+const BRM = '<path d="M12 2v8"/><path d="M8.5 10h7v3h-7z"/><path d="M8.5 13C7.5 16 5.5 18 3 21.500h18c-2.500-3.500-4.500-5.500-5.500-8.500"/><path d="M8.300 21.500l1.200-4M12 21.500v-4M15.700 21.500l-1.200-4"/>'.replace(/(\.\d)00/g, "$1");
 const VAC = '<path d="M21.5 2.5h-3L13 16"/><rect x="11.6" y="5.6" width="6" height="9.4" rx="2.600" transform="rotate(22 14.6 10.3)" fill="currentColor" stroke="none"/><path d="M2.5 21.300v-1.800c0-2 1.300-3.300 3.300-3.300h8.200l1.500 5.100z" fill="currentColor" stroke-width="1.500"/><path d="M4 11.500h2.500M3 7.500h4.500" stroke-width="1.800"/>'.replace(/(\.\d)00/g, "$1");
 /* sprzatanie planu: miotla w rogu; po dotknieciu w jednym rzedzie: odkurzacz, miotla, anuluj, zatwierdz */
 function sweeper(host, S) {
@@ -189,9 +189,10 @@ function broom(frame, self, L) {
   /* panel pomiaru zaslania rog, wiec miotla staje nad nim */
   requestAnimationFrame(() => { const p = v.querySelector("[data-mt]"), q = p && p.closest("[data-ans]"); w.style.bottom = (q && q.offsetHeight ? q.offsetHeight + 16 : 8) + "px"; });
 }
-/* prostokat, chmurka rewizji i krzyzyk od rogu do rogu */
+/* prostokat i chmurka rewizji od rogu do rogu; krzyzyk rosnie wokol pierwszego punktu, ktory zostaje jego srodkiem */
 function shp(k, a, b) {
-  const f = (v) => v.toFixed(1), x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), X = Math.max(a.x, b.x), Y = Math.max(a.y, b.y), P = [[x, y], [X, y], [X, Y], [x, Y], [x, y]]; if (k === "cross") return `M${f(x)} ${f(y)}L${f(X)} ${f(Y)}M${f(X)} ${f(y)}L${f(x)} ${f(Y)}`; if (k === "rect") return "M" + P.slice(0, 4).map((q) => f(q[0]) + " " + f(q[1])).join("L") + "Z";
+  if (k === "cross") { const r = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)), n = (v) => v.toFixed(1); return `M${n(a.x - r)} ${n(a.y - r)}L${n(a.x + r)} ${n(a.y + r)}M${n(a.x + r)} ${n(a.y - r)}L${n(a.x - r)} ${n(a.y + r)}`; }
+  const f = (v) => v.toFixed(1), x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), X = Math.max(a.x, b.x), Y = Math.max(a.y, b.y), P = [[x, y], [X, y], [X, Y], [x, Y], [x, y]]; if (k === "rect") return "M" + P.slice(0, 4).map((q) => f(q[0]) + " " + f(q[1])).join("L") + "Z";
   const s = Math.max(8, Math.min(26, (X - x + Y - y) / 9)); let d = `M${f(x)} ${f(y)}`; for (let i = 0; i < 4; i++) { const [u, v] = P[i], [p, q] = P[i + 1], l = Math.hypot(p - u, q - v), n = Math.max(1, Math.round(l / s)), r = (l / n) * 0.56; for (let j = 1; j <= n; j++) d += `A${f(r)} ${f(r)} 0 0 1 ${f(u + ((p - u) * j) / n)} ${f(v + ((q - v) * j) / n)}`; } return d;
 }
 /* przy duzym powiekszeniu dorysowuje z PDF ostry kawalek tego, co widac */
