@@ -1,6 +1,6 @@
 // Awaria w miescie: rysunki. Zimowa Warszawa z gory, bohater z przodu, ikony i spawanie z bliska.
-import { K, F, rr, ci, line, poly, tx, shade, R } from "./gry-rys.js?v=114";
-import { HERO } from "./gry-awaria-dane.js?v=114";
+import { K, F, rr, ci, line, poly, tx, shade, R } from "./gry-rys.js?v=115";
+import { HERO } from "./gry-awaria-dane.js?v=115";
 export const IC = {
   patch: (g) => { g.beginPath(); g.moveTo(-10, 7); g.bezierCurveTo(-14, -14, 14, 14, 10, -7); g.strokeStyle = K; g.lineWidth = 5.4; g.stroke(); g.strokeStyle = "#FFD23A"; g.lineWidth = 2.6; g.stroke(); rr(g, -14, 4, 8, 11, 2, "#2A78F0", 1.8); rr(g, 6, -15, 8, 11, 2, "#15935B", 1.8); },
   osl: (g) => { [-8, 0, 8].forEach((k, i) => { rr(g, k - 3, -12 + i * 2, 6, 22, 3, "#E8F4FA", 1.8); line(g, [[k, -8 + i * 2], [k, 6 + i * 2]], "#8A8F9C", 1.4); }); },
@@ -12,6 +12,7 @@ export const IC = {
   hot: (g) => { g.save(); g.rotate(-0.5); rr(g, -15, -7, 30, 14, 7, "#E0A252", 2.2); rr(g, -17, -4, 34, 7, 3.5, "#B5402A", 2); line(g, [[-12, -1], [-7, 1], [-2, -2], [3, 1], [8, -2], [12, 0]], "#FFD23A", 2.2); g.restore(); },
   pan: (g) => { rr(g, -15, -11, 30, 9, 4, "#D9964A", 2.2); rr(g, -14, -3, 28, 4, 1, "#7DB457", 1.4); rr(g, -14, 0, 28, 4, 1, "#FFD23A", 1.4); rr(g, -15, 4, 30, 8, 3, "#C5813A", 2.2); [-8, 0, 8].forEach((k) => line(g, [[k - 3, -10], [k + 1, -4]], "#8A5220", 1.8)); },
   piz: (g) => { poly(g, [[-13, -10], [13, -10], [0, 16]], "#FFD23A", 2.4); rr(g, -15, -14, 30, 7, 3.5, "#C5813A", 2.2); [[-4, -3], [5, -2], [0, 5]].forEach(([x, y]) => ci(g, x, y, 2.9, "#D8202E", 1.4)); },
+  dzik: (g) => { rr(g, -8.5, -16, 17, 32, 3.4, "#1C1924", 2.4); rr(g, -6.6, -16, 13.2, 4, 1, "#C9CCD2", 1.4); g.fillStyle = "#FFC21E"; g.fillRect(-7.2, -8, 14.4, 3); g.fillRect(-7.2, 9, 14.4, 3); /* dzik: ryj i kly */ ci(g, 0, 1, 5.4, "#8A5A34", 1.6); ci(g, 0, 3.2, 2.8, "#E9A58E", 1.2); [-1, 1].forEach((s) => { poly(g, [[s * 4, -2.6], [s * 6.4, -6.4], [s * 1.6, -4.2]], "#6B4423", 1.2); line(g, [[s * 2.8, 4.8], [s * 4.4, 2]], "#fff", 1.8); ci(g, s * 2.2, -0.8, 0.8, K, 0); }); },
   ene: (g) => { rr(g, -7.5, -15, 15, 30, 3, "#5A1FA8", 2.4); rr(g, -6, -15, 12, 4, 1, "#C9CCD2", 1.4); poly(g, [[2, -8], [-5, 2], [0, 2], [-2, 10], [5, -1], [0, -1]], "#FFE14A", 1.4); }
 };
 export const BC = ["#8A8F9C", "#FF8A1F", "#15935B", "#2A78F0", "#1C1924"], LC = ["#5A5F6C", "#2F4F7F", "#3B4A3A", "#C2410C"], HC = ["", "#2A78F0", "#E5202E", "#7A4A22", "#FFD23A"], EC = ["", "#fff", "#E11D89", "#7FD0F2", "#FFC21E"], FC = ["#fff", "#A5672F", "#4A4656", "#E5202E"], GC = ["", "#E5202E", "#FFC21E", "#6D4AE8"];
