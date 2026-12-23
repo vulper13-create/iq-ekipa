@@ -7,8 +7,8 @@ const el = (t, css, txt) => { const e = document.createElement(t); e.style.cssTe
 const BTN = `border:0;border-radius:12px;min-height:46px;padding:0 14px;font:800 14px ${F};cursor:pointer`;
 const sha = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-export function askPin(ok) {
-  const S = window.IQ.L.sheet("Kod do trybu edycji", "Wpisz 4 cyfry", null), i = el("input", `box-sizing:border-box;width:100%;height:58px;border:2px solid #C9D2E3;border-radius:14px;text-align:center;letter-spacing:14px;font:800 26px ${F};color:#14213D;background:#fff`), m = el("div", "min-height:20px;font-size:13px;font-weight:700;color:#9B1C26;text-align:center");
+export function askPin(ok, title) {
+  const S = window.IQ.L.sheet(title || "Kod do trybu edycji", "Wpisz 4 cyfry", null), i = el("input", `box-sizing:border-box;width:100%;height:58px;border:2px solid #C9D2E3;border-radius:14px;text-align:center;letter-spacing:14px;font:800 26px ${F};color:#14213D;background:#fff`), m = el("div", "min-height:20px;font-size:13px;font-weight:700;color:#9B1C26;text-align:center");
   i.type = "password"; i.inputMode = "numeric"; i.maxLength = 4; i.autocomplete = "off"; i.setAttribute("aria-label", "Kod, 4 cyfry"); m.setAttribute("role", "status"); S.x.textContent = "Anuluj"; S.b.append(i, m); i.focus();
   i.addEventListener("input", async () => {
     i.value = i.value.replace(/\D/g, ""); m.textContent = ""; if (i.value.length < 4) return;

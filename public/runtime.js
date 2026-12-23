@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=109";
+import { S } from "./sites.js?v=110";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -274,6 +274,32 @@ const get = (o, p) => {
 };
 const holes = (s, sc) => s.replace(/\{\{([^}]+)\}\}/g, (m, p) => { const v = get(sc, p); return v == null ? "" : v; });
 
+/* zdarzenia ida przez podmienialna funkcje, zeby element mogl zostac na ekranie, gdy ekran rysuje sie od nowa */
+function hear(e, k, f) { const h = e._h || (e._h = {}); if (!(k in h)) e.addEventListener(k, (ev) => { const g = e._h[k]; if (g) g.call(e, ev); }); h[k] = f; }
+/* element z data-keep (pasek narzedzi, dolne zakladki, plan) nie znika i nie wraca przy kazdej kresce: poprawiam tylko to, co sie zmienilo */
+function same(o, n) {
+  const R = (o._a = o._a || {}), an = /animation/;
+  for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+  for (const a of n.attributes) { if (a.name === "style" && an.test(a.value) && R.style === a.value) continue; if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); if (a.name === "style") R.style = a.value; }
+  const N = n._h || {}; for (const k in o._h || {}) if (!N[k]) o._h[k] = null; for (const k in N) hear(o, k, N[k]);
+  if (o.localName === "input" && o.value !== n.value) o.value = n.value;
+}
+function morph(o, n) {
+  same(o, n); if (n.dataset.keep === "own") return; const A = [...o.childNodes], B = [...n.childNodes];
+  B.forEach((b, i) => { const a = A[i]; if (!a) o.append(b); else if (a.nodeType === 3 && b.nodeType === 3) { if (a.data !== b.data) a.data = b.data; } else if (a.nodeType === 1 && b.nodeType === 1 && a.localName === b.localName && a.localName !== "select" && a.localName !== "textarea") morph(a, b); else a.replaceWith(b); });
+  A.slice(B.length).forEach((a) => a.remove());
+}
+const KP = "[data-keep]", kids = (e) => [...e.children].filter((c) => c.matches(KP) || c.querySelector(KP)), kk = (c) => c.dataset.keep || "~" + [...c.querySelectorAll(KP)].map((x) => x.dataset.keep).join();
+function graft(o, n) {
+  const K = {}; kids(o).forEach((c) => { K[kk(c)] = c; }); const on = new Set(), L = [...n.childNodes].map((c) => { const p = c.nodeType === 1 && K[kk(c)]; if (!p || p.localName !== c.localName || on.has(p)) return c; on.add(p); if (c.dataset.keep && c.dataset.keep !== "deep") morph(p, c); else { same(p, c); graft(p, c); } return p; });
+  [...o.childNodes].forEach((c) => { if (!on.has(c)) c.remove(); }); let at = o.firstChild; L.forEach((c) => { if (c === at) at = at.nextSibling; else o.insertBefore(c, at); });
+}
+/* palec na planie: rysowanie ekranu czeka, az go podniesiesz, wiec kreska ani przycisk nie gina w polowie */
+const downs = new Set(); let later = null;
+const lift = (e) => { if (downs.delete(e.pointerId) && !downs.size && later) setTimeout(() => { const f = later; if (f && !downs.size) { later = null; f(); } }, 60); };
+window.addEventListener("pointerdown", (e) => { if (e.isPrimary) downs.clear(); if (e.target.closest && e.target.closest("#frame") && document.querySelector("#frame #vp")) downs.add(e.pointerId); }, true);
+["pointerup", "pointercancel"].forEach((k) => window.addEventListener(k, lift, true));
+
 function walk(n, sc, parent) {
   if (n.nodeType === 3) { parent.appendChild(document.createTextNode(holes(n.textContent, sc))); return; }
   if (n.nodeType !== 1) return;
@@ -296,7 +322,7 @@ function walk(n, sc, parent) {
     let v = a.value;
     if (/^on[a-z]/.test(a.name) && v.indexOf("{{") >= 0) {
       const f = get(sc, v.replace(/[{}]/g, ""));
-      if (typeof f === "function") e.addEventListener(a.name.slice(2).toLowerCase(), f);
+      if (typeof f === "function") hear(e, a.name.slice(2).toLowerCase(), f);
       continue;
     }
     if (v.indexOf("{{") >= 0) {
@@ -321,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=109");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=110");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -373,6 +399,7 @@ function fit() {
     /* telefon: ekran na cala szerokosc, wysokosc = widoczny obszar (klawiatura zabiera miejsce, nic sie nie skaluje w dol) */
     const s = vw / FRAME_W, kb = vh < Math.max(window.screen.height || 0, 600) * 0.72; if (!kb || !fullH) fullH = vh / s; /* klawiatura nie skraca planu na pelnym ekranie */
     frame.style.cssText = "position:absolute;left:0;top:0;transform-origin:0 0;width:" + FRAME_W + "px;height:" + (vh / s) + "px;--fh:" + fullH + "px;transform:scale(" + s + ")";
+    if (frame.querySelector("#vp") && current && current.__render) { if (frame._fh !== fullH) { frame._fh = fullH; current.__render(); } }
     root.style.paddingLeft = ""; root.style.background = "#F2F5FA";
     frame.classList.toggle("kb", kb); const ae = document.activeElement; if (kb && ae && ae.closest && ae.closest(".npsh")) requestAnimationFrame(() => ae.scrollIntoView({ block: "nearest" }));
   } else {
@@ -510,6 +537,7 @@ export async function show(name) {
   tmp.innerHTML = pg.tpl;
   const render = () => {
     if (AC && AC.locked(name)) { show(name); return; }
+    if (downs.size && frame._inst === inst) { later = () => { if (current === inst) render(); }; return; } if (frame._inst === inst) later = null;
     const ae = document.activeElement;
     let idx = -1, ss = 0, se = 0;
     if (ae && frame.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) {
@@ -523,12 +551,12 @@ export async function show(name) {
     const frag = document.createDocumentFragment();
     const vals = inst.renderVals();
     for (const c of tmp.childNodes) walk(c, vals, frag);
-    frame.replaceChildren(frag);
+    if (frame._inst === inst && frame.querySelector(KP)) graft(frame, frag); else frame.replaceChildren(frag); frame._inst = inst;
     anim().forEach(([e, n, c]) => { if (c === "infinite") e.style.animationDelay = "-" + Math.round(performance.now()) + "ms"; else if (was.has(n)) e.style.animationName = "none"; });
     if (isFull() !== wasFull) { wasFull = !wasFull; lockScreen(wasFull); if (window.innerWidth >= 700) fit(); }
     collapsible(frame, name);
     flt(frame);
-    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame, name); } catch (e) { console.warn("kolo", e); } try { window.IQ.tp.mount(frame); } catch (e) { console.warn("godziny", e); } try { window.IQ.board.mount(frame); } catch (e) { console.warn("tablica", e); } try { window.IQ.day.mount(frame); } catch (e) { console.warn("dzien", e); } try { window.IQ.fab.mount(frame, name); } catch (e) { console.warn("przycisk", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
+    forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame, name); } catch (e) { console.warn("kolo", e); } try { window.IQ.gry && window.IQ.gry.mount(frame, name); } catch (e) { console.warn("gry", e); } try { window.IQ.tp.mount(frame); } catch (e) { console.warn("godziny", e); } try { window.IQ.board.mount(frame); } catch (e) { console.warn("tablica", e); } try { window.IQ.day.mount(frame); } catch (e) { console.warn("dzien", e); } try { window.IQ.fab.mount(frame, name); } catch (e) { console.warn("przycisk", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
     if (idx >= 0) {

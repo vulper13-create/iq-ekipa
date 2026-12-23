@@ -1,6 +1,6 @@
 // AI na planie: pytania o rzut (serwer worker/index.js) i narzedzia liczone dokladnie z linii PDF (plan-geo.js), a nie zgadywane przez AI.
-import * as G from "./plan-geo.js?v=109";
-import * as Y from "./symbols.js?v=109";
+import * as G from "./plan-geo.js?v=110";
+import * as Y from "./symbols.js?v=110";
 const F = "'Plus Jakarta Sans',sans-serif", K0 = 0.39, Q = () => window.IQ, VIO = "#7C3AED";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const LU = (v, d = 1) => window.IQ.un.len(v, d), fx = (v, d = 1) => v.toFixed(d).replace(".", ","), f1 = (v) => v.toFixed(1), fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -19,7 +19,7 @@ async function data(p) {
   cache.set(p.id, pr); while (cache.size > 2) cache.delete(cache.keys().next().value); return pr;
 }
 /* srodek widocznego kawalka planu */
-const mid = (c) => { const W = c.FS ? 844 : 390, H = c.FS ? 390 : 434; return { x: (W / 2 - c.view.x) / c.view.s / K0, y: ((H / 2 - c.view.y) / c.view.s - 115) / K0 }; };
+const mid = (c) => { const W = c.FS ? 844 : 390, H = window.IQ.plan.vh(c.FS, c.th); return { x: (W / 2 - c.view.x) / c.view.s / K0, y: ((H / 2 - c.view.y) / c.view.s - 115) / K0 }; };
 const gn = (n) => n + (n === 1 ? " gniazdo" : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? " gniazda" : " gniazd");
 const NAME = { trasa: "Długość trasy", pokoj: "Powierzchnia pokoju", metraz: "Metraż", gniazda: "Gniazda przy ścianie", obszar: "Zaznaczony obszar", punkt: "Wskazane miejsce" };
 
@@ -132,8 +132,8 @@ async function seek(self, q) {
   if (U.length) return { t: pl(U.length, "miejsce", "miejsca", "miejsc") + ":", hits: U.slice(0, 12).map((t) => ({ s: t.s, x: t.x, y: t.y })) };
   const m = prjOf(PL), R = m ? Q().prj.search(m, q) : null, P = R ? R.pg.filter((g) => g.p !== PL.p.px.n).slice(0, 5) : []; return "Brak na tym rzucie" + (P.length ? ". Strony: " + P.map((g) => g.p).join(", ") : "");
 }
-const fly = (self, t) => { const c = self._aic, W = c.FS ? 844 : 390, H = c.FS ? 390 : 434, s = Math.max(c.view.s, c.PL.mpu ? Math.min(8, Math.max(3, c.PL.mpu * 60)) : 5); self._ai = { mode: "punkt", sheet: c.sheet, P: [], W: [], D: { S: [], T: [] }, p: { x: t.x, y: t.y }, near: [{ s: t.s, d: 0 }], busy: false, msg: "", ans: { t: t.s } }; data(c.PL.p).then((D) => { if (self._ai && self._ai.p.x === t.x) self._ai.D = D; }, () => {}); self._live = null; self.setState({ tool: "ai", sel: null, pend: null, view: { s, x: W / 2 - t.x * K0 * s, y: H * 0.42 - (115 + t.y * K0) * s } }); };
-const show = (self, A, M) => { const c = self._aic, W = c.FS ? 844 : 390, H = c.FS ? 390 : 434, x0 = Math.min(...M.map((m) => m.x0)), x1 = Math.max(...M.map((m) => m.x1)), y0 = Math.min(...M.map((m) => m.y0)), y1 = Math.max(...M.map((m) => m.y1)), s = Math.max(0.8, Math.min(8, (W - 70) / ((x1 - x0) * K0), (H - 230) / ((y1 - y0) * K0))), X = (x0 + x1) / 2; A.o = A.o || (A.B ? { x: (A.B.x0 + A.B.x1) / 2, y: (A.B.y0 + A.B.y1) / 2 } : A.p); A.B = null; A.p = { x: X, y: y1 }; self._live = null; self.setState({ tool: "ai", view: { s, x: (W - 40) / 2 - X * K0 * s, y: 60 + (H - 230) / 2 - (115 + (y0 + y1) / 2 * K0) * s } }); };
+const fly = (self, t) => { const c = self._aic, W = c.FS ? 844 : 390, H = window.IQ.plan.vh(c.FS, c.th), s = Math.max(c.view.s, c.PL.mpu ? Math.min(8, Math.max(3, c.PL.mpu * 60)) : 5); self._ai = { mode: "punkt", sheet: c.sheet, P: [], W: [], D: { S: [], T: [] }, p: { x: t.x, y: t.y }, near: [{ s: t.s, d: 0 }], busy: false, msg: "", ans: { t: t.s } }; data(c.PL.p).then((D) => { if (self._ai && self._ai.p.x === t.x) self._ai.D = D; }, () => {}); self._live = null; self.setState({ tool: "ai", sel: null, pend: null, view: { s, x: W / 2 - t.x * K0 * s, y: H * 0.42 - (115 + t.y * K0) * s } }); };
+const show = (self, A, M) => { const c = self._aic, W = c.FS ? 844 : 390, H = window.IQ.plan.vh(c.FS, c.th), x0 = Math.min(...M.map((m) => m.x0)), x1 = Math.max(...M.map((m) => m.x1)), y0 = Math.min(...M.map((m) => m.y0)), y1 = Math.max(...M.map((m) => m.y1)), s = Math.max(0.8, Math.min(8, (W - 70) / ((x1 - x0) * K0), (H - 230) / ((y1 - y0) * K0))), X = (x0 + x1) / 2; A.o = A.o || (A.B ? { x: (A.B.x0 + A.B.x1) / 2, y: (A.B.y0 + A.B.y1) / 2 } : A.p); A.B = null; A.p = { x: X, y: y1 }; self._live = null; self.setState({ tool: "ai", view: { s, x: (W - 40) / 2 - X * K0 * s, y: 60 + (H - 230) / 2 - (115 + (y0 + y1) / 2 * K0) * s } }); };
 /* zdanie z odpowiedzia */
 function roomSay(r) {
   const n = (v) => fx(v, 2).replace(/,?0+$/, "") + " m²", d = r.v && r.wm ? Math.abs(r.wm / r.v - 1) : 0, who = r.no ? r.no + ": " : "";
@@ -211,7 +211,7 @@ function answer(self, c, A, o) {
 }
 /* dane dla ekranu */
 function ui(self, c) {
-  self._aic = c; const on = self._ai && (c.tool === "ai" || self._ai.ans) && self._ai.sheet === c.sheet, A = on ? self._ai : null, mpu = c.PL.mpu, o = { aiZt: A ? "0" : "1", /* nowe wejscie w AI: bez poprzedniej odpowiedzi i jej miejsca */ aiGo: () => { if (self._ai && self._ai.ans && !self._ai.ans.run) stop(self); menu(self); }, aiB: on ? VIO : "linear-gradient(135deg,#7C3AED,#2F6FED)", aiOn: !!A, aiD: "", aiD2: "", aiW: String(4 / (c.view.s * K0)), aiPts: [], aiT: "", aiS: "", aiM: "", aiHasM: false, aiBt: [], aiX: () => stop(self), aiH: "", aiCnt: [], anOn: false, anRun: false, anSay: false, anMax: 0, anTx: "", anBg: "#fff", anSv: false, anAsk: null, anSave: null, anHits: [], anHasH: false, anClose: () => stop(self), aiC: VIO, aiF: "none" };
+  c.th = !!(self.state && self.state.thide); self._aic = c; const on = self._ai && (c.tool === "ai" || self._ai.ans) && self._ai.sheet === c.sheet, A = on ? self._ai : null, mpu = c.PL.mpu, o = { aiZt: A ? "0" : "1", /* nowe wejscie w AI: bez poprzedniej odpowiedzi i jej miejsca */ aiGo: () => { if (self._ai && self._ai.ans && !self._ai.ans.run) stop(self); menu(self); }, aiB: on ? VIO : "linear-gradient(135deg,#7C3AED,#2F6FED)", aiOn: !!A, aiD: "", aiD2: "", aiW: String(4 / (c.view.s * K0)), aiPts: [], aiT: "", aiS: "", aiM: "", aiHasM: false, aiBt: [], aiX: () => stop(self), aiH: "", aiCnt: [], anOn: false, anRun: false, anSay: false, anMax: 0, anTx: "", anBg: "#fff", anSv: false, anAsk: null, anSave: null, anHits: [], anHasH: false, anClose: () => stop(self), aiC: VIO, aiF: "none" };
   if (A && A.ans) return answer(self, c, A, o);
   if (!A) return o; o.aiH = "✨ " + NAME[A.mode]; const pts = (P) => P.map((p) => ({ left: p.x * K0, top: 115 + p.y * K0 })), b = (t, go, main) => ({ t, go, bg: main ? "#FFC93C" : "#E3E8F2" });
   const reset = () => { Object.assign(A, { P: [], W: [], g: null, t: null, r: null, b: null, pend: null, msg: "" }); upd(self); }, hand = b(A.hand ? "Z linii planu" : "Punkt po punkcie", () => { A.hand = !A.hand; reset(); }), canV = A.D && A.D.S.length;
