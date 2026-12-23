@@ -1,0 +1,44 @@
+// Prowadzace w grach: gotowe obrazki poruszane na plotnie. Glowa i tulow sa sztywne, uginaja sie tylko nogi, a reka lapie kolo, wajche albo ruletke i ciagnie w dol.
+const V = "?v=106", K = "#0a080c", SKIN = "#F2A56B";
+/* h: wysokosc na ekranie, e: oczy, s: bark (u nurkaczki lokiec), hip/ank: biodra i kostki, hx: os ciala, o: gdzie na obrazku lezy ruchoma czesc */
+const C = [
+  { p: "p1", a: "a5", h: 288, e: [[127, 97], [161, 99]], lid: "#DE8455", s: [186, 216], hip: 400, ank: 800, hx: 150, arm: "hand", c: SKIN, w: 9.5 },
+  { p: "p3", a: "a3", h: 286, e: [[117, 96], [149, 102]], lid: "#E28C5E", s: [224, 280], hip: 400, ank: 745, hx: 125, arm: "fore", o: [171, 138], fist: [201, 172] },
+  { p: "p4", a: "a4", h: 270, e: [[126, 91], [155, 88]], lid: "#D98F66", s: [200, 196], hip: 478, ank: 720, hx: 125, arm: "cup", o: [180, 280], rest: [212, 324], c: "#6C5634", w: 12 },
+  { p: "p5", a: "a5", h: 276, e: [[97, 112], [129, 117]], lid: "#E58E62", s: [160, 216], hip: 440, ank: 765, hx: 135, arm: "hand", o: [125, 272], rest: [159, 306], c: SKIN, sl: "#F0789A", w: 9.5 }
+];
+let cur = Math.floor(Math.random() * C.length); const img = {}, get = (n) => { if (!img[n]) { img[n] = new Image(); img[n].src = "casino/" + n + ".webp" + V; } return img[n]; };
+/* nowa osoba przy kazdym wejsciu do menu zgloszen, nigdy ta sama dwa razy z rzedu */
+export const pick = () => { cur = (cur + 1 + Math.floor(Math.random() * (C.length - 1))) % C.length; get(C[cur].p); get(C[cur].a); get("a5"); };
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, ez = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)), mix = (a, b, t) => a + (b - a) * t;
+export function host(label, tap) {
+  const CW = 260, CHH = 350, go = document.createElement("button"), cv = document.createElement("canvas"), D = Math.min(3, window.devicePixelRatio || 1); go.type = "button"; go.setAttribute("aria-label", label); go.style.cssText = "position:absolute;left:-16px;bottom:0;width:112px;height:300px;border:0;background:none;padding:0;cursor:pointer;z-index:2;display:block"; cv.width = CW * D; cv.height = CHH * D; cv.style.cssText = `position:absolute;left:0;bottom:16px;width:${CW}px;height:${CHH}px;pointer-events:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45))`; cv.setAttribute("aria-hidden", "true");
+  const tag = document.createElement("span"); tag.textContent = "Zakręć"; tag.style.cssText = "position:absolute;left:14px;bottom:0;min-width:84px;box-sizing:border-box;border:3px solid #140a1c;border-radius:99px;background:linear-gradient(#FFE07A,#FFC21E 55%,#F09A00);color:#140a1c;font:800 14px/26px 'Plus Jakarta Sans',sans-serif;text-align:center;box-shadow:0 3px 0 #140a1c"; go.append(cv, tag); go.addEventListener("click", tap);
+  const g = cv.getContext("2d"); let mode = "idle", t0 = 0, pts = null, on = false, blink = 2000;
+  const HANDI = () => get("a5"), HOLD = 300, PULL = 450, DOWN = 850, FREE = 980, END = 1650;
+  /* reka z dwoch kosci o stalej dlugosci: nigdy sie nie rozciaga */
+  function limb(S, W, q, sc) {
+    const a = 116 * sc, b = 98 * sc, dx = W[0] - S[0], dy = W[1] - S[1], d = Math.max(8, Math.min(a + b - 0.5, Math.hypot(dx, dy))), A = Math.atan2(dy, dx) + Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)))), E = [S[0] + Math.cos(A) * a, S[1] + Math.sin(A) * a], pathTo = (c, w, P) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); };
+    pathTo(K, q.w + 5.5, [S, E, W]); pathTo(q.c, q.w, [S, E, W]); if (q.sl) { const m = [mix(S[0], E[0], 0.55), mix(S[1], E[1], 0.55)]; pathTo(K, q.w + 9, [S, m]); pathTo(q.sl, q.w + 4, [S, m]); } return Math.atan2(W[1] - E[1], W[0] - E[0]);
+  }
+  function draw(now) {
+    const q = C[cur], P = get(q.p), A = get(q.a), HA = HANDI(); g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, CW, CHH); if (!P.complete || !P.naturalWidth || !A.complete || !A.naturalWidth || !HA.complete) return; const sc = q.h / P.naturalHeight, T = now / 1000, st = calm(), F = CHH - 8, left = 2, w = P.naturalWidth; let sq = st ? 0 : 0.012 + Math.sin(T * 1.9) * 0.012, rot = st ? 0 : Math.sin(T * 1.25) * 0.012, dx = 0, jump = 0, r = 0, tg = null, held = false;
+    if (mode === "spin") { const t = now - t0; if (t >= END) { mode = "wait"; pts = null; } else { r = ez(t / HOLD) * (1 - ez((t - FREE) / 420)); const u = ez((t - PULL) / (DOWN - PULL)), v = Math.max(0, Math.min(1, u)) * (pts.length - 1), a = pts[Math.floor(v)], b = pts[Math.min(pts.length - 1, Math.floor(v) + 1)]; tg = [mix(a[0], b[0], v % 1), mix(a[1], b[1], v % 1)]; held = t > HOLD * 0.8 && t < FREE; sq = u * (1 - ez((t - FREE - 60) / 560)) + 0.012; rot = 0.03 * ez(t / HOLD) * (1 - u) + 0.07 * sq; } }
+    if (mode === "win") { const p = (now - t0) / 1000; if (p > 2.4) mode = "idle"; else { const c = (p % 0.8) / 0.8, air = c > 0.22 && c < 0.78 ? Math.sin(((c - 0.22) / 0.56) * Math.PI) : 0; jump = 20 * air; sq = air ? 0 : 0.34 * Math.sin((c < 0.22 ? c / 0.22 : (c - 0.78) / 0.22) * Math.PI); rot = 0.03 * sq; } }
+    /* przysiad: skracaja sie tylko nogi, kolana ida w przod, biodra w tyl; glowa i tulow sa sztywne */
+    const LEG = (q.ank - q.hip) * sc, foot = (P.naturalHeight - q.ank) * sc, legH = LEG * (1 - 0.37 * sq), hipY = F - foot - legH - jump, place = () => left + dx - 9 * sq, up = (x, y) => { const X = (x - q.hx) * sc, Y = (y - q.hip) * sc, c = Math.cos(rot), s = Math.sin(rot); return [place() + q.hx * sc + X * c - Y * s, hipY + X * s + Y * c]; };
+    if (tg && r > 0) { const S0 = up(...q.s), reach = (q.arm === "fore" ? 112 : 206) * sc, d = Math.hypot(tg[0] - S0[0], tg[1] - S0[1]); if (d > reach) { const vy = tg[1] - S0[1], hx = Math.sqrt(Math.max(0, reach * reach - vy * vy)); dx = Math.max(-6, Math.min(34, tg[0] - S0[0] - hx)) * r; } }
+    g.fillStyle = "rgba(10,4,20,.45)"; g.beginPath(); g.ellipse(left + dx + (w * sc) / 2, F, w * sc * 0.5 * (1 - jump / 70), 5, 0, 0, 7); g.fill();
+    const spr = (I, x, y, a, ox, oy, fl) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(sc * (fl ? -1 : 1), sc); g.drawImage(I, -ox, -oy); g.restore(); }, S = up(...q.s); let W = null, ang = 0;
+    if (q.arm !== "fore" && r > 0.02) { const R = q.rest ? up(...q.rest) : up(q.s[0] - 14, q.s[1] + 150); W = [mix(R[0], tg[0], r), mix(R[1], tg[1], r) - Math.sin(r * Math.PI) * 10]; const L = 212 * sc, d = Math.hypot(W[0] - S[0], W[1] - S[1]); if (d > L) W = [S[0] + ((W[0] - S[0]) * L) / d, S[1] + ((W[1] - S[1]) * L) / d]; ang = limb(S, W, q, sc); }
+    const n = 4; for (let y = q.hip - 4; y < P.naturalHeight; y += n) { const leg = y < q.ank, v = leg ? (y - q.hip) / (q.ank - q.hip) : 1, off = dx - 9 * sq * (1 - Math.max(0, v)) + (leg && v > 0 ? 15 * sq * Math.sin(v * Math.PI) : 0), Y = leg ? hipY + v * legH : F - (P.naturalHeight - y) * sc - jump, h = leg ? (n / (q.ank - q.hip)) * legH : n * sc; g.drawImage(P, 0, y, w, Math.min(n + 1, P.naturalHeight - y), left + off, Y, w * sc, h * 1.25 + 0.4); }
+    g.save(); g.translate(place() + q.hx * sc, hipY); g.rotate(rot); g.drawImage(P, 0, 0, w, q.hip + 6, -q.hx * sc, -q.hip * sc, w * sc, (q.hip + 6) * sc); g.restore();
+    if (!st && now > blink) { const b = now - blink; if (b > 130) blink = now + 1800 + Math.random() * 3200; else q.e.forEach(([x, y]) => { const [X, Y] = up(x, y); g.fillStyle = q.lid; g.beginPath(); g.ellipse(X, Y, 11 * sc, 7.5 * sc, 0.06, 0, 7); g.fill(); g.strokeStyle = K; g.lineWidth = 1.5; g.beginPath(); g.ellipse(X, Y, 11 * sc, 6 * sc, 0.06, 0.1, 3.05); g.stroke(); }); }
+    const lim = (a) => Math.max(-0.7, Math.min(0.7, a));
+    if (q.arm === "fore") { const b0 = Math.atan2(q.fist[1] - q.s[1], q.fist[0] - q.s[0]); let a = rot; if (r > 0 && tg) { let to = Math.atan2(tg[1] - S[1], tg[0] - S[0]) - b0; to = Math.atan2(Math.sin(to), Math.cos(to)); a = mix(rot, to, r); } spr(A, S[0], S[1], a, q.s[0] - q.o[0], q.s[1] - q.o[1]); }
+    else if (q.arm === "cup") { if (W) { spr(A, left + dx + w * sc + 4, F - 12, 0, 32, 50); spr(HA, W[0], W[1], lim(ang), 60, 26, true); } else spr(A, ...up(...q.rest), rot, q.rest[0] - q.o[0], q.rest[1] - q.o[1]); }
+    else if (W) spr(HA, W[0], W[1], lim(ang), 60, 26, true); else if (q.o) spr(A, ...up(...q.rest), rot, q.rest[0] - q.o[0], q.rest[1] - q.o[1]);
+  }
+  const loop = (n) => { if (!cv.isConnected) { on = false; return; } if (!document.hidden) draw(n); requestAnimationFrame(loop); }, start = () => { if (!on) { on = true; requestAnimationFrame(loop); } };
+  return { el: go, start() { mode = "idle"; start(); }, who: () => cur, pose(k) { if (k === "win") { mode = "win"; t0 = performance.now(); } else if (k === "idle" && mode !== "spin") mode = "idle"; }, /* droga dloni we wspolrzednych ekranu */ push(P) { if (calm()) return; const b = cv.getBoundingClientRect(), z = b.width / CW || 1; pts = P.map(([x, y]) => [(x - b.left) / z, (y - b.top) / z]); mode = "spin"; t0 = performance.now(); } };
+}

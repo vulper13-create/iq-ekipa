@@ -117,3 +117,8 @@ details.dd.top h1{font-size:23px;line-height:30px;white-space:nowrap;overflow:hi
 .ph:not(:has(.edge.r)) .body.cb{padding-right:12px!important}.ph:not(:has(.edge.l)) .body.cb{padding-left:12px!important}.ph:not(:has(.edge.r)) .body.cb [data-mid]>div>button:first-child{max-width:312px!important}
 /* zakladki budowy: rowno od krawedzi do krawedzi kafli */
 .seg:has(a[href^="Zdjecia"],a[href^="Historia"]){gap:5px;padding-left:16px;padding-right:16px}.seg:has(a[href^="Zdjecia"],a[href^="Historia"]) .sg{flex:1 1 auto;padding:0 7px}
+.ph.wall{background-size:cover;background-position:center;background-repeat:no-repeat}.ph.wall .pstr a>span:last-child,.ph.wall .pstr button>span:last-child{background:rgba(255,255,255,.9);color:#14213D!important;border-radius:99px;padding:0 6px}
+/* gry: komiksowe kasyno w tle i gruby czarny kontur */
+.ph.casino{background:#23104a url(../casino/bg.webp?v=106) center bottom/cover no-repeat}
+.ph.casino[data-g="1"]{background-image:url(../casino/bgs.webp?v=106)}
+.ph.casino[data-g="2"]{background-image:url(../casino/bgr.webp?v=106)}.ph.casino .body{background:none}.ph.casino [data-wheel] svg[role=img]{filter:drop-shadow(0 7px 8px rgba(10,4,20,.5))}.ph.casino [data-wheel] svg[role=img] [stroke="#14213D"]:not([r="4"]):not([r="6"]){stroke:#140a1c;stroke-width:4.4}

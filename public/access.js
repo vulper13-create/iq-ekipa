@@ -32,9 +32,9 @@ const modFor = (h) => MODS.find((m) => m[3].test(base(h)));
 const locked = (h) => { const m = modFor(h); return !!m && !has(m[0]); };
 
 /* ---- personalizacja ---- */
-const MORE = ["Profil", "Dokumenty", "EkipaLista", "Budowy", "Magazyn", "Sprzet", "Flota", "FirmaFinanse", "Zadania", "Wydatki", "NieobecnoscMenu", "Mapa", "Tablica", "Planowanie"];
-const MN = ["Profil", "Dokumenty", "Ekipa", "Budowy", "Materiały", "Narzędzia", "Flota", "Finanse", "Zadania", "Wydatki", "Nieobecności", "Mapa", "Tablica", "Harmonogram"];
-const OFF = ["m:Zadania", "m:Wydatki", "m:NieobecnoscMenu", "m:Mapa", "m:Tablica"]; /* domyslnie schowane kafelki */
+const MORE = ["Profil", "Dokumenty", "EkipaLista", "Budowy", "Magazyn", "Sprzet", "Flota", "FirmaFinanse", "Planowanie"];
+const MN = ["Profil", "Dokumenty", "Ekipa", "Budowy", "Materiały", "Narzędzia", "Flota", "Finanse", "Harmonogram"];
+const OFF = []; /* domyslnie schowane kafelki */
 /* [klucz, nazwa, ekran do sprawdzenia blokady] */
 const SEC = [
   ["Dolny pasek", "Dziś i Więcej są zawsze", [["t:Tablica", "Tablica", "Tablica"], ["t:Budowa", "Budowa", "Budowa"], ["t:Czat", "Czat", "Czat"]]],

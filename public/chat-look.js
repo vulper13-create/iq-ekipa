@@ -25,7 +25,7 @@ function dress(n, x) {
 }
 function paint() {
   if (!/^(Czat|Dm)/.test(location.hash.slice(1))) return; const f = document.getElementById("frame"), r = f && f.querySelector(".body"); if (!r || !L.key) return;
-  const x = get(L.key); dress(r, x); r.style.backgroundImage = url(x.b);
+  const x = get(L.key); dress(r, x); /* tlo pod cala rozmowa: takze pod przypietymi osobami i polem wpisywania */ const h = r.closest(".ph") || r; h.style.backgroundImage = url(x.b); h.classList.toggle("wall", !!x.b);
 }
 function open(key, canEdit = true) {
   const A = all(), D = { ...get(key) }, grp = key.startsWith("G:"), boss = Q().L.on() || me() === "Kierownik", may = canEdit || boss; let who = may ? "w" : "j", where = "t";
