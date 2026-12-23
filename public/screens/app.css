@@ -113,3 +113,7 @@ details.dd.top h1{font-size:23px;line-height:30px;white-space:nowrap;overflow:hi
 .pk .pn{background:#FFC93C;color:#14213D;border-radius:99px;padding:1px 6px;font-size:11px}
 /* taki sam odstep nad dolnym menu jak pod naglowkiem, na kazdym przewijanym ekranie */
 .body:not([style*="overflow:hidden"]):not([style*="padding-bottom"]){padding-bottom:16px!important}
+/* bez przypietych czatow przy krawedzi rozmowa zajmuje cala szerokosc */
+.ph:not(:has(.edge.r)) .body.cb{padding-right:12px!important}.ph:not(:has(.edge.l)) .body.cb{padding-left:12px!important}.ph:not(:has(.edge.r)) .body.cb [data-mid]>div>button:first-child{max-width:312px!important}
+/* zakladki budowy: rowno od krawedzi do krawedzi kafli */
+.seg:has(a[href^="Zdjecia"],a[href^="Historia"]){gap:5px;padding-left:16px;padding-right:16px}.seg:has(a[href^="Zdjecia"],a[href^="Historia"]) .sg{flex:1 1 auto;padding:0 7px}
