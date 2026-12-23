@@ -1,11 +1,11 @@
 // Podglad 3D rzutu (PRO). Biblioteka three.js wczytuje sie dopiero po otwarciu.
-import * as Y from "./symbols.js?v=116";
-import { FN } from "./furn3d.js?v=116";
-import { chooseDrawing, floorOf, level, match, pillB } from "./floors.js?v=116";
+import * as Y from "./symbols.js?v=117";
+import { FN } from "./furn3d.js?v=117";
+import { chooseDrawing, floorOf, level, match, pillB } from "./floors.js?v=117";
 const F = "'Plus Jakarta Sans',sans-serif", COL = { gniazdo: 0x16a34a, siec: 0x7c3aed, lacznik: 0xe11d48, swiatlo: 0xf59e0b }, GRP = (k) => (k === "gniazdo" ? "gniazdo" : k === "siec" ? "siec" : k === "lampa" || k === "kinkiet" ? "swiatlo" : "lacznik"), NAME = { gniazdo: "Gniazdo", siec: "Gniazdo internetowe", lampa: "Lampa sufitowa", kinkiet: "Kinkiet", jedno: "Łącznik jednobiegunowy", swiecz: "Łącznik świecznikowy", schod: "Łącznik schodowy", krzyz: "Łącznik krzyżowy" };
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 async function build(m, n, R) {
-  const [X, G, lib] = await Promise.all([import("./plan3d.js?v=116"), import("./plan-geo.js?v=116"), import("./vendor/pdfjs/pdf.min.js")]), d = await window.IQ.prj.docOf(m.id), p = await d.getPage(n), v = p.getViewport({ scale: 1 }), k = Math.min(1000 / v.width, 560 / v.height), ox = (1000 - v.width * k) / 2, oy = (560 - v.height * k) / 2, t = v.transform, B = [t[0] * k, t[1] * k, t[2] * k, t[3] * k, t[4] * k + ox, t[5] * k + oy];
+  const [X, G, lib] = await Promise.all([import("./plan3d.js?v=117"), import("./plan-geo.js?v=117"), import("./vendor/pdfjs/pdf.min.js")]), d = await window.IQ.prj.docOf(m.id), p = await d.getPage(n), v = p.getViewport({ scale: 1 }), k = Math.min(1000 / v.width, 560 / v.height), ox = (1000 - v.width * k) / 2, oy = (560 - v.height * k) / 2, t = v.transform, B = [t[0] * k, t[1] * k, t[2] * k, t[3] * k, t[4] * k + ox, t[5] * k + oy];
   await window.IQ.plan.check(R); const u = R.revs[R.revs.length - 1].mpu; if (!u) throw Object.assign(new Error("miara"), { msg: "Najpierw ustaw miarę: Miara → Kalibruj." }); const D = await window.IQ.pai.data(R), oc = await d.getOptionalContentConfig(), ops = await p.getOperatorList(), P = X.paths(ops, lib.OPS, B, (id) => { const g = oc && oc.getGroup(id); return g ? g.name || "" : ""; }), M = X.model(P, D.S, D.T, u); if (!M) throw Object.assign(new Error("sciany"), { msg: "Nie widzę ścian na tym rzucie. 3D działa na rzutach PDF z programu CAD." });
   /* rzut jako podloga */
   const pad = 0.5, w = M.w + 2 * pad, h = M.h + 2 * pad, MX = Math.max(w, h) > 25 ? 3600 : 2048, z = Math.min(MX / w, MX / h), c = document.createElement("canvas"); c.width = Math.round(w * z); c.height = Math.round(h * z); const g = c.getContext("2d"), q = z * u; g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); await p.render({ canvasContext: g, viewport: p.getViewport({ scale: k * q }), transform: [1, 0, 0, 1, (ox - M.org.x) * q + pad * z, (oy - M.org.y) * q + pad * z], background: "#fff" }).promise; return { M, floor: c, pad };

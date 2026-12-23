@@ -1,10 +1,12 @@
 // Awaria w miescie: liczby i nazwy w jednym miejscu, zeby latwo bylo zmienic ceny i czasy.
 export const HERO = [
-  { id: "zenek", n: "Kacper N", gw: 3, d: "Spawa o 15% szybciej", skin: "#F4BFA0", hair: "#E6C478", tyl: 1, top: "#DCD0B8", tee: "#D9D3EC", s: 0.15 },
+  { id: "zenek", n: "Kacper N", gw: 3, g: 0.1, z: 0.2, skin: "#F4BFA0", hair: "#E6C478", tyl: 1, top: "#DCD0B8", tee: "#D9D3EC", s: 0.15 },
   { id: "iskra", n: "Iskra", d: "Porusza się o 15% szybciej", skin: "#F6C9A0", hair: "#C2410C", long: 1, r: 0.15 },
   { id: "mlody", n: "Młody", d: "Głodnieje o 30% wolniej", skin: "#D99A6C", hair: "#1C1924", g: 0.3 },
   { id: "wiesiek", n: "Pan Wiesiek", d: "Męczy się o 30% wolniej", skin: "#F2B98A", hair: "#C9CCD2", stache: 1, z: 0.3 }
 ];
+/* cechy bohatera do pokazania: ikona, nazwa, wartosc, co to daje */
+export const CECHY = (h) => [["czas", "Spawa szybciej", h.s ? "+" + Math.round(h.s * 100) + "%" : "zwykle", "krócej naprawia awarie"], ["food", "Głód", h.g ? "−" + Math.round(h.g * 100) + "%" : "zwykły", "wolniej robi się głodny"], ["bed", "Spanie", h.z ? "−" + Math.round(h.z * 100) + "%" : "zwykłe", "wolniej się męczy"]];
 /* postac tylko do pokazania na wyborze, nie da sie nia grac */
 export const LYSY = { id: "lysy", n: "Łysy", d: "Niedostępny", gw: 4, skin: "#EDB594", hair: "#5A3B26", lysy: 1, top: "#55643C", nogi: "#CDBB92", buty: "#3A3128" };
 /* material: nazwa, dopelniacz, sekundy wydania z magazynu, cena, od ktorego poziomu */
@@ -12,7 +14,7 @@ export const MAT = { patch: ["Patchcord", "patchcordu", 2, 4, 1], osl: ["Osłonk
 /* awaria: nazwa, potrzebny material, stawka, od poziomu, sekundy spawania, ikona */
 export const JOB = [["Klient nie ma internetu", { patch: 1 }, 40, 1, 6, "wifi"], ["Mysz przegryzła kabel", { osl: 2, pig: 1 }, 64, 1, 9, "mouse"], ["Słaby sygnał w bloku", { patch: 2, pig: 1 }, 70, 1, 9, "sig"], ["Zerwany kabel na słupie", { kab: 1, osl: 2 }, 96, 1, 12, "pole"], ["Zalana studzienka", { mufa: 1, osl: 3 }, 135, 1, 14, "drop"], ["Nowy blok bez internetu", { spl: 1, patch: 3, pig: 2 }, 165, 2, 14, "home"], ["Koparka przecięła kabel", { kab: 2, mufa: 1, osl: 4 }, 245, 2, 18, "dig"], ["Szpital bez łączności", { spl: 1, kab: 1, pig: 3, patch: 2 }, 270, 3, 18, "plus"], ["Awaria centrali", { prz: 1, spl: 2, pig: 4 }, 430, 4, 24, "serv"], ["Cały kwartał bez internetu", { prz: 1, kab: 3, mufa: 2, osl: 6 }, 660, 5, 30, "city"]];
 /* pojazdy: nazwa, cena, predkosc, koszt za trase, koszt za sekunde, po ilu naprawach mozna kupic */
-export const CAR = [["Na piechotę", 0, 52, 0, 0, 0], ["KuKirin", 280, 96, 0, 0, 0], ["Autobus", 900, 150, 4, 0, 12], ["Białe Audi", 9000, 165, 0, 1, 60], ["Helikopter", 120000, 270, 0, 5, 700]];
+export const CAR = [["Na piechotę", 0, 52, 0, 0, 0], ["KuKirin", 280, 96, 0, 0, 0], ["Autobus", 900, 150, 4, 0, 0], ["Audi", 9000, 165, 0, 1, 0], ["Helikopter", 120000, 270, 0, 5, 0]];
 /* s: spawanie, r: ruch, g: wolniejszy glod */
 export const SLOT = { head: "Głowa", eyes: "Oczy", body: "Tułów", hands: "Dłonie", legs: "Nogi", feet: "Buty" };
 export const CLO = {

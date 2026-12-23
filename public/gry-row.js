@@ -1,6 +1,7 @@
 // Row pod swiatlowod: klikana gra, ktora dziala sama. Kopacz -> wywoz ziemi -> ciagniecie kabla ze szpuli -> zakopanie. Postep zostaje w telefonie.
-import { K, F, rr, ci, line, poly, tx, shade, spool, pops, confetti, burst } from "./gry-rys.js?v=116";
-import { man, YOU } from "./gry-rys.js?v=116";
+import { ustaw } from "./gry-ust.js?v=117";
+import { K, F, rr, ci, line, poly, tx, shade, spool, pops, confetti, burst } from "./gry-rys.js?v=117";
+import { man, YOU } from "./gry-rys.js?v=117";
 export const idle = true; const KEY = "iqRow";
 /* cztery ekipy: co piaty poziom lepszy sprzet */
 export const TR = {
@@ -28,7 +29,9 @@ const tacz = (g, x, y, full) => { line(g, [[x - 22, y - 13], [x - 2, y - 7]], K,
 const wiad = (g, x, y, full, c = "#8E8FA0", z = 1) => { poly(g, [[x - 5 * z, y - 8 * z], [x + 5 * z, y - 8 * z], [x + 4 * z, y + 2 * z], [x - 4 * z, y + 2 * z]], c, 1.8); if (full) { g.beginPath(); g.ellipse(x, y - 8 * z, 4.6 * z, 3 * z, 0, Math.PI, 0); g.fillStyle = "#8A5A2E"; g.fill(); g.stroke(); } };
 const lop = (g, x, y, a, l, w) => { g.save(); g.translate(x, y); g.rotate(a); line(g, [[0, -l], [0, 0]], K, 4.4); line(g, [[0, -l], [0, 0]], "#D9A060", 2.2); poly(g, [[-w, 0], [w, 0], [w * 0.8, w * 2], [0, w * 2.7], [-w * 0.8, w * 2]], "#AEB4C2", 1.8); g.restore(); };
 const chl = (g, x, y, a, o, z = 1.25) => { g.save(); g.translate(x, y); g.scale(z, z); man(g, 0, -11, a, o); g.restore(); };
+const U = ustaw("iqRowUst", { ste: "stu" }, [["ste", "Sterowanie", [["stu", "Stukanie"], ["trz", "Przytrzymanie"]], null, { stu: "Każde stuknięcie w rysunek to jeden ruch.", trz: "Przytrzymaj palec na rysunku, a robota idzie sama." }]]); export const settings = U.settings;
 export function make(S, api) {
+  let trz = null, trzT = 0;
   let s = load(), t = 0, tn = 0, heat = 0, jam = 0, pop = [], conf = [], sv = 0, spd = { d: 0, l: 0, b: 0 }, off = { d: 0, l: 0, b: 0 }, tapT = { dig: 0, pull: 0, bury: 0, haul: 0 }; S.lives = 0; S.time = null;
   const save = () => { s.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
   /* robota idzie dalej, gdy aplikacja jest zamknieta: najwyzej 8 godzin, na pol gwizdka */
@@ -42,8 +45,8 @@ export function make(S, api) {
   const enCost = () => Math.round(30 + cost("pull", s.lv.pull) * 0.35), buy = (k) => { const c = cost(k, s.lv[k]); if (s.z < c) return false; s.z -= c; const a = tier(s.lv[k]); s.lv[k]++; if (s.lv[k] > 1 && tier(s.lv[k]) > a) { pop.push({ x: S.W / 2, y: 58, s: "Nowy sprzęt: " + TR[k].t[tier(s.lv[k])], z: 17, c: "#B7F26B", t: 1.6 }); if (!S.calm) conf = burst(S.W / 2, 90, 26); } api.buzz(20); save(); return true; };
   return {
     idle: true, get s() { return s; }, get heat() { return heat; }, get jam() { return jam; }, get away() { return away; }, buy, tug, enCost, energy() { const c = enCost(); if (s.z < c || s.en > 0) return false; s.z -= c; s.en = 30; api.buzz([20, 20, 20]); return true; }, save, fit() {}, stop: save,
-    reset() { s = blank(); save(); hud(); }, down(x, y) { if (x > 292 && y < GY + 4) tap("haul"); else if (x > 226) tap("dig"); else if (x > 112) tap("pull"); else tap("bury"); }, move() {}, up() {},
-    tick(dt) { t += dt; heat = Math.max(0, heat - dt * 17); jam = Math.max(0, jam - dt); s.en = Math.max(0, s.en - dt); const b0 = mile(s.B), ok = heat >= 50 && heat <= 84, w = work(s, dt, { pull: jam ? 0 : (ok ? 3 : 1) * (s.en > 0 ? 2 : 1) }), a = Math.min(1, dt * 4); ["d", "l", "b"].forEach((k) => { spd[k] += (w[k] / dt - spd[k]) * a; off[k] += Math.min(60, 8 + spd[k] * 14) * (w[k] > 0 ? 1 : 0) * dt; }); Object.keys(tapT).forEach((k) => { tapT[k] = Math.max(0, tapT[k] - dt); }); if (mile(s.B) > b0) { const g = Math.round(100 + s.B * 0.4 * price(s.B)); s.z += g; pop.push({ x: S.W / 2, y: 80, s: `Odcinek odebrany! +${num(g)} zł`, z: 17, c: "#FFE07A", t: 1.8 }); if (!S.calm) conf = burst(S.W / 2, 96, 40); } if ((sv += dt) > 4) { sv = 0; save(); } hud(); },
+    reset() { s = blank(); save(); hud(); }, down(x, y) { if (x > 292 && y < GY + 4) tap("haul"); else if (x > 226) tap("dig"); else if (x > 112) tap("pull"); else tap("bury"); trz = U().ste === "trz" ? [x, y] : null; trzT = 0.16; }, move(x, y) { if (trz) trz = [x, y]; }, up() { trz = null; },
+    tick(dt) { t += dt; if (trz && (trzT -= dt) <= 0) { const q = trz; if (heat > 78 && q[0] > 112 && q[0] <= 226) trzT = 0.1; else { this.down(q[0], q[1]); trz = q; } } heat = Math.max(0, heat - dt * 17); jam = Math.max(0, jam - dt); s.en = Math.max(0, s.en - dt); const b0 = mile(s.B), ok = heat >= 50 && heat <= 84, w = work(s, dt, { pull: jam ? 0 : (ok ? 3 : 1) * (s.en > 0 ? 2 : 1) }), a = Math.min(1, dt * 4); ["d", "l", "b"].forEach((k) => { spd[k] += (w[k] / dt - spd[k]) * a; off[k] += Math.min(60, 8 + spd[k] * 14) * (w[k] > 0 ? 1 : 0) * dt; }); Object.keys(tapT).forEach((k) => { tapT[k] = Math.max(0, tapT[k] - dt); }); if (mile(s.B) > b0) { const g = Math.round(100 + s.B * 0.4 * price(s.B)); s.z += g; pop.push({ x: S.W / 2, y: 80, s: `Odcinek odebrany! +${num(g)} zł`, z: 17, c: "#FFE07A", t: 1.8 }); if (!S.calm) conf = burst(S.W / 2, 96, 40); } if ((sv += dt) > 4) { sv = 0; save(); } hud(); },
     draw(g) {
       const H = S.H, W = S.W, z = off.b, BX = 78, DX = 262, LX = 178, dep = Math.min(62, H - GY - 34), bot = GY + dep; const q = g.createLinearGradient(0, 0, 0, GY); q.addColorStop(0, "#6FC1EE"); q.addColorStop(1, "#D6EFFA"); g.fillStyle = q; g.fillRect(0, 0, W, GY + 2);
       const sc = off.d * 0.3; [[0, 66, 46, "#9FB9C8"], [120, 52, 60, "#AFC6D2"], [250, 72, 40, "#9FB9C8"], [340, 58, 54, "#AFC6D2"]].forEach(([x, y, w, c]) => { const X = ((x - sc) % 420 + 420) % 420 - 40; g.fillStyle = c; g.fillRect(X, y, w, GY - y); g.fillStyle = "rgba(255,255,255,.35)"; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) g.fillRect(X + 7 + j * (w / 2 - 2), y + 8 + i * 15, 9, 8); });

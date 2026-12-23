@@ -1,0 +1,6 @@
+// Ustawienia jednej gry zapamietane w telefonie: lista opcji z przyciskami. Opcja: [klucz, nazwa, [[wartosc, napis]], kiedy widoczna, opis]
+export function ustaw(KEY, DEF, OPC) {
+  let U = { ...DEF }; try { U = { ...U, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {} const g = () => U;
+  g.settings = (el, F, K, done) => { const w = el("div", "display:flex;flex-direction:column;gap:11px"), dr = () => w.replaceChildren(...OPC.filter((o) => !o[3] || o[3](U)).map(([k, n, L, , op]) => { const b = el("div", ""), r = el("div", "display:flex;gap:6px;margin-top:5px"); r.setAttribute("role", "group"); r.setAttribute("aria-label", n); L.forEach(([v, t]) => { const on = U[k] === v, q = el("button", `flex:1;min-width:0;min-height:46px;padding:3px 5px;border:3px solid ${K};border-radius:12px;background:${on ? "#1D3461" : "#fff"};color:${on ? "#fff" : K};font:800 13px/1.2 ${F};cursor:pointer`, t); q.type = "button"; q.dataset.ust = k + "-" + v; q.setAttribute("aria-pressed", String(on)); q.addEventListener("click", () => { U = { ...U, [k]: v }; try { localStorage.setItem(KEY, JSON.stringify(U)); } catch {} dr(); if (done) done(); }); r.append(q); }); b.append(el("div", `font:800 14px/1.2 ${F}`, n), r); if (op) b.append(el("div", `font:600 12.5px/1.35 ${F};margin-top:5px;opacity:.85`, op[U[k]])); return b; })); dr(); return w; };
+  return g;
+}
