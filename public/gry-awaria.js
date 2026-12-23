@@ -1,11 +1,11 @@
 // Awaria w miescie: zima, minus 20 i miasto bez internetu. Jedziesz do klienta, dowiadujesz sie, czego trzeba, dzwonisz do hurtowni, odbierasz i naprawiasz.
-import { K, ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=112";
-import { HERO, MAT, JOB, CAR, CLO, GEAR, BAG, WARE, FOOD, DIS, PN, ODB, TUT } from "./gry-awaria-dane.js?v=112";
-import { IC, mini, weld, soft, GL } from "./gry-awaria-rys.js?v=112";
-import { WW, WH, E, J, M, POI, BASE, pos, dis, isNode, route, taken, proj } from "./gry-awaria-mapa.js?v=112";
-import { city3d, POIC } from "./gry-awaria-3d.js?v=112";
-import { intro, budz, final } from "./gry-awaria-sceny.js?v=112";
-export { panel } from "./gry-awaria-panel.js?v=112";
+import { K, ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=113";
+import { HERO, MAT, JOB, CAR, CLO, GEAR, BAG, WARE, FOOD, DIS, PN, ODB, TUT } from "./gry-awaria-dane.js?v=113";
+import { IC, mini, weld, soft, GL } from "./gry-awaria-rys.js?v=113";
+import { WW, WH, E, J, M, POI, BASE, pos, dis, isNode, route, taken, proj } from "./gry-awaria-mapa.js?v=113";
+import { city3d, POIC } from "./gry-awaria-3d.js?v=113";
+import { intro, budz, final } from "./gry-awaria-sceny.js?v=113";
+export { panel } from "./gry-awaria-panel.js?v=113";
 export const idle = true, full = true, ownIntro = true; const KEY = "iqMiasto", ST = ["Krótka", "Długa", "Lipowa", "Szkolna", "Polna", "Miodowa", "Kwiatowa", "Leśna", "Ogrodowa", "Słoneczna", "Mroźna", "Śnieżna"];
 export const num = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2).replace(".", ",") + " mln" : (v < 0 ? "−" : "") + String(Math.floor(Math.abs(v))).replace(/\B(?=(\d{3})+$)/g, " ")), brag = (v) => [`Naprawione awarie: ${v}`, `naprawione awarie: ${v}`];
 const HOME = POI[0].m.id, DEBT = -120, blank = () => ({ v: 2, hero: -1, z: 60, n: 0, lv: 1, hun: 80, zz: 90, car: 0, own: 1, eq: { head: 0, eyes: 0, body: 0, hands: 0, legs: 0, feet: 0 }, clo: {}, gear: { seat: 0, table: 0, tent: 0 }, gow: {}, bagL: 0, ware: 0, bag: {}, food: [], pts: {}, pos: BASE[0].id, tut: 0, f: {}, end: 0 });
@@ -72,4 +72,4 @@ const chip = (g, x, y, n, c, k) => { g.font = "800 11.5px 'Plus Jakarta Sans',sa
 /* znacznik jak na mapie: kropla z ikona */
 const drop = (g, x, y, r, c) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 0.35, y - r * 0.75, x - r, y - r * 1.05, x - r, y - r * 1.75); g.arc(x, y - r * 1.75, r, Math.PI, 0); g.bezierCurveTo(x + r, y - r * 1.05, x + r * 0.35, y - r * 0.75, x, y); g.closePath(); g.fillStyle = c; g.fill(); }, mark = (g, x, y, c, k, on) => { const r = on ? 14 : 11.5; shadow(g, () => { ci(g, x, y - r, r + 2.5, "#fff", 0); }); ci(g, x, y - r, r, c, 0); glyph(g, k, x, y - r, r / 17, "#fff"); };
 const pin = (g, a, q, on, less, t, calm) => { const f = Math.max(0, a.t / a.T), c = a.known ? (less ? "#FFB81C" : "#45B864") : "#F03A3E", r = on ? 19 : 16, y = q[1] - 3 + (calm ? 0 : Math.sin(t * 3 + a.id) * 1.6), x = q[0]; g.globalAlpha = 0.3; ci(g, q[0], q[1], 15, c, 0, 0.5); g.globalAlpha = 1; ci(g, q[0], q[1], 4, c, 0, 0.5); shadow(g, () => drop(g, x, y + 2, r + 2.2, "#fff")); drop(g, x, y, r, c); glyph(g, a.known && less ? "tel" : a.known ? "ok" : a.ic, x, y - r * 1.75, r / 15, "#fff"); g.beginPath(); g.arc(x, y - r * 1.75, r + 1.1, -1.571, -1.571 + 6.283 * f); g.lineWidth = 2.6; g.strokeStyle = f < 0.3 ? "#B3141B" : "#3E4A5C"; g.lineCap = "round"; g.stroke(); };
-export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=112"; }
+export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=113"; }

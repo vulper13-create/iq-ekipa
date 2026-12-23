@@ -1,5 +1,5 @@
 // Awaria w miescie: siec ulic z lagodnymi zakretami, rondami i rzeka. Bez rysowania, zeby logika i widok 3D liczyly to samo.
-import { DIS } from "./gry-awaria-dane.js?v=112";
+import { DIS } from "./gry-awaria-dane.js?v=113";
 let sd = 29; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), N = 9, SP = 94;
 export const WW = 836, WH = 836;
 const cr = (p, a, b, q, t) => { const f = (k) => 0.5 * (2 * a[k] + (b[k] - p[k]) * t + (2 * p[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - p[k] - 3 * b[k] + q[k]) * t * t * t); return [f(0), f(1)]; };

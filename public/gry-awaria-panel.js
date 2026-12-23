@@ -1,9 +1,9 @@
 // Awaria w miescie: menu na mapie. U gory kasa i zgloszenia, na dole jedna karta z jednym glownym przyciskiem i cztery zakladki.
-import { K, rr, ci, line, poly } from "./gry-rys.js?v=112";
-import { HERO, MAT, CAR, SLOT, CLO, GSL, GEAR, BAG, WARE, FOOD, DIS, PN, TUT } from "./gry-awaria-dane.js?v=112";
-import { IC, GP, hero, soft } from "./gry-awaria-rys.js?v=112";
-import { POI } from "./gry-awaria-mapa.js?v=112";
-import { POIC } from "./gry-awaria-3d.js?v=112";
+import { K, rr, ci, line, poly } from "./gry-rys.js?v=113";
+import { HERO, MAT, CAR, SLOT, CLO, GSL, GEAR, BAG, WARE, FOOD, DIS, PN, TUT } from "./gry-awaria-dane.js?v=113";
+import { IC, GP, hero, soft } from "./gry-awaria-rys.js?v=113";
+import { POI } from "./gry-awaria-mapa.js?v=113";
+import { POIC } from "./gry-awaria-3d.js?v=113";
 const pct = (v) => (v < 0 ? "−" : "+") + Math.round(Math.abs(v) * 100) + "%", eff = (e) => [e.s && "spawanie " + pct(e.s), e.r && "ruch " + pct(e.r), e.g && "głód −" + Math.round(e.g * 100) + "%"].filter(Boolean).join(", "), zl = (v) => (v < 0 ? "−" : "") + String(Math.floor(Math.abs(v))).replace(/\B(?=(\d{3})+$)/g, " ") + " zł", secs = (v) => { v = Math.max(0, Math.ceil(v)); return v < 60 ? v + " s" : Math.floor(v / 60) + " min" + (v % 60 && v < 600 ? " " + (v % 60) + " s" : ""); };
 /* male ikony czesci stroju i wyposazenia */
 const SI = {

@@ -1,7 +1,7 @@
 // Awaria w miescie: sceny na caly ekran gry. Intro, wybor bohatera, budzenie i zakonczenie.
-import { K, F, rr, ci, line, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=112";
-import { HERO, DIS } from "./gry-awaria-dane.js?v=112";
-import { night, snow, hero, budzik, soft } from "./gry-awaria-rys.js?v=112";
+import { K, F, rr, ci, line, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=113";
+import { HERO, DIS } from "./gry-awaria-dane.js?v=113";
+import { night, snow, hero, budzik, soft } from "./gry-awaria-rys.js?v=113";
 const EQ0 = { head: 0, eyes: 0, body: 0, hands: 0, legs: 0, feet: 0 };
 /* mala scena: plotno na warstwie, wlasny zegar, dotkniecie i opcjonalne przyciski */
 function scene(L, S, draw, tap) {
