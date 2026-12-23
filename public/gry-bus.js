@@ -1,5 +1,5 @@
 // Pakowanie busa: granatowy bus z gory, graty na podlodze. Uklad powstaje przez pociecie skrzyni na kawalki, wiec zawsze da sie wszystko zmiescic.
-import { K, rr, ci, line, poly, tx, shade, confetti, burst, pops, R, ri, pick, mix } from "./gry-rys.js?v=113";
+import { K, rr, ci, line, poly, tx, shade, confetti, burst, pops, R, ri, pick, mix } from "./gry-rys.js?v=114";
 export const opts = { label: "Wielkość busa", def: "s", list: [["m", "Mały"], ["s", "Średni"], ["d", "Duży"]] };
 const SZ = { m: [4, 4], s: [5, 6], d: [6, 8] }, box = (w, h) => Array.from({ length: w * h }, (_, i) => [i % w, Math.floor(i / w)]);
 /* rysunki w ukladzie kawalka: srodek w 0,0, bok pola = u */

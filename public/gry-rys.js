@@ -28,3 +28,5 @@ export function man(g, x, y, a, o) {
   if (o.ph) { rr(g, x + 5, y - 9, 8, 12, 2, "#1C1924", 1.6); g.fillStyle = `hsl(${(o.t * 90) % 360},90%,65%)`; g.fillRect(x + 6.6, y - 7.2, 4.8, 8.4); } if (o.nb) { rr(g, x - 14, y - 6, 9, 12, 1.5, "#fff", 1.6); line(g, [[x - 12, y - 2], [x - 7.5, y - 2]], "#8A8F9C", 1.2); line(g, [[x - 12, y + 1.5], [x - 7.5, y + 1.5]], "#8A8F9C", 1.2); }
 }
 export const YOU = { c: "#FF8A1F", h: "#FFD23A", v: 1 };
+/* gra pozioma na pionowym telefonie jest obrocona o 90 stopni, wiec miejsce dotkniecia trzeba przeliczyc; wynik to ulamki szerokosci i wysokosci elementu */
+export const lok = (e, n) => { const r = n.getBoundingClientRect(); return n.closest("[data-rot='1']") ? [(e.clientY - r.top) / r.height, (r.right - e.clientX) / r.width] : [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };

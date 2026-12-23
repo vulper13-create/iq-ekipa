@@ -1,5 +1,5 @@
 // Deszcz narzedzi: narzedziowka jezdzi po dole i lapie to, co spada. Dobre narzedzia daja punkty, kiepskie zabieraja, cegla zabiera zycie.
-import { K, rr, ci, line, poly, tx, shade, confetti, burst, pops, R, pick } from "./gry-rys.js?v=113";
+import { K, rr, ci, line, poly, tx, shade, confetti, burst, pops, R, pick } from "./gry-rys.js?v=114";
 /* marki sa podpisane zwyklym tekstem; rysunki to proste, wymyslone ksztalty w innych kolorach */
 const BR = { milw: { n: "Milwaukee", c: "#D8202E", d: "#8E0F1B", p: 30 }, dew: { n: "DeWalt", c: "#FFC21E", d: "#B07A00", p: 25 }, park: { n: "Parkside", c: "#3E9B4F", d: "#1F5C2C", p: -20 }, erb: { n: "Erbauer", c: "#3F6FB8", d: "#234576", p: -20 }, nit: { n: "Niteo", c: "#8A8F9C", d: "#555A66", p: -25 } };
 const SH = {
