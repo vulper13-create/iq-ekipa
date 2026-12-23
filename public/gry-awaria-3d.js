@@ -1,6 +1,6 @@
 // Awaria w miescie: bialo-szare miasto low poly w three.js. Kazdy budynek ma od 12 do 64 trojkatow, cala dzielnica to jeden obiekt.
-import { DIS, POI } from "./gry-awaria-dane.js?v=110";
-import { road, link, X, Y, WW, WH, RX, BR, dis, off, PITCH, FOV, depth } from "./gry-awaria-mapa.js?v=110";
+import { DIS, POI } from "./gry-awaria-dane.js?v=111";
+import { road, link, X, Y, WW, WH, RX, BR, dis, off, PITCH, FOV, depth } from "./gry-awaria-mapa.js?v=111";
 const C = { wall: ["#E9EDF2", "#DCE2E9", "#CFD7E0", "#C2CBD6"], roof: "#FFFFFF", ground: "#D9DFE6", road: "#98A2AF", walk: "#F4F6F8", river: "#A9C2D6", tree: "#9DB3A6", dark: "#8C96A3" };
 export const POIC = { dom: ["#E7B9A6", "#B5533A"], mag: ["#E9D3AE", "#C98A2C"], baza: ["#A9B6D0", "#1D3461"], zab: ["#B5D8C1", "#15803D"], skl: ["#E8BFD2", "#BE185D"] };
 export async function city3d(lv) {

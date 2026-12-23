@@ -1,6 +1,6 @@
 // Kod do trybu edycji i profil na probe (podglad aplikacji jako inna osoba z ekipy).
 // Uwaga: kod chroni przed przypadkowym wejsciem. Aplikacja dziala w calosci w przegladarce, wiec nie jest to pelne zabezpieczenie.
-const HASH = "f00d0fe9056ea7dcd91785ae39aedccb61b266c46b60ca054a41e6633196adda";
+const HASH = "85b377c9c43c7c25e5ffb39498427060291b8ec5952a66c1d780071f1d94060e";
 const F = "'Plus Jakarta Sans',sans-serif";
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const el = (t, css, txt) => { const e = document.createElement(t); e.style.cssText = css; if (txt != null) e.textContent = txt; return e; };

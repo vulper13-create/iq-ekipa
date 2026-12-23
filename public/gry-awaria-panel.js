@@ -1,8 +1,8 @@
 // Awaria w miescie: wszystko pod mapa. Zlecenia i miejsca, magazyn z kolejka, bohater z ekwipunkiem, miasto.
-import { K, rr, ci, line, poly, tx } from "./gry-rys.js?v=110";
-import { HERO, MAT, CAR, SLOT, CLO, GSL, GEAR, BAG, WARE, FOOD, DIS, POI, PN, TUT } from "./gry-awaria-dane.js?v=110";
-import { IC, hero } from "./gry-awaria-rys.js?v=110";
-import { dis, X, Y } from "./gry-awaria-mapa.js?v=110";
+import { K, rr, ci, line, poly, tx } from "./gry-rys.js?v=111";
+import { HERO, MAT, CAR, SLOT, CLO, GSL, GEAR, BAG, WARE, FOOD, DIS, POI, PN, TUT } from "./gry-awaria-dane.js?v=111";
+import { IC, hero } from "./gry-awaria-rys.js?v=111";
+import { dis, X, Y } from "./gry-awaria-mapa.js?v=111";
 const pct = (v) => (v < 0 ? "−" : "+") + Math.round(Math.abs(v) * 100) + "%", eff = (e) => [e.s && "spawanie " + pct(e.s), e.r && "ruch " + pct(e.r), e.g && "głód −" + Math.round(e.g * 100) + "%"].filter(Boolean).join(", "), zl = (v) => String(Math.floor(v)).replace(/\B(?=(\d{3})+$)/g, " ") + " zł";
 /* male ikony czesci stroju i wyposazenia */
 const SI = {

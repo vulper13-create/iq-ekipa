@@ -1,5 +1,5 @@
 // Kierownik idzie: elektryk na budowie oglada filmiki, gdy stoi. Kierownicy chodza po placu i widza stozkiem; murki, palety i kontener zaslaniaja.
-import { K, rr, ci, line, poly, tx, shade, spool, pops, R, ri, pick, mix } from "./gry-rys.js?v=110";
+import { K, rr, ci, line, poly, tx, shade, spool, pops, R, ri, pick, mix } from "./gry-rys.js?v=111";
 const inR = (x, y, r, m = 0) => x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m;
 /* odleglosc promienia do pierwszej przeszkody */
 const ray = (x, y, dx, dy, max, B) => { let t = max; B.forEach((r) => { const a = (r.x - x) / dx, b = (r.x + r.w - x) / dx, c = (r.y - y) / dy, d = (r.y + r.h - y) / dy, n = Math.max(Math.min(a, b), Math.min(c, d)), f = Math.min(Math.max(a, b), Math.max(c, d)); if (f >= Math.max(0, n) && n < t) t = Math.max(0, n); }); return t; };

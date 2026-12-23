@@ -1,11 +1,11 @@
 // Awaria w miescie: zima, minus 20 i miasto bez internetu. Bohater zamawia material, jezdzi, je, spi, ubiera sie i dzielnica po dzielnicy ratuje Warszawe.
-import { K, rr, ci, line, poly, tx, pops, confetti, burst, R, ri, pick } from "./gry-rys.js?v=110";
-import { HERO, MAT, JOB, CAR, CLO, GEAR, BAG, WARE, FOOD, DIS, POI, PN, TUT } from "./gry-awaria-dane.js?v=110";
-import { IC, mini, weld, snow } from "./gry-awaria-rys.js?v=110";
-import { road, link, X, Y, WW, WH, RX, dis, off, proj } from "./gry-awaria-mapa.js?v=110";
-import { city3d, POIC } from "./gry-awaria-3d.js?v=110";
-import { intro, budz, final } from "./gry-awaria-sceny.js?v=110";
-export { panel } from "./gry-awaria-panel.js?v=110";
+import { K, rr, ci, line, poly, tx, pops, confetti, burst, R, ri, pick } from "./gry-rys.js?v=111";
+import { HERO, MAT, JOB, CAR, CLO, GEAR, BAG, WARE, FOOD, DIS, POI, PN, TUT } from "./gry-awaria-dane.js?v=111";
+import { IC, mini, weld, snow } from "./gry-awaria-rys.js?v=111";
+import { road, link, X, Y, WW, WH, RX, dis, off, proj } from "./gry-awaria-mapa.js?v=111";
+import { city3d, POIC } from "./gry-awaria-3d.js?v=111";
+import { intro, budz, final } from "./gry-awaria-sceny.js?v=111";
+export { panel } from "./gry-awaria-panel.js?v=111";
 export const idle = true, ownIntro = true, mapH = "min(43%, 300px)"; const KEY = "iqMiasto", ST = ["Krótka", "Długa", "Lipowa", "Szkolna", "Polna", "Miodowa", "Kwiatowa", "Leśna", "Ogrodowa", "Słoneczna", "Mroźna", "Śnieżna"];
 export const num = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2).replace(".", ",") + " mln" : String(Math.floor(v)).replace(/\B(?=(\d{3})+$)/g, " ")), brag = (v) => [`Naprawione awarie: ${v}`, `naprawione awarie: ${v}`];
 const blank = () => ({ hero: -1, z: 60, n: 0, lv: 1, hun: 80, zz: 90, car: 0, own: 1, eq: { head: 0, eyes: 0, body: 0, hands: 0, legs: 0, feet: 0 }, clo: {}, gear: { seat: 0, table: 0, tent: 0 }, gow: {}, bagL: 0, ware: 0, bag: {}, shelf: {}, food: [], q: [], qp: 0, pos: [10, 1], tut: 0, f: {}, end: 0, at: 0 });
@@ -76,4 +76,4 @@ const pin = (g, a, x, y0, q, t, calm) => { const y = y0 - 20 + (calm ? 0 : Math.
 const lock = (g, x, y, n, nx) => { g.beginPath(); g.arc(x, y - 19, 7, Math.PI, 0); g.lineWidth = 5; g.strokeStyle = K; g.stroke(); g.lineWidth = 2; g.strokeStyle = "#C9CCD2"; g.stroke(); rr(g, x - 11, y - 20, 22, 16, 4, nx ? "#FFC21E" : "#C9CCD2", 2.2); ci(g, x, y - 13, 2.3, K, 0); tx(g, n, x, y + 7, 13.5, "#3F4B63"); };
 /* zanim wczyta sie 3D (albo gdy telefon go nie ma): te same ulice na plasko */
 const flatMap = (g, P3, W, H, me) => { g.fillStyle = "#E6EAEE"; g.fillRect(0, 0, W, H); const s = (a, b, c, w) => { const p = P3(...a), q = P3(...b); line(g, [[p[0], p[1]], [q[0], q[1]]], c, w); }; s([RX, -200], [RX, WH + 200], "#BFD0DE", 42); [["#F4F6F8", 22], ["#AEB6C0", 14]].forEach(([k, w]) => { for (let c = 0; c < 12; c++) for (let r = 0; r < 12; r++) { if (!road(c, r)) continue; [[c + 1, r], [c, r + 1]].forEach((n) => { if (road(...n) && link([c, r], n)) s([X(c, r), Y(r, c)], [X(n[0], n[1]), Y(n[1], n[0])], k, w); }); } }); const m = P3(me.x, me.y, 6); ci(g, m[0], m[1], 8, "#FF8A1F", 2.4); };
-export function cover(g, W, H) { g.fillStyle = "#DDE3E9"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=110"; }
+export function cover(g, W, H) { g.fillStyle = "#DDE3E9"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=111"; }
