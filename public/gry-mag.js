@@ -1,10 +1,10 @@
 // Magazynier: pakujesz busy z listy, ekipa jedzie na robote, a po powrocie rozladowujesz i segregujesz odpady. Sterujesz czlowiekiem, dotykajac miejsc.
-import { ustaw } from "./gry-ust.js?v=119";
-import { ci, line, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=119";
-import { PW, PH, MAT, SMI, KOSZ, BLA, BIU, STO, KOS, MIE, BRA, NOS, NAW, BUT, AUTA, PRZ, FLO, WIE, OD, TYL } from "./gry-mag-dane.js?v=119";
-import { plac3d } from "./gry-mag-3d.js?v=119";
-import { ikona } from "./gry-mag-rys.js?v=119";
-export { panel } from "./gry-mag-panel.js?v=119";
+import { ustaw } from "./gry-ust.js?v=120";
+import { ci, line, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=120";
+import { PW, PH, MAT, SMI, KOSZ, BLA, BIU, STO, KOS, MIE, BRA, NOS, NAW, BUT, AUTA, PRZ, FLO, WIE, OD, TYL } from "./gry-mag-dane.js?v=120";
+import { plac3d } from "./gry-mag-3d.js?v=120";
+import { ikona } from "./gry-mag-rys.js?v=120";
+export { panel } from "./gry-mag-panel.js?v=120";
 export const styl = { o: "rgba(48,38,28,.46)", k: "background:#FFFCF6;border:0;border-radius:18px;box-shadow:0 12px 36px rgba(60,44,28,.4);color:#33291F", b: "border:0;box-shadow:none;border-radius:12px;min-height:48px", g: "background:#B4500F;color:#fff", z: "background:#F0E8DB;color:#33291F", c: "background:#4A3B2C;color:#fff", w: "background:#FBE4E0;color:#A3190F" };
 export const idle = true, full = true, land = true, ownIntro = true, num = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, " "), brag = (v) => [`Obsłużone auta: ${v}`, `obsłużone auta: ${v}`];
 const KEY = "iqMag", SL = 3, sk = (i) => KEY + "Zapis" + i, blank = () => ({ v: 1, z: 20, n: 0, dob: 0, zle: 0, nos: 0, naw: 0, but: 0 }), I = (v, a, b, d) => { v = Math.floor(+v); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; }, load = (raw) => { const s = blank(); try { const v = JSON.parse(raw === undefined ? localStorage.getItem(KEY) : raw); if (v && v.v) { s.z = Math.max(0, +v.z || 0); s.n = I(v.n, 0, 1e6, 0); s.dob = I(v.dob, 0, 1e6, 0); s.zle = I(v.zle, 0, 1e6, 0); s.nos = I(v.nos, 0, NOS.length - 1, 0); s.naw = I(v.naw, 0, NAW.length - 1, 0); s.but = I(v.but, 0, BUT.length - 1, 0); } } catch {} return s; };
@@ -81,4 +81,4 @@ export function make(S, api) {
     }
   }; siatka(); dodaj(); if (api.layer) plac3d(ikona).then((m) => { if (dead) return m.free(); map = m; up(); }).catch((e) => console.warn("plac 3D", e)); return G;
 }
-export function cover(g, W, H) { g.fillStyle = "#A89B8B"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/mag.webp?v=119"; }
+export function cover(g, W, H) { g.fillStyle = "#A89B8B"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/mag.webp?v=120"; }
