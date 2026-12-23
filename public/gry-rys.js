@@ -21,3 +21,10 @@ export const burst = (x, y, n = 26) => Array.from({ length: n }, (_, i) => ({ x,
 /* napisy punktow, ktore ulatuja w gore */
 export const pops = (g, L, dt) => { L.forEach((p) => { p.t -= dt; p.y -= 38 * dt; g.globalAlpha = Math.max(0, Math.min(1, p.t * 2)); tx(g, p.s, p.x, p.y, p.z || 18, p.c, 4); g.globalAlpha = 1; }); return L.filter((p) => p.t > 0); };
 export const R = Math.random, ri = (n) => Math.floor(Math.random() * n), pick = (L) => L[ri(L.length)], mix = (L) => { const a = L.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* postac z gory pod katem: buty, tulow, kask */
+export function man(g, x, y, a, o) {
+  const st = o.go ? Math.sin(o.t * 11) * 3.6 : 0; shade(g, x + 2, y + 9, 11, 5, 0.3); rr(g, x - 6, y + 3 + st * 0.5, 5, 8, 2, "#2C2836", 1.6); rr(g, x + 1, y + 3 - st * 0.5, 5, 8, 2, "#2C2836", 1.6); rr(g, x - 9, y - 9, 18, 16, 6, o.c, 2.4); if (o.v) { line(g, [[x - 4, y - 7], [x - 4, y + 5]], "#F4FF9A", 2.4); line(g, [[x + 4, y - 7], [x + 4, y + 5]], "#F4FF9A", 2.4); } else line(g, [[x, y - 6], [x, y + 1]], "#C62F3A", 3);
+  const fx = Math.cos(a), fy = Math.sin(a); ci(g, x + fx * 1.4, y - 14, 7.4, "#F2B98A", 2.2); if (fy > -0.5) { [-2.6, 2.6].forEach((k) => ci(g, x + fx * 4 + k * (1 - Math.abs(fx) * 0.5), y - 13, 1.1, K, 0)); if (o.angry) line(g, [[x + fx * 4 - 5, y - 17], [x + fx * 4 - 1, y - 15.5]], K, 1.6); } g.beginPath(); g.ellipse(x, y - 17, 8.6, 6.8, 0, Math.PI, 0); g.closePath(); g.fillStyle = o.h; g.fill(); g.lineWidth = 2.2; g.strokeStyle = K; g.stroke(); line(g, [[x - 9 + Math.max(0, fx) * 2, y - 16.6], [x + 9 + fx * 2.5, y - 16.6]], K, 3);
+  if (o.ph) { rr(g, x + 5, y - 9, 8, 12, 2, "#1C1924", 1.6); g.fillStyle = `hsl(${(o.t * 90) % 360},90%,65%)`; g.fillRect(x + 6.6, y - 7.2, 4.8, 8.4); } if (o.nb) { rr(g, x - 14, y - 6, 9, 12, 1.5, "#fff", 1.6); line(g, [[x - 12, y - 2], [x - 7.5, y - 2]], "#8A8F9C", 1.2); line(g, [[x - 12, y + 1.5], [x - 7.5, y + 1.5]], "#8A8F9C", 1.2); }
+}
+export const YOU = { c: "#FF8A1F", h: "#FFD23A", v: 1 };
