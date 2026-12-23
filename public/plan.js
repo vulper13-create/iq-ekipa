@@ -143,10 +143,12 @@ async function tell(pin, kind, plan, who, pro) {
   } catch (e) { console.warn("pinezka", e); toast("Pinezka jest na planie, ale nie wszystko się wysłało."); }
 }
 /* zdjecie tego, co widac na planie: rysunek, bazgroly, miary, dymki i pinezki, bez przyciskow */
-async function shot(quiet) {
+/* fast: mniejszy obraz do szybkiej wiadomosci. Kodowanie idzie w tle (toBlob), zeby ekran nie zamieral */
+const b64 = (cv, t, q) => new Promise((ok) => cv.toBlob((b) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(""); if (b) r.readAsDataURL(b); else ok(""); }, t, q)), rest = () => new Promise((r) => setTimeout(r, 0));
+async function shot(quiet, fast) {
   try {
-    const vp = document.querySelector("#frame #vp"), w = vp && vp.querySelector("#wrap"); if (!w) return null; const W = vp.offsetWidth, H = vp.offsetHeight, Z = 3, c = w.cloneNode(true), A = [...w.querySelectorAll("img")], B = [...c.querySelectorAll("img")];
-    for (let i = 0; i < A.length; i++) { const im = A[i]; if (!im.naturalWidth) { B[i].remove(); continue; } const cv = document.createElement("canvas"), k = Math.min(1, 4096 / Math.max(im.naturalWidth, im.naturalHeight)); cv.width = im.naturalWidth * k; cv.height = im.naturalHeight * k; cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); B[i].src = cv.toDataURL("image/png"); }
+    const vp = document.querySelector("#frame #vp"), w = vp && vp.querySelector("#wrap"); if (!w) return null; const W = vp.offsetWidth, H = vp.offsetHeight, Z = fast ? 2.5 : 3, c = w.cloneNode(true), A = [...w.querySelectorAll("img")], B = [...c.querySelectorAll("img")];
+    for (let i = 0; i < A.length; i++) { const im = A[i]; if (!im.naturalWidth) { B[i].remove(); continue; } const cv = document.createElement("canvas"), k = Math.min(1, (fast ? 2400 : 4096) / Math.max(im.naturalWidth, im.naturalHeight)); cv.width = im.naturalWidth * k; cv.height = im.naturalHeight * k; cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); await rest(); B[i].src = await b64(cv, "image/png"); }
     { const q = [...w.querySelectorAll("canvas")]; c.querySelectorAll("canvas").forEach((e, i) => { const im = document.createElement("img"); im.style.cssText = e.style.cssText; im.src = q[i].toDataURL("image/png"); e.replaceWith(im); }); }
     c.querySelectorAll("[data-mh]").forEach((e) => { if (e.dataset.mh[0] === "m") e.remove(); }); const box = document.createElement("div"); box.setAttribute("xmlns", "http://www.w3.org/1999/xhtml"); box.style.cssText = `position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;font-family:sans-serif`; box.append(c);
     const x = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * Z}" height="${H * Z}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${new XMLSerializer().serializeToString(box)}</foreignObject></svg>`, im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(x); await im.decode(); await new Promise((r) => setTimeout(r, 60));

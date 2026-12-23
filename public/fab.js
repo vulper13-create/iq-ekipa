@@ -7,17 +7,17 @@ const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText
 const to = () => { const C = crew(); return (lj("iqQDef") || [BOSS]).filter((n) => C.includes(n)); }, pins = () => { const C = crew(), P = (lj("iqQPin") || []).filter((n) => C.includes(n)); return P.length ? P : null; };
 function mount(frame) {
   const e = frame.querySelector("button[data-fabx]"); if (!e) return; const open = e.style.width !== S + "px"; if (!open && !window.IQ.ac.shown("f:fab")) { e.style.display = "none"; return; }
-  if (!open) { const v = e.querySelector("svg"); if (v) v.innerHTML = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>'; }
-  if (!open) att = false;
+  if (!open) { const v = e.querySelector("svg"); if (v) v.innerHTML = e.getAttribute("aria-label") === "Szybkie przypomnienie" ? '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>' : '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>'; }
+  if (!open) { att = false; busy = 0; }
   if (open) return void phone(e); /* otwarte okno: przycisk jest wtedy krzyzykiem w rogu okna */
   e.dataset.fab = "1"; const vp = frame.querySelector("#vp"); if (!vp) return;
   const s = vp.querySelector('[aria-label="Zapisz lub wyślij rysunek"]'); if (!s) return; e.style.cssText = "flex:none;width:38px;height:38px;border-radius:12px;border:0;background:#FFC93C;color:#14213D;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(20,33,61,.25);cursor:pointer"; const v = e.querySelector("svg"); if (v) { v.setAttribute("width", 20); v.setAttribute("height", 20); } s.after(e);
 }
 const num = (n) => String(window.IQ.db.osoba(n).t || "").replace(/[^\d+]/g, ""), dial = (t) => { const a = document.createElement("a"); a.href = "tel:" + t; a.click(); };
-let att = false;
+let att = false, tmr = 0, busy = 0;
 function phone(e) {
   /* na planie obraz tego, co widac, dolacza sie sam przy otwarciu okna; ponowne "Plan" robi swiezy */
-  const fr = e.closest("#frame") || document, pl = fr.querySelector('[aria-label="Dołącz obraz planu"]'); if (pl && !att) { att = window.IQ.fab.auto = true; pl.click(); }
+  const fr = e.closest("#frame") || document, pl = fr.querySelector('[aria-label="Dołącz obraz planu"]'); if (pl && !att) { att = true; clearTimeout(tmr); /* najpierw okno, obraz w tle */ busy = 1; tmr = setTimeout(() => { if (!att || !pl.isConnected && !document.querySelector('[aria-label="Dołącz obraz planu"]')) { busy = 0; return; } window.IQ.fab.auto = true; (document.querySelector('[aria-label="Dołącz obraz planu"]') || pl).click(); }, 450); }
   const b = el("button", "flex:none;width:46px;height:46px;border-radius:50%;border:0;background:#15935B;color:#fff;display:grid;place-items:center;padding:0;cursor:pointer"); b.setAttribute("aria-label", "Zadzwoń do wybranej osoby");
   b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>'.replace(/\.500/g, ".5");
   b.addEventListener("click", () => { const C = crew(), L = (window.IQ.fab.sel || []).filter((n) => C.includes(n)); if (L.length === 1) return call(L[0]); if (!L.length) return window.IQ.toast("Najpierw wybierz osobę, do której dzwonisz."); const D = window.IQ.L.sheet("Do kogo dzwonisz?", null, null); D.x.textContent = "Anuluj"; L.forEach((n) => { const q = el("button", `flex:none;min-height:48px;border:0;border-radius:99px;background:#E4F4EC;color:#0B5F43;font:800 15px ${F};cursor:pointer`, n); q.addEventListener("click", () => { D.close(true); call(n); }); D.b.append(q); }); }); { const s = [...fr.querySelectorAll("button.big.yellow")].find((x) => x.textContent.trim() === "Wyślij wiadomość"); if (!s) return; const r = el("div", "display:flex;align-items:center;gap:10px"); s.before(r); s.style.minHeight = "46px"; s.style.color = "#14213D"; r.append(s, b); }
@@ -35,7 +35,9 @@ function edit() {
     row("Przypięte osoby", pin.length ? "Wybrane: " + pin.length + " z 3." : "Teraz automatycznie: osoby, z którymi piszesz najczęściej.", [["Automatycznie", !pin.length]].concat(C.map((n) => [n, pin.includes(n)])), "", (n) => { if (n === "Automatycznie") pin = []; else if (pin.includes(n)) pin = pin.filter((x) => x !== n); else if (pin.length > 2) return window.IQ.toast("Możesz przypiąć 3 osoby. Najpierw odznacz jedną."); else pin = pin.concat([n]); sj("iqQPin", pin.length ? pin : null); }); D.b.scrollTop = y; };
   draw();
 }
-window.IQ.fab = { mount, to, pins, edit, sel: [] };
+/* wysylanie w trakcie robienia obrazu poczeka na niego */
+document.addEventListener("click", (e) => { const b = busy && e.isTrusted && e.target.closest && e.target.closest("#frame button.big.yellow"); if (!b || b.textContent.trim() !== "Wyślij wiadomość") return; e.stopPropagation(); e.preventDefault(); window.IQ.toast("Dołączam obraz planu…"); const t0 = Date.now(), w = setInterval(() => { if (busy && Date.now() - t0 < 9000) return; clearInterval(w); busy = 0; const q = [...document.querySelectorAll("#frame button.big.yellow")].find((x) => x.textContent.trim() === "Wyślij wiadomość"); if (q) q.click(); }, 120); }, true);
+window.IQ.fab = { done() { busy = 0; }, mount, to, pins, edit, sel: [] };
 /* wyszarzony przycisk przy pustym formularzu: zamiast ciszy podpowiedz i kursor w pierwszym pustym polu */
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("#frame button"); if (!b) return; const t = b.textContent.trim(), dim = +getComputedStyle(b).opacity < 0.7 && b.classList.contains("big"), add = t === "Dodaj"; if (!dim && !add) return; const f = document.getElementById("frame"), h = location.hash; let ch = 0; const o = new MutationObserver(() => { ch = 1; }); o.observe(document.body, { childList: true, subtree: true });
