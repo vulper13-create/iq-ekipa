@@ -1,12 +1,12 @@
 // Awaria w miescie: liczby i nazwy w jednym miejscu, zeby latwo bylo zmienic ceny i czasy.
 export const HERO = [
-  { id: "zenek", n: "Kacper N", gw: 3, g: 0.1, z: 0.2, skin: "#F4BFA0", hair: "#E6C478", tyl: 1, top: "#DCD0B8", tee: "#D9D3EC", s: 0.15 },
+  { id: "zenek", n: "Kacper N", gw: 3, g: -0.1, z: -0.2, skin: "#F4BFA0", hair: "#E6C478", tyl: 1, top: "#DCD0B8", tee: "#D9D3EC", s: 0.15 },
   { id: "iskra", n: "Iskra", d: "Porusza się o 15% szybciej", skin: "#F6C9A0", hair: "#C2410C", long: 1, r: 0.15 },
   { id: "mlody", n: "Młody", d: "Głodnieje o 30% wolniej", skin: "#D99A6C", hair: "#1C1924", g: 0.3 },
   { id: "wiesiek", n: "Pan Wiesiek", d: "Męczy się o 30% wolniej", skin: "#F2B98A", hair: "#C9CCD2", stache: 1, z: 0.3 }
 ];
 /* cechy bohatera do pokazania: ikona, nazwa, wartosc, co to daje */
-export const CECHY = (h) => [["czas", "Spawa szybciej", h.s ? "+" + Math.round(h.s * 100) + "%" : "zwykle", "krócej naprawia awarie"], ["food", "Głód", h.g ? "−" + Math.round(h.g * 100) + "%" : "zwykły", "wolniej robi się głodny"], ["bed", "Spanie", h.z ? "−" + Math.round(h.z * 100) + "%" : "zwykłe", "wolniej się męczy"]];
+export const CECHY = (h) => { const p = (v) => (v > 0 ? "+" : "−") + Math.round(Math.abs(v) * 100) + "%", g = h.g || 0, z = h.z || 0; return [["czas", "Spawanie", h.s ? p(h.s) : "zwykłe", h.s < 0 ? "wolniej naprawia awarie" : "szybciej naprawia awarie", h.s < 0], ["food", "Głód", g ? p(-g) : "zwykły", g < 0 ? "szybciej robi się głodny" : "wolniej robi się głodny", g < 0], ["bed", "Zmęczenie", z ? p(-z) : "zwykłe", z < 0 ? "szybciej się męczy" : "wolniej się męczy", z < 0]]; }; /* ostatnie: czy to wada */
 /* postac tylko do pokazania na wyborze, nie da sie nia grac */
 export const LYSY = { id: "lysy", n: "Łysy", d: "Niedostępny", gw: 4, skin: "#EDB594", hair: "#5A3B26", lysy: 1, top: "#55643C", nogi: "#CDBB92", buty: "#3A3128" };
 /* material: nazwa, dopelniacz, sekundy wydania z magazynu, cena, od ktorego poziomu */
