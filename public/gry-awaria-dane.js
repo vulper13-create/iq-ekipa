@@ -54,6 +54,8 @@ export const GRAN = [[1114,814,1106,846,1018,930,1018,946,982,978,982,994,1002,1
   [186,1030,202,1054,310,1130,294,1214,302,1282,366,1350,422,1374,458,1418,530,1454,590,1430,578,1182,566,1130,426,1086,394,1054,386,1030,326,1046,274,1010],
   [586,1266,594,1430,538,1458,534,1550,562,1586,562,1670,574,1694,702,1698,802,1662,842,1670,890,1714,966,1714,1042,1666,1042,1646,1006,1614,938,1490,902,1454,890,1402,826,1294,814,1250,790,1250,766,1278,730,1290,666,1290],
   [58,1046,50,1110,70,1130,70,1186,102,1186,118,1218,290,1214,298,1206,306,1130,186,1042,106,1030]];
+/* ile awarii czeka w kazdej dzielnicy; po naprawieniu wszystkich gra jest ukonczona. W otwartych dzielnicach zawsze starcza na nastepna */
+export const ILE = 3400, PULA = DIS.map((_, i) => (i === DIS.length - 1 ? ILE : DIS[i + 1][4] + 10) - (i ? DIS[i][4] + 10 : 0));
 export const PN = { dom: "Dom", hurt: "Hurtownia", baza: "Baza", zab: "Żabka" };
 /* cena odblokowania punktu w kolejnych dzielnicach */
 /* generalni wykonawcy: od nich sa zlecenia, relacja od 0 do 100 */
