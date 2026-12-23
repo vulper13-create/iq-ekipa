@@ -258,7 +258,7 @@ o.qGroups=QG.map(g=>tl("G:"+g[0],g[0],g[2],"14px",g[1]));
 o.qClr=()=>self.setState({qkTo:[],qkPl:""});o.qToTxt=qTo.length?"Do: "+qTo.map(n=>n==="Jarosław L."?"Jarosław L. (kierownik)":n.replace(/^G:/,"grupa ")).join(", "):"Wybierz, do kogo wysłać";
 o.qText=txt;o.qSetText=e=>self.setState({qkText:e.target.value});
 o.qPhoto=e=>{if(e.target.files&&e.target.files[0]){window.IQ.chat.qph(e.target.files[0]);self.setState({qkPh:ph+1});}};
-o.qPlan=()=>window.IQ.plan.shot().then(f=>{if(!f)return;window.IQ.chat.qph(f,1200);self.setState({qkPh:(self.state.qkPh||0)+1});window.IQ.toast("Dodano obraz planu z rysunkami i miarami.");});o.qPh=ph;o.qPhOn=ph>0;
+o.qPlan=()=>window.IQ.plan.shot().then(f=>{if(!f)return;window.IQ.chat.qph(f,1200);self.setState({qkPh:(self.state.qkPh||0)+1});window.IQ.fab.auto?window.IQ.fab.auto=false:window.IQ.toast("Dodano obraz planu z rysunkami i miarami.");});o.qPh=ph;o.qPhOn=ph>0;
 o.qSaveOp=((txt.trim()||ph)&&qTo.length)?1:0.5;
 o.qSave=()=>{const t=txt.trim();if(!(t||ph)||!qTo.length)return;
  try{const q=JSON.parse(localStorage.getItem("iqQuick")||"[]");try{const rp=qTo.filter(n=>n!=="AI"&&n.indexOf("G:")!==0);localStorage.setItem("iqQRecent",JSON.stringify(rp.concat(rcA).filter((n,i,a)=>a.indexOf(n)===i).slice(0,10)));}catch(e){}q.push({to:qTo,text:t,photos:ph,ts:Date.now()});localStorage.setItem("iqQuick",JSON.stringify(q));
