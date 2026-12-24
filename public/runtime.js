@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=126";
+import { S } from "./sites.js?v=127";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=126");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=127");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -631,8 +631,8 @@ function st() {
   if (_st) return _st;
   try { _st = JSON.parse(localStorage.getItem(SKEY)); } catch { _st = null; }
   _st = !_st || !_st.days ? seed() : clean(_st);
-  /* imie i rola to zawsze osoba, ktora wybrala siebie przy logowaniu */
-  try { const n = localStorage.getItem("iqName"); if (n && _st.me) { _st.me.name = n; const c = (_st.crew || []).find((x) => x[1] === n); if (c) _st.me.role = c[2][0].toUpperCase() + c[2].slice(1); } } catch {}
+  /* imie i rola: raz po zalogowaniu danej osoby ustawiamy z listy ekipy, potem mozna zmieniac w edycji profilu */
+  try { const n = localStorage.getItem("iqName"); if (n && _st.me && localStorage.getItem("iqMeFor") !== n) { _st.me.name = n; const c = (_st.crew || []).find((x) => x[1] === n); if (c) _st.me.role = c[2][0].toUpperCase() + c[2].slice(1); localStorage.setItem("iqMeFor", n); localStorage.setItem(SKEY, JSON.stringify(_st)); } } catch {}
   return _st;
 }
 function save() { try { localStorage.setItem(SKEY, JSON.stringify(_st)); } catch {} }
