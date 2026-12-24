@@ -12,8 +12,11 @@ export const KOSZ = { kab: ["Kable", "#C2571A"], pla: ["Plastik", "#E3B400"], pa
    wyjazd jest po prawej, kontener stoi po lewej na srodku, kosze w prawym dolnym rogu, polki z towarami z zewnatrz na dole (2 rzedy po 4).
    ax, az to punkt, w ktorym staje czlowiek. */
 export const BLA = { x: 39.5, z: 4.8, w: 11, d: 7, ax: 39.5, az: 9.2 }, BIU = { x: 5.5, z: 24.6, w: 9, d: 3.6, ax: 3, az: 22.2 }, COMP = { x: 31.2, z: 4.2, w: 2.8, d: 1.7, ax: 31.2, az: 6.7 }, ODK = { x: 27.8, z: 10.4, w: 1.3, d: 1.3, ax: 27.8, az: 11.9 };
-const POLX = [13, 19.3, 25.6, 31.9], POLK = ["szp", "kor", "hdpe", "rura", "mufa", "stud", "yky", "szaf"];
-export const STO = Object.fromEntries(POLK.map((k, i) => { const r = Math.floor(i / 4), x = POLX[i % 4]; return [k, { x, z: r ? 24.2 : 19, w: 5.6, d: 2.4, ax: x, az: r ? 22.3 : 20.9 }]; }));
+/* stosy rozrzucone po placu jak w prawdziwym balaganie: ax/az = miejsce, z ktorego sie je obsluguje */
+const POLK = ["szp", "kor", "hdpe", "rura", "mufa", "stud", "yky", "szaf"], UST = { szp: [11, 17.4], kor: [20.4, 16.2], hdpe: [29.4, 18.4], rura: [18.2, 22], mufa: [25.6, 23.6], stud: [31, 25.2], yky: [13.2, 25.4], szaf: [33.6, 15.2] };
+export const STO = Object.fromEntries(POLK.map((k) => { const [x, z] = UST[k], dol = z > 23; return [k, { x, z, w: 5.6, d: 2.4, ax: x, az: dol ? z - 1.9 : z + 1.9 }]; }));
+/* bałagan: skrzynie, palety, beczki, rury. Nic tu nie jest do wzięcia, tylko blokuje i tworzy labirynt */
+export const BAL = [{ x: 15.2, z: 19.6, w: 1.7, d: 1.7, h: 1.2, c: "#C99355" }, { x: 23.4, z: 20, w: 2.4, d: 1.2, h: 0.5, c: "#A9783E" }, { x: 27.6, z: 15.4, w: 1.4, d: 1.4, h: 1.6, c: "#3F6FA8" }, { x: 21.6, z: 26, w: 2.8, d: 1.1, h: 0.9, c: "#D9A566" }, { x: 8.2, z: 20.4, w: 1.2, d: 2.4, h: 1.0, c: "#B5651D" }, { x: 34.2, z: 19.8, w: 1.6, d: 1.6, h: 1.3, c: "#2F8F5B" }, { x: 29.8, z: 22.2, w: 1.2, d: 2.6, h: 0.6, c: "#A9783E" }, { x: 7, z: 16.4, w: 2.2, d: 1.3, h: 1.4, c: "#D9A566" }, { x: 16.4, z: 15.6, w: 1.2, d: 1.2, h: 1.0, c: "#C0392B" }, { x: 24, z: 17.6, w: 1.5, d: 1.5, h: 1.8, c: "#C99355" }];
 /* kosze w prawym dolnym rogu, kontener (kon) stoi po lewej na srodku */
 export const KOS = Object.keys(KOSZ).map((k, i) => (k === "kon" ? { k, x: 2.4, z: 13.5, w: 2.6, d: 6, ax: 5.2, az: 13.5 } : { k, x: 36.8 + (i % 3) * 2.9, z: i < 3 ? 21 : 25.2, w: 2.4, d: 2, ax: 36.8 + (i % 3) * 2.9, az: i < 3 ? 19 : 23.1 }));
 /* 4 miejsca parkingowe u gory: auto stoi dziobem do gory, tyl (drzwi) jest od strony placu. Z to z tylu auta */
