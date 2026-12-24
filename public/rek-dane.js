@@ -85,7 +85,7 @@ export const KADRA = [
   mk("jakubd", "Jakub D.", "Spawacz światłowodów", "sw", "spa", 0.7, "las"), mk("jaroslaw", "Jarosław L.", "Technik sieci", "sw", "biu", 0.5, "jask"), mk("andrzej", "Andrzej M.", "Słupowy", "wys", "ele", 0.7, "droga"), mk("patryk", "Patryk K.", "Dekarz", "wys", "dre", 0.7, "las"),
   mk("krzysztof", "Krzysztof A.", "Operator koparki", "zie", null, 0.8, "droga"), mk("michal", "Michał M.", "Łopatowy", "zie", null, 0.7, "las"), mk("sebastian", "Sebastian T.", "Koparko-ładowarka", "zie", "mon", 0.6, "jask"), mk("maciej", "Maciej W.", "Hydraulik", "hyd", "zie", 0.7, "droga"),
   mk("gurami", "Gurami J.", "Spawacz", "spa", "mon", 0.6, "jask"), mk("stanislaw", "Stanisław K.", "Cieśla szalunkowy", "dre", "bet", 0.7, "las"), mk("piotrr", "Piotr R.", "Betoniarz", "bet", "zie", 0.8, "droga"), mk("piotrw", "Piotr W.", "Monter konstrukcji", "mon", "wys", 0.7, "las"),
-  mk("rafal", "Rafał R.", "Informatyk", "biu", "sw", 0.7, "jask"), mk("jakubo", "Jakub O.", "Kosztorysant", "biu", null, 0.8, "droga"), mk("bartosz", "Bartosz A.", "Kierownik robót", "biu", "mon", 0.6, "las"), mk("ruslan", "Rusłan", "Operator żurawia", "mon", "wys", 0.5, "jask")
+  mk("rafal", "Rafał R.", "Informatyk", "biu", "sw", 0.7, "jask"), mk("jakubo", "Jakub O.", "Kosztorysant", "biu", null, 0.8, "droga"), mk("bartosz", "Bartosz A.", "Kierownik robót", "biu", "mon", 0.6, "las"), mk("ruslan", "Rusłan", "Operator żurawia", "mon", "wys", 0.5, "jask"), mk("karolk", "Karol K.", "Monter rusztowań", "wys", "mon", 0.6, "droga")
 ];
 /* ludzie z innych firm: pracownicy rekruterow; nie da sie ich zatrudnic */
 const OBCE = [["marian", "Marian L.", "Monter", "mon"], ["zenon", "Zenon K.", "Koparkowy", "zie"], ["mirek", "Mirek Z.", "Elektryk", "ele"], ["henryk", "Henryk W.", "Księgowy", "biu"], ["edward", "Edward P.", "Monter światłowodów", "sw"], ["stefan", "Stefan G.", "Łopatowy", "zie"], ["waldemar", "Waldemar T.", "Monter stali", "mon", "wys"], ["zbigniew", "Zbigniew R.", "Elektryk WN", "ele", "wys"], ["jozef", "Józef B.", "Kierownik", "biu"], ["roman", "Roman H.", "Spawacz światłowodów", "sw", "spa"], ["tadeusz", "Tadeusz M.", "Dekarz", "wys", "dre"], ["leszek", "Leszek C.", "Elektromonter", "ele", "mon"], ["bogdan", "Bogdan F.", "Hydraulik", "hyd"], ["janusz", "Janusz D.", "Informatyk", "biu", "sw"], ["ryszard", "Ryszard S.", "Technik sieci", "sw"], ["mariusz", "Mariusz O.", "Betoniarz", "bet"], ["czeslaw", "Czesław N.", "Elektryk", "ele"], ["artur", "Artur Ł.", "Operator koparki", "zie"], ["wieslaw", "Wiesław J.", "Słupowy", "wys", "ele"], ["grzegorz", "Grzegorz Z.", "Automatyk", "biu", "ele"],
@@ -128,7 +128,7 @@ export const PRZ = {
 };
 export const SKLEP1 = ["umowa", "hotdog", "panini", "cola", "dzik", "tabletka", "podpis"], SKLEP2 = ["umowa", "premium", "u35", "szybka", "b2b", "pizza", "kebab", "mcd", "kfc", "monster", "dzik", "cola", "papieros", "snus", "jednorazowka", "urlop", "l4", "tabletka", "podpis", "mocna", "masc", "apteczka", "kurs", "termos", "rekawice", "okulary", "szczkask", "pas", "baton", "karta"];
 export const ZADANIA = {
-  start: ["Zatrudnij ich wszystkich", "Zatrudnij wszystkich 20 pracowników. Dawid G. czeka w biurze."],
+  start: ["Zatrudnij ich wszystkich", "Zatrudnij wszystkich 21 pracowników. Dawid G. czeka w biurze."],
   wiertarka: ["Zgubiona wiertarka", "Heniek z hurtowni zgubił wiertarkę gdzieś na Drodze 1."],
   kask: ["Kask dla Ireny", "Irena z lasu zgubiła kask w kanałach."],
   firmy: ["Pokonaj sześć firm", "Wygraj walkę z szefami: Loadme, GTA, Hawe, MAXTO, IT Partners i Elektroteam."]

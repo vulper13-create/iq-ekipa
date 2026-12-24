@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=194";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=194";
-import { MAPY, START } from "./rek-maps.js?v=194";
-import { bitwa } from "./rek-bitwa.js?v=194";
-import { menu, dzwiekWl } from "./rek-menu.js?v=194";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=195";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=195";
+import { MAPY, START } from "./rek-maps.js?v=195";
+import { bitwa } from "./rek-bitwa.js?v=195";
+import { menu, dzwiekWl } from "./rek-menu.js?v=195";
 export const IK = { img: null, names: [] };
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
@@ -62,7 +62,7 @@ export function uruchom(parent, hooks) {
       this.mode = "title"; this.mapClear(); if (!this.splashed) { this.splashed = 1; const sp = this.add.container(0, 0).setDepth(950).setScrollFactor(0); this.hud.add(sp); const bg = this.add.graphics(); bg.fillStyle(0x2F6FED, 1); bg.fillRect(0, 0, VW, VH); bg.fillStyle(0xFFC93C, 1); bg.fillRect(0, 44, VW, 64); sp.add(bg); const L = [["ZATRUDNIJ", 50, "gb"], ["ICH", 70, "gbr"], ["WSZYSTKICH!", 90, "gb"]]; for (const [t, y, f] of L) { const q = this.tx(120, y, t, f, true, sp).setOrigin(0.5, 0).setScale(2); await this.wait(550); } this.tx(120, 128, "IQmon - kadry w terenie", "gbw", true, sp).setOrigin(0.5, 0); await Promise.race([this.waitKey(), this.wait(2200)]); this.uis.length = 0; sp.destroy(); } const c = this.add.container(0, 0).setDepth(900).setScrollFactor(0); this.hud.add(c); const g = this.add.graphics(); g.fillStyle(0xF4F1E0, 1); g.fillRect(0, 0, VW, VH); g.fillStyle(0xFFC93C, 1); g.fillRect(0, 26, VW, 50); g.fillStyle(0x2F6FED, 1); g.fillRect(0, 24, VW, 2); g.fillRect(0, 76, VW, 2); g.fillStyle(0x4FB04A, 1); g.fillRect(0, 122, VW, 38); g.fillStyle(0x3B8A36, 1); g.fillRect(0, 122, VW, 2); c.add(g);
       const a = this.tx(120, 32, "IQmon", "gb", true, c).setOrigin(0.5, 0).setScale(3); const b = this.tx(120, 60, "Zatrudnij ich wszystkich!", "gbr", true, c).setOrigin(0.5, 0), d = this.tx(120, 8, "IQ KADRY - EDYCJA ZOLTA", "gbm", true, c).setOrigin(0.5, 0);
       arkuszPostaci(this, "hero", HERO); const hs = this.add.image(36, 136, "hero", 0).setScale(2).setScrollFactor(0); c.add(hs); [["kask", 204]].forEach(([k, x]) => c.add(this.add.image(x, 136, k).setScale(2).setScrollFactor(0)));
-      let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {} const items = (sv ? ["KONTYNUUJ", "NOWA GRA"] : ["NOWA GRA"]).concat(["JAK GRAC", "USTAWIENIA", "WYJDZ Z GRY"]); const info = sv ? this.tx(120, 82, `Zatrudnieni: ${Object.keys(sv.hired || {}).length}/20`, "gb", true, c).setOrigin(0.5, 0) : null;
+      let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {} const items = (sv ? ["KONTYNUUJ", "NOWA GRA"] : ["NOWA GRA"]).concat(["JAK GRAC", "USTAWIENIA", "WYJDZ Z GRY"]); const info = sv ? this.tx(120, 82, `Zatrudnieni: ${Object.keys(sv.hired || {}).length}/21`, "gb", true, c).setOrigin(0.5, 0) : null;
       const i = await this.menu({ items, x: 76, y: 76, vis: items.length, cancel: false }); if (info) info.destroy(); c.destroy(); const no = sv ? 2 : 1;
       if (i === no) { await this.say(["Jesteś Tymoteuszem D. Razem z Dawidem G. budujesz wielką firmę IQ.", "Zatrudniaj fachowców i pokonaj szefów sześciu firm.", "Krzyżak: ruch. A: rozmowa i wybór. B: wstecz, a przytrzymany to bieg.", "START (+): menu główne. SELECT (−): zadania.", "W wysokiej trawie spotkasz wolnych fachowców. Osłab ich w walce i podsuń umowę!"], 0); return this.tytul(); }
       if (i === no + 1) { for (;;) { const j = await this.menu({ items: ["DZWIEK: " + (dzwiekWl() ? "TAK" : "NIE"), "WROC"], x: 76, y: 76, vis: 2 }); if (j === 0) { const v = !dzwiekWl(); dzwiekWl(v); try { localStorage.setItem("iqRekDzw", v ? "1" : "0"); } catch {} } else break; } return this.tytul(); }
@@ -187,7 +187,7 @@ export function uruchom(parent, hooks) {
       if (id === "heniek") return this.heniek();
       if (id === "sklep2") { await this.say("Sklep Premium. Mamy wszystko dla rekrutera!"); return this.sklep(SKLEP2); }
       if (id === "irena") return this.irena();
-      if (id === "stary") return this.say(["Stary majster: Za moich czasów rekrutowało się przy piwku. Dziś umowy i tabelki.", `Zatrudniłeś już ${this.hiredN()} z 20 osób. Tak trzymaj!`, "Słaby pracownik nie podpisze umowy. Najpierw go trochę zmęcz, ale nie za mocno!"]);
+      if (id === "stary") return this.say(["Stary majster: Za moich czasów rekrutowało się przy piwku. Dziś umowy i tabelki.", `Zatrudniłeś już ${this.hiredN()} z 21 osób. Tak trzymaj!`, "Słaby pracownik nie podpisze umowy. Najpierw go trochę zmęcz, ale nie za mocno!"]);
       if (n.say) return this.say(n.say);
     }
     async przedmiot(e) {
@@ -212,11 +212,11 @@ export function uruchom(parent, hooks) {
     }
     async tymoteusz() {
       const S = this.S, f = S.flags, n = this.hiredN(); if (!f.start) return this.say("Dawid G.: Chwila, ktoś wchodzi...");
-      if (S.badges.length >= 6 && !f.koniec) { f.koniec = 1; await this.say(["Dawid G.: Tymoteusz... Pokonałeś szefów wszystkich sześciu firm!", "Dawid G.: Loadme, GTA, Hawe, MAXTO, IT Partners i Elektroteam kłaniają się naszej firmie.", "Dawid G.: Firma IQ odnosi sukces, a to wszystko dzięki Tobie. Dziękuję!", n >= 20 ? "Dawid G.: I zatrudniłeś wszystkich dwudziestu. Jesteś legendą rekrutacji!" : `Dawid G.: Jeszcze ${20 - n} osób czeka na umowę. Zatrudnij ich wszystkich!`]); return; }
-      if (n >= 20 && !f.dyplom) { f.dyplom = 1; S.money += 3000; await this.say(["Dawid G.: Zatrudniłeś wszystkich dwudziestu!", "Dawid G.: Dyplom Mistrza Rekrutacji należy do Ciebie. Oraz 3000 zł premii!"]); return; }
-      if (f.koniec) return this.say([`Dawid G.: Firma kwitnie. Zatrudnieni: ${n}/20.`, n >= 20 ? "Nie ma już kogo zatrudniać. Brawo!" : "Zatrudnij ich wszystkich, zanim ktoś Cię uprzedzi!"]);
+      if (S.badges.length >= 6 && !f.koniec) { f.koniec = 1; await this.say(["Dawid G.: Tymoteusz... Pokonałeś szefów wszystkich sześciu firm!", "Dawid G.: Loadme, GTA, Hawe, MAXTO, IT Partners i Elektroteam kłaniają się naszej firmie.", "Dawid G.: Firma IQ odnosi sukces, a to wszystko dzięki Tobie. Dziękuję!", n >= 21 ? "Dawid G.: I zatrudniłeś wszystkich dwudziestu jeden. Jesteś legendą rekrutacji!" : `Dawid G.: Jeszcze ${21 - n} osób czeka na umowę. Zatrudnij ich wszystkich!`]); return; }
+      if (n >= 21 && !f.dyplom) { f.dyplom = 1; S.money += 3000; await this.say(["Dawid G.: Zatrudniłeś wszystkich dwudziestu jeden!", "Dawid G.: Dyplom Mistrza Rekrutacji należy do Ciebie. Oraz 3000 zł premii!"]); return; }
+      if (f.koniec) return this.say([`Dawid G.: Firma kwitnie. Zatrudnieni: ${n}/21.`, n >= 21 ? "Nie ma już kogo zatrudniać. Brawo!" : "Zatrudnij ich wszystkich, zanim ktoś Cię uprzedzi!"]);
       if ((S.items.umowa || 0) < 3) { S.items.umowa = (S.items.umowa || 0) + 3; await this.say(["Dawid G.: Widzę, że kończą Ci się umowy. Weź trzy.", "Tymoteusz dostaje: 3 x Umowa."]); return; }
-      await this.say([`Dawid G.: Zatrudnieni: ${n}/20. Pokonane firmy: ${S.badges.length}/6.`, "Dawid G.: Tak trzymaj. Idź drogą na północ."]);
+      await this.say([`Dawid G.: Zatrudnieni: ${n}/21. Pokonane firmy: ${S.badges.length}/6.`, "Dawid G.: Tak trzymaj. Idź drogą na północ."]);
     }
     async heniek() {
       const S = this.S, f = S.flags;
@@ -233,7 +233,7 @@ export function uruchom(parent, hooks) {
       return this.say("Irena: Kask... zgubiłam go w kanałach. Błagam, znajdź go.");
     }
     lecz() { this.S.party.forEach((m) => { m.hp = maxhp(m); m.st = null; m.vol = {}; m.mv = m.mv.map(([k]) => [k, RUCH[k][4]]); }); }
-    hooki() { try { hooks.score(this.hiredN()); hooks.head(`Zatrudnieni ${this.hiredN()}/20  Kontrakty ${this.S.badges.length}/6`); } catch {} }
+    hooki() { try { hooks.score(this.hiredN()); hooks.head(`Zatrudnieni ${this.hiredN()}/21  Kontrakty ${this.S.badges.length}/6`); } catch {} }
     zapis(cicho) { if (!this.S || !this.S.flags) return; if (!this.S.flags.start && this.S.map === "biuro") return; try { localStorage.setItem(SAVE, JSON.stringify(this.S)); } catch {} }
     /* ---------- petla ---------- */
     update(t, dt) {
@@ -254,23 +254,23 @@ export function uruchom(parent, hooks) {
       if (A && Math.hypot(A.x, A.y) > 0.3) want = Math.abs(A.x) > Math.abs(A.y) ? (A.x > 0 ? 2 : 1) : A.y > 0 ? 0 : 3; else { let bt = -1; for (const [kk, d] of [["d", 0], ["l", 1], ["r", 2], ["u", 3]]) if (H[kk] && (this.heldT[kk] || 0) > bt) { bt = this.heldT[kk] || 0; want = d; } }
       if (h.st) {
         const s = h.st; s.t += dt; const ph = Math.min(1, s.t / s.dur); h.sp.x = Math.round(s.x0 + (s.x1 - s.x0) * ph); h.sp.y = Math.round(s.y0 + (s.y1 - s.y0) * ph); h.sp.setDepth(h.sp.y + 20); h.sp.setFrame(s.d * 3 + (ph < 0.5 ? 1 + s.alt : 0)); this.kam();
-        if (ph >= 1) { h.st = null; this.pt = [h.x, h.y]; h.x = s.nx; h.y = s.ny; this.S.x = h.x; this.S.y = h.y; this.S.d = s.d; h.sp.setFrame(s.d * 3); h.sp.setDepth(h.y * 16 + 20); h.alt = s.alt; this.busy = true; this.przyszedl().catch((e) => console.error(e)).then(() => { this.busy = false; }); }
+        if (ph >= 1) { h.st = null; h.lm = performance.now(); h.carry = Math.max(0, s.t - s.dur); this.pt = [h.x, h.y]; h.x = s.nx; h.y = s.ny; this.S.x = h.x; this.S.y = h.y; this.S.d = s.d; h.sp.setFrame(s.d * 3); h.sp.setDepth(h.y * 16 + 20); h.alt = s.alt; this.busy = true; this.przyszedl().catch((e) => console.error(e)).then(() => { this.busy = false; }); }
         return;
       }
       if (this.pendK) { const k = this.pendK; this.pendK = null; this.q.unshift(k); }
       if (want < 0) { h.tw = 0; h.bump = 0; h.sp.setFrame(h.d * 3); return; }
-      if (want !== h.d) { h.d = want; h.sp.setFrame(want * 3); h.tw = 105; h.bump = 0; this.S.d = want; return; }
+      if (want !== h.d) { const moving = performance.now() - (h.lm || 0) < 220; h.d = want; h.sp.setFrame(want * 3); h.bump = 0; this.S.d = want; h.tw = moving ? 0 : 55; if (h.tw > 0) return; }
       if (h.tw > 0) { h.tw -= dt; return; }
       const [dx, dy] = DIR[want], nx = h.x + dx, ny = h.y + dy;
       if (this.blocked(nx, ny)) { h.bump = (h.bump || 0) + dt; h.sp.setFrame(want * 3 + 1 + (Math.floor(h.bump / 140) % 2)); return; }
-      h.bump = 0; h.alt ^= 1; h.st = { d: want, t: 0, dur: run ? 133 : 267, x0: h.x * 16, y0: h.y * 16, nx, ny, x1: nx * 16, y1: ny * 16, alt: h.alt };
+      h.bump = 0; h.alt ^= 1; h.st = { d: want, t: 0, dur: run ? 110 : 208, x0: h.x * 16, y0: h.y * 16, nx, ny, x1: nx * 16, y1: ny * 16, alt: h.alt }; if (h.carry) { h.st.t = Math.min(h.carry, 30); h.carry = 0; }
     }
     press(k) { this.q.push(k); if ("udlr".includes(k)) { this.rep = false; this.heldT[k] = performance.now(); } }
   };
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=194)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=194").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=194"; })).catch(() => {}); const artL = fetch("rek-art.json?v=194").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=194"; })).catch(() => {});
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=195)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=195").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=195"; })).catch(() => {}); const artL = fetch("rek-art.json?v=195").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=195"; })).catch(() => {});
   ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => Promise.all([artL, ikL])).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, axis2: (x, y) => { const s = sc(); if (s) s.axis2 = { x, y }; }, save: () => { const s = sc(); if (s && s.zapis) s.zapis(true); }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
