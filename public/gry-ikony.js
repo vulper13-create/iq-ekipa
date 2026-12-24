@@ -1,6 +1,6 @@
 // Ikony gier do siatki w Szkoleniu. Kazda jest rysowana w polu 64 na 64 i ma styl swojej gry.
-import { K, rr, ci, line, poly, spool } from "./gry-rys.js?v=145";
-import { rzecz, rysTorby, miasto, tlo } from "./gry-deszcz-pix.js?v=145";
+import { K, rr, ci, line, poly, spool } from "./gry-rys.js?v=146";
+import { rzecz, rysTorby, miasto, tlo } from "./gry-deszcz-pix.js?v=146";
 const bg = (g, a, b) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }, IK = {
   kabel(g) { bg(g, "#E9B778", "#C98B4A"); [["#2A78F0", [[-4, 18], [24, 44], [40, 8], [68, 40]]], ["#E5202E", [[-4, 48], [22, 12], [44, 56], [68, 14]]]].forEach(([c, [a, b, d, e]]) => { [[K, 8.5], [c, 4.6]].forEach(([k, w]) => { g.beginPath(); g.moveTo(...a); g.bezierCurveTo(...b, ...d, ...e); g.strokeStyle = k; g.lineWidth = w; g.stroke(); }); }); spool(g, 32, 31, 14); },
   deszcz(g) { tlo(g, miasto(70, 64, 1), 64, 64); g.save(); g.scale(0.62, 0.62); rzecz(g, "dew", "wkret", 32, 28, -0.2); rzecz(g, "milw", "wkret", 76, 36, 0.3); rysTorby(g, "dew", 52, 70, 0, 1); g.restore(); },
