@@ -1,15 +1,17 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, UCZY, PRZ, FIRMY, TYPY, TI, mnoz, staty, tytul, xpDo, POZ_AWANS } from "./rek-dane.js?v=173";
-import { duzaPostac, specOf, HERO, PAL } from "./rek-gfx.js?v=173";
-import { nowy, maxhp } from "./rek-game.js?v=173";
+import { GAT, KADRA, OBCY, RUCH, UCZY, PRZ, FIRMY, TYPY, TI, mnoz, staty, tytul, xpDo, POZ_AWANS } from "./rek-dane.js?v=174";
+import { duzaPostac, specOf, HERO, PAL } from "./rek-gfx.js?v=174";
+import { nowy, maxhp } from "./rek-game.js?v=174";
 const SK = { ele: "Prad", sw: "Swiatl.", zie: "Ziemia", mon: "Montaz", biu: "Biuro" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
   Object.assign(C.prototype, {
     por(id, aw, back) { const k = (back ? "b_" : "f_") + id + "_" + aw; return duzaPostac(this, k, specOf(id, aw), back); },
-    nm(m, wild) { return (wild ? "Wolny " : "") + GAT[m.id].n; },
+    nm(m, wild) { return (wild && !GAT[m.id].obcy ? "Wolny " : "") + GAT[m.id].n; },
     async dziki() {
-      const S = this.S, e = this.M.enc, pool = KADRA.filter((g) => g.pula === e[0] && !S.hired[g.id]); let g = pool.length ? pool[rnd(0, pool.length - 1)] : OBCY[rnd(0, OBCY.length - 1)]; const l = rnd(e[1], e[2]) + 2 * S.badges.length;
+      const S = this.S, e = this.M.enc; S.encN = (S.encN || 0) + 1; if (!S.encT) S.encT = rnd(5, 10);
+      let g = null; if (S.encN >= S.encT) { S.encN = 0; S.encT = rnd(5, 10); let pool = KADRA.filter((k) => k.pula === e[0] && !S.hired[k.id]); if (!pool.length) pool = KADRA.filter((k) => !S.hired[k.id]); if (pool.length) g = pool[rnd(0, pool.length - 1)]; }
+      if (!g) g = OBCY[rnd(0, OBCY.length - 1)]; const l = rnd(e[1], e[2]) + 2 * S.badges.length;
       S.seen[g.id] = 1; const r = await this.walka({ wild: true, foe: [nowy(g.id, l)] }); this.busy = false; return r;
     },
     async walka(o) {
@@ -35,7 +37,7 @@ export function bitwa(C) {
       const lunge = async (mine) => { const s = mine ? mS : eS, x0 = s.x, dx = mine ? 14 : -14; await new Promise((r) => this.tweens.add({ targets: s, x: x0 + dx, duration: 90, yoyo: true, onComplete: r })); s.x = x0; };
       /* wejscie do walki */
       let trSp = null;
-      if (wild) { showFoe(); showMe(); await msg(`${this.nm(foe, true)}\npojawia się!`); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
+      if (wild) { showFoe(); showMe(); await msg(GAT[foe.id].obcy ? `${this.nm(foe, true)}\nzagradza Ci drogę!` : `${this.nm(foe, true)}\npojawia się!\nMożna go zatrudnić!`); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
       else { trSp = add(this.add.image(172, 38, duzaPostac(this, "trn_" + (o.trener.look || "x"), this.spec(o.trener.look), false)).setScale(0.85).setScrollFactor(0)); mS = add(this.add.image(58, 84, duzaPostac(this, "hb", HERO, true)).setScale(1.15).setScrollFactor(0)); eN.setText(""); mN.setText(""); await msg(`${o.nazwa}\nchce walczyć!`, 800); trSp.destroy(); await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 500); showFoe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); showMe(); }
       const wybor = async () => {
         let cur = 0; const box = pan(124, 112, 116, 48, 0xFFFFFF, 0x5A4B9A, 0xD8D0F0), its = ["WALKA", "TORBA", "EKIPA", "UCIEC"], tt = its.map((s, i) => this.tx(146 + (i % 2) * 48, 124 + Math.floor(i / 2) * 16, s, "gb", true, B)), cu = this.tx(136, 124, "▶", "gbr", true, B); dt.setText(this.safe("Co robi\n" + GAT[me.id].n.split(" ")[0].slice(0, 12) + "?"));
