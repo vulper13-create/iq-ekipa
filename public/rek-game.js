@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=200";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=200";
-import { MAPY, START } from "./rek-maps.js?v=200";
-import { bitwa } from "./rek-bitwa.js?v=200";
-import { menu, dzwiekWl } from "./rek-menu.js?v=200";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=201";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=201";
+import { MAPY, START } from "./rek-maps.js?v=201";
+import { bitwa } from "./rek-bitwa.js?v=201";
+import { menu, dzwiekWl } from "./rek-menu.js?v=201";
 export const IK = { img: null, names: [] };
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
@@ -240,7 +240,7 @@ export function uruchom(parent, hooks) {
       { const T = this.axis2 || { x: 0, y: 0 }; this.lk = this.lk || { x: 0, y: 0 }; if (Math.abs(T.x - this.lk.x) + Math.abs(T.y - this.lk.y) > 0.002) { const f = Math.min(1, dt / 110); this.lk.x += (T.x - this.lk.x) * f; this.lk.y += (T.y - this.lk.y) * f; if (this.hero && this.mode === "swiat") this.kam(); } }
       if (this.mode === "title" && !this.S) { /* menu obsluguje sie samo */ }
       if (this.S && this.mode !== "title") this.tAcc += dt; if (this.tAcc > 1000) { this.S.t = (this.S.t || 0) + Math.floor(this.tAcc / 1000); this.tAcc %= 1000; }
-      while (this.q.length) { const k = this.q.shift(); const top = this.uis[this.uis.length - 1]; if (top) top.key(k); else if (this.mode === "swiat" && !this.busy && this.hero) this.klawisz(k); else if (this.mode === "swiat" && this.hero && this.hero.st && "axbyl1r1plusminusstartselectl3r3".includes(k)) this.pendK = k; }
+      while (this.q.length) { let k = this.q.shift(); const top = this.uis[this.uis.length - 1]; if (top && this.mode === "bitwa") k = k === "plus" || k === "start" ? "a" : k === "minus" || k === "select" ? "b" : k; if (top) top.key(k); else if (this.mode === "swiat" && !this.busy && this.hero) this.klawisz(k); else if (this.mode === "swiat" && this.hero && this.hero.st && "axbyl1r1plusminusstartselectl3r3".includes(k)) this.pendK = k; }
       const now = t; for (const k of Object.keys(this.held)) { if (!this.held[k]) continue; if (this.uis.length) { if (now - (this.heldT[k] || 0) > (this.rep ? 90 : 320)) { this.heldT[k] = now; this.rep = true; const top = this.uis[this.uis.length - 1]; if (top && "udlr".includes(k)) top.key(k); } } }
       if (this.mode === "swiat" && !this.busy && !this.uis.length && this.hero) (this.S.ruch === "swobodny" ? this.mover(Math.min(dt, 50)) : this.klasyk(Math.min(dt, 50))); else if (this.hero && this.hero.mv) { this.hero.mv = false; this.hero.sp.setFrame(this.hero.d * 3); }
     }
@@ -270,7 +270,7 @@ export function uruchom(parent, hooks) {
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=200)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=200").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=200"; })).catch(() => {}); const artL = fetch("rek-art.json?v=200").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=200"; })).catch(() => {});
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=201)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=201").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=201"; })).catch(() => {}); const artL = fetch("rek-art.json?v=201").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=201"; })).catch(() => {});
   ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => Promise.all([artL, ikL])).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, axis2: (x, y) => { const s = sc(); if (s) s.axis2 = { x, y }; }, save: () => { const s = sc(); if (s && s.zapis) s.zapis(true); }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };

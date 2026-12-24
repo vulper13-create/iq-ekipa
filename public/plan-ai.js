@@ -1,6 +1,6 @@
 // AI na planie: pytania o rzut (serwer worker/index.js) i narzedzia liczone dokladnie z linii PDF (plan-geo.js), a nie zgadywane przez AI.
-import * as G from "./plan-geo.js?v=200";
-import * as Y from "./symbols.js?v=200";
+import * as G from "./plan-geo.js?v=201";
+import * as Y from "./symbols.js?v=201";
 const F = "'Plus Jakarta Sans',sans-serif", K0 = 0.39, Q = () => window.IQ, VIO = "#7C3AED";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const LU = (v, d = 1) => window.IQ.un.len(v, d), fx = (v, d = 1) => v.toFixed(d).replace(".", ","), f1 = (v) => v.toFixed(1), fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
