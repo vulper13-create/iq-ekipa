@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=155";
+import { S } from "./sites.js?v=156";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=155");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=156");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -1216,8 +1216,9 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-act]"); if (!b) return;
   const a = b.getAttribute("data-act"), d = document.documentElement;
   if (a === "fs") {
-    const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    try { if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else toast("Ikony systemowe (godzina, zasięg, bateria) zostają widoczne nad granatowym paskiem aplikacji. Aby schować pasek przeglądarki, przypnij aplikację do ekranu głównego."); } catch {}
+    const on = !!(document.fullscreenElement || document.webkitFullscreenElement), pwa = window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
+    if (pwa && !on) { toast("Aplikacja jest już bez paska przeglądarki, a ikony telefonu widać nad granatowym paskiem."); return; }
+    try { if (on) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f) { toast("Ta przeglądarka nie pozwala na pełny ekran. Przypnij aplikację do ekranu telefonu."); return; } const p = f.call(d); if (p && p.then) p.then(() => toast("Pełny ekran chowa też ikony telefonu. Przesuń palcem od góry, żeby je na chwilę zobaczyć. Najlepiej przypnij aplikację (druga ikona): będzie bez paska przeglądarki, a ikony telefonu zostaną na granatowym tle."), () => {}); if (p && p.catch) p.catch(() => toast("Przeglądarka odmówiła pełnego ekranu. Przypnij aplikację do ekranu telefonu.")); } } catch { toast("Przeglądarka odmówiła pełnego ekranu."); }
   } else if (a === "install") {
     if (window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches) { toast("Aplikacja jest już przypięta i uruchomiona z ekranu telefonu."); return; }
     if (iqPrompt) { const p = iqPrompt; iqPrompt = null; p.prompt(); return; }
