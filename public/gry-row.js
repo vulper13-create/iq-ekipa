@@ -1,7 +1,7 @@
 // Swiatlowod na wsi: menedzer ekip. Rysujesz trase miedzy budynkami, patrzysz na koszt i trudnosc, zatwierdzasz, a ekipy dojezdzaja i kopia.
 // Poziomy odblokowuja dzielnice, ekipy i towary w sklepach. Baza to miejsce, gdzie ekipa zmienia transport i ubranie.
-import { GW, GH, TS, M, T, KOSZT, TRUD, NAZ, BORE, TYPY, gen, teren, dom } from "./gry-row-mapa.js?v=152";
-import { MAXLV, XPZL, need, DIST, distOf, TR, OU, KRETI, SHOPS, ORDER, itemsOf, unlocks, CREW } from "./gry-row-sklep.js?v=152";
+import { GW, GH, TS, M, T, KOSZT, TRUD, NAZ, BORE, TYPY, gen, teren, dom } from "./gry-row-mapa.js?v=153";
+import { MAXLV, XPZL, need, DIST, distOf, TR, OU, KRETI, SHOPS, ORDER, itemsOf, unlocks, CREW } from "./gry-row-sklep.js?v=153";
 export const idle = true, full = true; const KEY = "iqSiec", F0 = "'Plus Jakarta Sans',system-ui,sans-serif", INK = "#14213D";
 export const num = (v) => { v = Math.floor(v); if (v >= 1e9) return (v / 1e9).toFixed(2).replace(".", ",") + " mld"; if (v >= 1e6) return (v / 1e6).toFixed(2).replace(".", ",") + " mln"; return String(v).replace(/\B(?=(\d{3})+$)/g, " "); };
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace(".", ",");

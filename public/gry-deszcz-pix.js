@@ -1,5 +1,5 @@
 // Deszcz narzedzi: rysunki w stylu pixel art. Kazdy obrazek powstaje w malej siatce, bez wygladzania, i dopiero potem jest powiekszany.
-import { rr, ci, line, poly } from "./gry-rys.js?v=152";
+import { rr, ci, line, poly } from "./gry-rys.js?v=153";
 export const PX = 5 / 3; const OUT = "#0B0A1E", FN = "'Plus Jakarta Sans',system-ui,sans-serif";
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 /* rysuje w malej siatce, usuwa polprzezroczyste brzegi, sprowadza kolory do palety i dodaje ciemny kontur oraz poswiate */
@@ -39,7 +39,7 @@ export const ELK = Object.keys(EL), HAK = Object.keys(HA); const SC = {}, N = 24
 function duszek(k, f, a) { const i = ((Math.round((a / 6.28319) * N) % N) + N) % N, key = k + f + i; if (!SC[key]) { const pal = k === "ceg" ? ["#C4532D", "#EE8A62", "#7A2A12"] : k === "h" ? [RD, RK, YE, BK, ST, SD, WH] : [...COL[k], BK, BL, ST, SD, WH, RD]; SC[key] = pix(66, 66, pal, (g) => { g.translate(33, 33); g.rotate((i * 6.28319) / N); g.scale(0.96, 0.96); (k === "ceg" ? CE : k === "h" ? HA[f] : (q) => EL[f](q, COL[k]))(g); }, 1); } return SC[key]; }
 export const rzecz = (g, k, f, x, y, a = 0, s = 1) => put(g, duszek(k, f, a), x, y, PX * s);
 /* torba w dwoch dloniach */
-export const TOR = { dew: { n: "żółta", w: 88, v: 1100 }, milw: { n: "czerwona", w: 132, v: 520 } }; const TS = {};
+export const TOR = { dew: { n: "żółta", w: 88, v: 1100 }, milw: { n: "czerwona", w: 132, v: 330 } }; const TS = {};
 function torba(k, skok) {
   const key = k + skok; if (TS[key]) return TS[key]; const [c, d, l] = COL[k], w = Math.round(TOR[k].w / PX), S1 = "#F4B78E", S2 = "#D98C63", S3 = "#FFD3B0";
   return (TS[key] = pix(w + 74, 66, [c, d, l, BK, BL, "#5A1E12", S1, S2, S3], (g) => { const m = (w + 74) / 2, L = m - w / 2, R = m + w / 2, y = 12 + skok; [[-1, L], [1, R]].forEach(([s, x]) => { p(g, [[x + s * 2, y + 12], [x + s * 13, y + 10], [x + s * 34, 68], [x + s * 12, 68]], S1); p(g, [[x + s * 9, y + 14], [x + s * 13, y + 10], [x + s * 34, 68], [x + s * 27, 68]], S2); });

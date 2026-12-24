@@ -1,5 +1,5 @@
 // Kierownik idzie: jasna budowa 3D. Plansza to jedna siatka, ruszaja sie tylko ludzie i pola widzenia.
-import { TYP, KTO } from "./gry-kier-dane.js?v=152";
+import { TYP, KTO } from "./gry-kier-dane.js?v=153";
 /* g: trawa dookola, a i b: podloga, m: sciana, l: listwa albo pas, k: gorna krawedz sciany */
 const P = { w: { g: "#E3E6EC", a: "#E3E6EC", b: "#CDD3DD" }, b: { g: "#E3E6EC", a: "#DDE1E8", b: "#D2D7E0", m: "#E9B49C", l: "#E07A5C", k: "#C4694E" }, o: { g: "#E3E6EC", a: "#C9DCEC", b: "#BED3E6", m: "#F7F9FC", l: "#5B9BD8", k: "#A9B6C9" }, s: { g: "#E3E6EC", a: "#F3E9D2", b: "#EADDBF", m: "#FFF7E8", l: "#E07A5C", k: "#C9B79A" }, f: { g: "#E3E6EC", a: "#D3E6D9", b: "#C6DDCE", m: "#D5E1EC", l: "#F7BE3B", k: "#8FA6C4" } }, C = { brick: "#E07A5C", blue: "#5B9BD8", green: "#9FC7A8", white: "#F7F9FC", grey: "#C6CDD9", yel: "#F7BE3B", wood: "#C99355", dark: "#46536A" }, HS = 4.2;
 export async function plac3d() {
