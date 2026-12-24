@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=153";
+import { S } from "./sites.js?v=154";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=153");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=154");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -1209,6 +1209,22 @@ document.addEventListener("change", async (e) => {
 }, true);
 
 /* pelny ekran + przypiecie aplikacji do ekranu telefonu (ikony w Wiecej) */
+/* pasek stanu w pelnym ekranie: przegladarka chowa systemowy, wiec rysuje wlasny (godzina, zasieg, bateria) */
+(() => {
+  const bar = document.createElement("div"); bar.setAttribute("aria-hidden", "true"); bar.style.cssText = "position:fixed;left:0;right:0;top:0;height:max(22px,env(safe-area-inset-top));z-index:2147483000;display:none;align-items:center;justify-content:space-between;padding:0 14px;box-sizing:border-box;pointer-events:none;font:700 13px/1 system-ui,sans-serif;color:#fff;background:linear-gradient(#0B1530,rgba(11,21,48,.0))";
+  const cl = document.createElement("span"), rt = document.createElement("span"); rt.style.cssText = "display:flex;align-items:center;gap:8px"; bar.append(cl, rt); document.body.appendChild(bar);
+  let bat = null; try { if (navigator.getBattery) navigator.getBattery().then((b) => { bat = b; draw(); ["levelchange", "chargingchange"].forEach((e) => b.addEventListener(e, draw)); }).catch(() => {}); } catch {}
+  const sig = () => { const c = navigator.connection; if (!navigator.onLine) return [0, "brak"]; if (!c) return [4, ""]; if (c.type === "wifi") return [4, "Wi-Fi"]; const m = { "slow-2g": 1, "2g": 2, "3g": 3, "4g": 4 }[c.effectiveType] || 4; return [m, c.effectiveType ? c.effectiveType.toUpperCase() : ""]; };
+  const draw = () => {
+    const d = new Date(); cl.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    const [n, t] = sig(), bars = [1, 2, 3, 4].map((i) => `<i style="display:inline-block;width:3px;height:${3 + i * 2.5}px;margin-right:1.5px;border-radius:1px;background:${i <= n ? "#fff" : "rgba(255,255,255,.35)"};vertical-align:bottom"></i>`).join("");
+    const lv = bat ? Math.round(bat.level * 100) : null, ch = bat && bat.charging, col = lv != null && lv <= 20 && !ch ? "#FF6B6B" : "#fff";
+    const batt = lv == null ? "" : `<span style="display:inline-flex;align-items:center;gap:3px"><span style="position:relative;display:inline-block;width:22px;height:11px;border:1.5px solid ${col};border-radius:3px;box-sizing:border-box"><i style="position:absolute;left:1px;top:1px;bottom:1px;width:${Math.max(2, Math.round(lv * 0.17))}px;border-radius:1px;background:${ch ? "#5BF26A" : col}"></i></span><span>${lv}%</span></span>`;
+    rt.innerHTML = (t ? `<span style="font-size:11px;opacity:.85">${t}</span>` : "") + `<span style="display:inline-block;height:13px">${bars}</span>` + batt;
+  };
+  const show = () => { const on = !!(document.fullscreenElement || document.webkitFullscreenElement) || (window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches); bar.style.display = on ? "flex" : "none"; if (on) draw(); };
+  ["fullscreenchange", "webkitfullscreenchange", "online", "offline", "visibilitychange"].forEach((e) => (e.startsWith("vis") ? document : window).addEventListener(e, show)); document.addEventListener("fullscreenchange", show); try { navigator.connection && navigator.connection.addEventListener("change", draw); } catch {} setInterval(() => { if (bar.style.display !== "none") draw(); }, 15000); show();
+})();
 let iqPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); iqPrompt = e; });
 window.addEventListener("appinstalled", () => { iqPrompt = null; toast("Aplikacja przypięta do ekranu telefonu ✓"); });
