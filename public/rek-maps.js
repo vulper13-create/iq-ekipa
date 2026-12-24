@@ -1,5 +1,5 @@
 // Rekruter: mapy swiata (znaki z LEG w rek-gfx.js), przedmioty, NPC, przejscia i pracownicy rekruterow.
-import { FIRMY, OBCY } from "./rek-dane.js?v=189";
+import { FIRMY, OBCY } from "./rek-dane.js?v=190";
 const mk = (w, h, c) => Array.from({ length: h }, () => Array(w).fill(c));
 const Rc = (g, x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j] && g[j][i] !== undefined) g[j][i] = c; };
 const Pc = (g, x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
@@ -18,28 +18,27 @@ const M = {};
 /* ---- Biuro IQ ---- */
 { const g = room(12, 10, [5, 6]); [1, 2, 9, 10].forEach((x) => Pc(g, x, 1, "s")); Pc(g, 4, 1, "Q"); Pc(g, 7, 1, "Q"); Pc(g, 1, 3, "P"); Pc(g, 10, 3, "P"); Pc(g, 1, 7, "P"); Pc(g, 10, 7, "P"); Rc(g, 4, 3, 3, 2, "u"); Rc(g, 4, 6, 3, 1, "t"); Rc(g, 8, 4, 2, 1, "t");
   M.biuro = { n: "Biuro IQ", w: 12, h: 10, g: rows(g), npc: [
-    { id: "tym", x: 5, y: 3, d: 0, look: "tym" }, { id: "dawid", x: 9, y: 5, d: 2, look: "kasjer", say: ["Dawid G.: Tymoteusz mówi, że tylko Ty możesz nas uratować. Zatrudnij wszystkich, a my zajmiemy się papierami!"] },
-    { id: "t0", x: 4, y: 6, obj: "teczka", hid: "start" }, { id: "t1", x: 5, y: 6, obj: "teczka", hid: "start" }, { id: "t2", x: 6, y: 6, obj: "teczka", hid: "start" }],
-    warp: { "5,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Karol, wybierz najpierw jednego z trzech pracowników z teczek!" }, "6,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Karol, wybierz najpierw jednego z trzech pracowników z teczek!" } } }; }
+    { id: "tym", x: 5, y: 3, d: 0, look: "kasjer" }, { id: "kamil", x: 7, y: 5, d: 2, look: "w_kamil", hid: "start" }],
+    warp: { "5,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj! Najpierw porozmawiaj ze mną i z Kamilem." }, "6,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj! Najpierw porozmawiaj ze mną i z Kamilem." } } }; }
 /* ---- Wawer (osada w lesie) ---- */
 { const g = mk(24, 20, "."); scat(g, ".", "f", 16); frame(g, [[11, 0], [12, 0], [11, 1], [12, 1]]); Rc(g, 11, 2, 2, 16, "_"); Rc(g, 4, 8, 16, 1, "_"); Rc(g, 5, 15, 8, 2, "_"); Rc(g, 12, 15, 8, 2, "_");
   const d1 = dom(g, 3, 3, 5, "b", "b_shop"), d2 = dom(g, 17, 3, 5, "r", "b_h5"), d3 = dom(g, 3, 11, 5, "g", "b_ware"), d4 = dom(g, 17, 11, 5, "o", "b_h8");
   Rc(g, d1[0], d1[1] + 1, 1, 2, "_"); Rc(g, d2[0], d2[1] + 1, 1, 2, "_"); Rc(g, d3[0], d3[1] + 1, 1, 2, "_"); Rc(g, d4[0], d4[1] + 1, 1, 2, "_");
   Rc(g, 8, 11, 2, 3, "~"); Pc(g, 10, 9, "S"); Pc(g, 13, 9, "l"); Pc(g, 9, 9, "l"); Pc(g, 15, 13, "k"); Pc(g, 7, 17, "h"); Pc(g, 8, 17, "h"); Pc(g, 16, 17, "h"); Pc(g, 21, 9, "h"); Pc(g, 2, 9, "h");
   M.wawer = { n: "Wawer", w: 24, h: 20, g: rows(g), deco: g.deco, npc: [
-    { id: "dz", x: 14, y: 5, d: 3, look: "dziecko", say: ["Mama mówi, że Karol z biura jest najlepszy. A Ty to ten Karol!", "Za osadą jest las. Tam chodzą wolni fachowcy. Złap ich wszystkich... to znaczy zatrudnij!"] },
+    { id: "dz", x: 14, y: 5, d: 3, look: "dziecko", say: ["Mama mówi, że Tymoteusz z firmy IQ to najlepszy szef w okolicy. A Ty to ten Tymoteusz!", "Za osadą jest las. Tam chodzą wolni fachowcy. Złap ich wszystkich... to znaczy zatrudnij!"] },
     { id: "turysta", x: 9, y: 15, d: 0, look: "turysta", say: ["Szukam firmy, która zrobi mi gniazdko i światłowód. Wszyscy zajęci!", "Jak ktoś jest dobry, to dostaje zlecenia. Sam wiesz."] }],
     sign: { "10,9": ["WAWER", "Osada w lesie. Siedziba firmy IQ."] },
     warp: { "5,6": { m: "biuro", x: 5, y: 8, d: 0 }, "19,6": { m: "dom", x: 3, y: 5, d: 0 }, "5,14": { m: "hurt", x: 4, y: 5, d: 0 }, "19,14": { m: "dom2", x: 3, y: 5, d: 0 }, "11,0": { m: "droga1", x: 6, y: 34, d: 3, need: "start", msg: "Najpierw porozmawiaj z Tymoteuszem w biurze!" }, "12,0": { m: "droga1", x: 7, y: 34, d: 3, need: "start", msg: "Najpierw porozmawiaj z Tymoteuszem w biurze!" } } }; }
-/* ---- Dom Karola, hurtownia, dom sasiada ---- */
-{ const g = room(8, 7, [3, 4]); Pc(g, 1, 2, "B"); Pc(g, 1, 3, "B"); Rc(g, 5, 3, 2, 1, "t"); Pc(g, 6, 2, "P"); Pc(g, 3, 2, "s"); M.dom = { n: "Dom Karola", w: 8, h: 7, g: rows(g), npc: [{ id: "mama", x: 3, y: 3, d: 0, look: "mama" }], warp: { "3,6": { m: "wawer", x: 19, y: 7, d: 0 }, "4,6": { m: "wawer", x: 19, y: 7, d: 0 } } }; }
+/* ---- Dom Tymoteusza, hurtownia, dom sasiada ---- */
+{ const g = room(8, 7, [3, 4]); Pc(g, 1, 2, "B"); Pc(g, 1, 3, "B"); Rc(g, 5, 3, 2, 1, "t"); Pc(g, 6, 2, "P"); Pc(g, 3, 2, "s"); M.dom = { n: "Dom Tymoteusza", w: 8, h: 7, g: rows(g), npc: [{ id: "mama", x: 3, y: 3, d: 0, look: "mama" }], warp: { "3,6": { m: "wawer", x: 19, y: 7, d: 0 }, "4,6": { m: "wawer", x: 19, y: 7, d: 0 } } }; }
 { const g = room(9, 7, [4]); Rc(g, 2, 3, 5, 1, "M"); Rc(g, 1, 1, 7, 1, "s"); Pc(g, 1, 4, "P"); Pc(g, 7, 5, "P"); M.hurt = { n: "Hurtownia", w: 9, h: 7, g: rows(g), npc: [{ id: "heniek", x: 4, y: 2, d: 0, look: "kasjer" }, { id: "kl1", x: 6, y: 5, d: 2, look: "stary", say: ["Najlepsza hurtownia w Wawerze. Umowy, kawa, obiady. Wszystko na raty!"] }], warp: { "4,6": { m: "wawer", x: 5, y: 15, d: 0 } } }; }
 { const g = room(8, 7, [3]); Pc(g, 1, 2, "s"); Pc(g, 6, 2, "P"); Rc(g, 5, 4, 2, 1, "t"); M.dom2 = { n: "Dom sąsiada", w: 8, h: 7, g: rows(g), npc: [{ id: "stary", x: 3, y: 3, d: 0, look: "stary" }], warp: { "3,6": { m: "wawer", x: 19, y: 15, d: 0 } } }; }
 /* ---- Droga 1 ---- */
 { const g = mk(14, 36, "."); scat(g, ".", "f", 16); frame(g); Rc(g, 6, 0, 2, 36, "_"); Rc(g, 2, 26, 4, 5, ","); Rc(g, 8, 26, 4, 5, ","); Rc(g, 2, 14, 4, 6, ","); Rc(g, 8, 15, 4, 5, ","); Rc(g, 8, 4, 4, 5, ","); Rc(g, 2, 4, 4, 4, ","); Rc(g, 2, 21, 3, 1, "#"); Rc(g, 9, 22, 3, 1, "#"); Pc(g, 4, 10, "k"); Pc(g, 9, 9, "k"); Pc(g, 10, 12, "h"); Pc(g, 3, 23, "h"); Pc(g, 6, 33, "S"); Pc(g, 5, 33, "."); Pc(g, 8, 2, "S");
   M.droga1 = { n: "Droga 1", w: 14, h: 36, g: rows(g), enc: ["droga", 3, 6], npc: [
     { id: "d1a", x: 7, y: 24, d: 1, look: "firm1", tr: { team: [["marian", 4], ["mirek", 5]], pre: "Marian L.: Hej, Ty z IQ? Ja rekrutuję dla Budex! Zobaczymy, czyi ludzie są lepsi!", lose: "Moi ludzie padli...", post: "Marian L.: Dobra, dobra. Ale jeszcze Cię dogonię!", prize: 220 } },
-    { id: "d1b", x: 6, y: 17, d: 2, look: "firm2", tr: { team: [["zenon", 5], ["zenon", 6]], pre: "Zenon K.: Stój! Te rowy są moje. Moi ludzie kopią szybciej!", lose: "Taki rów to miałem skończyć...", post: "Zenon K.: Kop tak dalej, Karol.", prize: 260 } },
+    { id: "d1b", x: 6, y: 17, d: 2, look: "firm2", tr: { team: [["zenon", 5], ["zenon", 6]], pre: "Zenon K.: Stój! Te rowy są moje. Moi ludzie kopią szybciej!", lose: "Taki rów to miałem skończyć...", post: "Zenon K.: Kop tak dalej, Tymoteusz.", prize: 260 } },
     { id: "d1c", x: 7, y: 8, d: 1, look: "firm3", tr: { team: [["henryk", 6], ["edward", 6]], pre: "Henryk W.: Moja firma szuka ludzi na stałe. Ty też? To walczymy!", lose: "Ech. Sam podpisałbym Ci umowę...", post: "Henryk W.: Idź dalej. Za mną Las.", prize: 300 } },
     { id: "skrz", x: 11, y: 7, obj: "skrzynka" }, { id: "d1s", x: 5, y: 33, d: 0, look: "straz", say: ["Uważaj w wysokiej trawie. Tam chodzą wolni fachowcy.", "Trzeba ich zatrudnić Umową. Najpierw ich trochę osłab!"] }],
     sign: { "6,33": ["DROGA 1", "Na północy Las."], "8,2": ["DROGA 1", "Dalej Las. Uważaj na rekruterów."] },

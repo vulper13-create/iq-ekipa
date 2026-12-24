@@ -128,7 +128,7 @@ export const PRZ = {
 };
 export const SKLEP1 = ["umowa", "hotdog", "panini", "cola", "dzik", "tabletka", "podpis"], SKLEP2 = ["umowa", "premium", "u35", "szybka", "b2b", "pizza", "kebab", "mcd", "kfc", "monster", "dzik", "cola", "papieros", "snus", "jednorazowka", "urlop", "l4", "tabletka", "podpis", "mocna", "masc", "apteczka", "kurs", "termos", "rekawice", "okulary", "szczkask", "pas", "baton", "karta"];
 export const ZADANIA = {
-  start: ["Zatrudnij ich wszystkich", "Zatrudnij wszystkich 20 pracowników. Tymoteusz D. czeka w biurze."],
+  start: ["Zatrudnij ich wszystkich", "Zatrudnij wszystkich 20 pracowników. Dawid G. czeka w biurze."],
   wiertarka: ["Zgubiona wiertarka", "Heniek z hurtowni zgubił wiertarkę gdzieś na Drodze 1."],
   kask: ["Kask dla Ireny", "Irena z lasu zgubiła kask w kanałach."],
   firmy: ["Pokonaj sześć firm", "Wygraj walkę z szefami: Loadme, GTA, Hawe, MAXTO, IT Partners i Elektroteam."]

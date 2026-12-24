@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=189";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=189";
-import { MAPY, START } from "./rek-maps.js?v=189";
-import { bitwa } from "./rek-bitwa.js?v=189";
-import { menu } from "./rek-menu.js?v=189";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=190";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=190";
+import { MAPY, START } from "./rek-maps.js?v=190";
+import { bitwa } from "./rek-bitwa.js?v=190";
+import { menu } from "./rek-menu.js?v=190";
 export const IK = { img: null, names: [] };
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
@@ -103,7 +103,7 @@ export function uruchom(parent, hooks) {
     }
     hidden(n) { const f = this.S.flags; if (n.hid && f[n.hid]) return true; if (n.obj && f[n.id + "_got"]) return true; return false; }
     spec(k) {
-      if (LOOK[k]) return LOOK[k]; let m;
+      if (LOOK[k]) return LOOK[k]; let m; if (k.startsWith("w_") && GAT[k.slice(2)]) return specOf(k.slice(2));
       if ((m = /^firm(\d)$/.exec(k))) return firmLook(["#E5493A", "#2F9E5B", "#E8833A"][m[1] - 1], +m[1]);
       if ((m = /^firm_(\w+?)(_a|_b)?$/.exec(k))) { const F = FIRMY.find((f) => f.id === m[1]) || FIRMY[0]; return m[2] === "_a" ? firmLook(F.c, 1) : m[2] === "_b" ? firmLook(F.c, 3) : { ...firmLook(F.c, 0), glasses: true, star: false, hair: "#C8C8C8" }; } return LOOK.dziecko;
     }
@@ -176,10 +176,10 @@ export function uruchom(parent, hooks) {
     async rozmowa(e) {
       const n = e.def, S = this.S, f = S.flags, id = n.id;
       if (n.tr) { if (!f["t_" + id]) return this.wyzwanie(e); return this.say(n.tr.post); }
-      if (/^t[012]$/.test(id)) return this.teczka(+id[1]);
+      if (id === "kamil") return this.kamil();
       if (n.obj) return this.przedmiot(e);
       if (id === "tym") return this.tymoteusz();
-      if (id === "mama") { await this.say("Mama: Karol, wyglądasz na zmęczonego. Siadaj, zrobię Ci kawy!"); this.lecz(); await this.say(["Zjadłeś kanapkę i wypiłeś kawę. Cała ekipa wypoczęta!"]); return this.say("Mama: I pamiętaj. Zatrudniaj mądrze, synku."); }
+      if (id === "mama") { await this.say("Mama: Tymoteusz, wyglądasz na zmęczonego. Siadaj, zrobię Ci kawy!"); this.lecz(); await this.say(["Zjadłeś kanapkę i wypiłeś kawę. Cała ekipa wypoczęta!"]); return this.say("Mama: I pamiętaj. Zatrudniaj mądrze, synku."); }
       if (id === "pielegniarka") { await this.say("Witamy w Centrum Kadr. Zadbamy o Twoich pracowników!"); this.lecz(); return this.say(["Gotowe! Twoja ekipa jest wypoczęta i w pełnej formie.", "Zapraszamy ponownie!"]); }
       if (id === "heniek") return this.heniek();
       if (id === "sklep2") { await this.say("Sklep Premium. Mamy wszystko dla rekrutera!"); return this.sklep(SKLEP2); }
@@ -189,39 +189,40 @@ export function uruchom(parent, hooks) {
     }
     async przedmiot(e) {
       const id = e.def.id, S = this.S; const g = () => { S.flags[id + "_got"] = 1; e.sp.destroy(); this.ent = this.ent.filter((x) => x !== e); };
-      if (id === "skrz") { if (S.flags.q1 === 1) { S.items.wiertarka_q = 1; g(); await this.say(["Skrzynka z narzędziami. W środku leży zgubiona wiertarka!", "Karol zabiera: Zgubiona wiertarka."]); } else await this.say(["Stara skrzynka z narzędziami. W środku same śrubki."]); }
-      if (id === "kask") { S.items.kask_q = 1; g(); await this.say(["Na ziemi leży żółty kask z napisem „Irena”.", "Karol zabiera: Kask Ireny."]); }
+      if (id === "skrz") { if (S.flags.q1 === 1) { S.items.wiertarka_q = 1; g(); await this.say(["Skrzynka z narzędziami. W środku leży zgubiona wiertarka!", "Tymoteusz zabiera: Zgubiona wiertarka."]); } else await this.say(["Stara skrzynka z narzędziami. W środku same śrubki."]); }
+      if (id === "kask") { S.items.kask_q = 1; g(); await this.say(["Na ziemi leży żółty kask z napisem „Irena”.", "Tymoteusz zabiera: Kask Ireny."]); }
     }
-    async teczka(i) {
-      const S = this.S, id = S.start3[i], G = GAT[id]; await this.say([`Teczka personalna: ${G.n}. ${G.fach} (${typNaz(G)}). Poziom 5.`]); await this.say("Zatrudnić tego pracownika?", 1); if (!(await this.tak())) return this.say("Dobrze, przemyśl to jeszcze.");
-      S.flags.start = 1; S.items.umowa = 8; S.items.panini = (S.items.panini || 0) + 3; S.money = 1500; S.party = [nowy(id, 8)]; S.hired[id] = 1; S.seen[id] = 1; this.ent.filter((e) => /^t[012]$/.test(e.def.id)).forEach((e) => e.sp.destroy()); this.ent = this.ent.filter((e) => !/^t[012]$/.test(e.def.id)); this.hooki();
-      await this.say([`Karol zatrudnia: ${G.n}! Hurra!`, `Tymoteusz D.: Świetny wybór! ${G.n} będzie z Tobą na dobre i na złe.`, "Tymoteusz D.: Weź jeszcze 5 Umów i 1000 zł na początek. Zatrudniaj każdego, kogo spotkasz w terenie.", "Karol dostaje: 5 x Umowa i 1000 zł.", "Tymoteusz D.: Wolni fachowcy kręcą się po wysokiej trawie. Osłab ich i podsuń umowę. Potem pokonaj szefów sześciu firm!", "Tymoteusz D.: Zatrudnij ich wszystkich, Karol. Firma na Ciebie liczy!"]); this.zapis(true);
+    async kamil() {
+      if (this.S.flags.start) return;
+      const S = this.S, id = "kamil", G = GAT[id]; S.flags.start = 1; S.items.umowa = 8; S.items.panini = (S.items.panini || 0) + 3; S.money = 1500; S.party = [nowy(id, 8)]; S.hired[id] = 1; S.seen[id] = 1;
+      const k = this.ent.find((e) => e.def.id === "kamil"); if (k) { k.sp.destroy(); this.ent = this.ent.filter((e) => e !== k); } this.hooki();
+      await this.say(["Kamil K.: Cześć, szefie! Elektromonter, osiem lat na budowach.", "Kamil K.: Słyszałem, że kasy mało. Spokojnie... w sumie mogę pracować za darmo.", "Dawid G.: Słyszysz, Tymoteusz? Za darmo! Takiej okazji się nie odrzuca.", `Tymoteusz zatrudnia: ${G.n}! Hurra!`, "Dawid G.: Weź jeszcze 8 Umów, 3 Panini i 1500 zł na początek. Zatrudniaj każdego, kogo spotkasz w terenie.", "Tymoteusz dostaje: 8 x Umowa, 3 x Panini i 1500 zł.", "Dawid G.: Wolni fachowcy kręcą się po wysokiej trawie. Osłab ich w walce i podsuń umowę. A firmy-konkurenci mają szefów. Pokonaj ich wszystkich!", "Dawid G.: Ja zostaję przy papierach i kasie. Zbudujmy wielką firmę, Tymoteusz!"]); this.zapis(true);
     }
     async intro() {
-      this.busy = true; const S = this.S, h = this.hero, tym = this.ent.find((e) => e.def.id === "tym"); await this.say(["Tymoteusz D.: Karol! Podejdź no tu."], 0);
+      this.busy = true; const S = this.S, h = this.hero, tym = this.ent.find((e) => e.def.id === "tym"); await this.say(["Dawid G.: Tymoteusz! Chodź no tu."], 0);
       for (const d of [1, 1, 3, 3, 3, 3, 3, 2]) await this.krok(d); h.sp.setFrame(6); this.obrocE(tym, 1);
-      await this.say(["Tymoteusz D.: Witaj w biurze firmy IQ. Zdaje się, że niewiele nam zostało.", "Tymoteusz D.: Karol, jesteś naszym najlepszym pracownikiem biura. W Tobie jest nadzieja.", "Tymoteusz D.: Jesteś naszą ostatnią szansą. Idź w świat i zatrudniaj dla nas nowych ludzi. Dzięki temu nasza firma odniesie sukces!", "Tymoteusz D.: W okolicy kręci się dwudziestu świetnych fachowców. Twoim zadaniem jest zatrudnić ich wszystkich!", "Tymoteusz D.: Na początek pomoże Ci jeden z trzech pracowników, których wybrałem. Leżą na stole.", "Tymoteusz D.: Podejdź do stołu i wybierz teczkę. Wybieraj dobrze!"]);
+      await this.say(["Dawid G.: Wspólniku! Wreszcie sami. Pora na plan.", "Dawid G.: Mamy małe biuro, trochę długów i wielkie ambicje. Razem zrobimy z IQ potężną firmę.", "Dawid G.: Ale firmę tworzą ludzie. A w okolicy kręci się dwudziestu świetnych fachowców!", "Dawid G.: Ty ruszasz w teren i ich zatrudniasz. Ja zajmuję się papierami i kasą.", "Dawid G.: Pierwszego pracownika dostajesz gratis. Stoi przy stole. To Kamil K., elektromonter.", "Dawid G.: Porozmawiaj z nim."]);
       this.busy = false;
     }
     async tymoteusz() {
-      const S = this.S, f = S.flags, n = this.hiredN(); if (!f.start) return this.say("Tymoteusz D.: Wybierz jedną z teczek na stole, Karol!");
-      if (S.badges.length >= 6 && !f.koniec) { f.koniec = 1; await this.say(["Tymoteusz D.: Karol... Pokonałeś szefów wszystkich sześciu firm!", "Tymoteusz D.: Loadme, GTA, Hawe, MAXTO, IT Partners i Elektroteam kłaniają się naszej firmie.", "Tymoteusz D.: Firma IQ odnosi sukces, a to wszystko dzięki Tobie. Dziękuję!", n >= 20 ? "Tymoteusz D.: I zatrudniłeś wszystkich dwudziestu. Jesteś legendą rekrutacji!" : `Tymoteusz D.: Jeszcze ${20 - n} osób czeka na umowę. Zatrudnij ich wszystkich!`]); return; }
-      if (n >= 20 && !f.dyplom) { f.dyplom = 1; S.money += 3000; await this.say(["Tymoteusz D.: Zatrudniłeś wszystkich dwudziestu!", "Tymoteusz D.: Dyplom Mistrza Rekrutacji należy do Ciebie. Oraz 3000 zł premii!"]); return; }
-      if (f.koniec) return this.say([`Tymoteusz D.: Firma kwitnie. Zatrudnieni: ${n}/20.`, n >= 20 ? "Nie ma już kogo zatrudniać. Brawo!" : "Zatrudnij ich wszystkich, zanim ktoś Cię uprzedzi!"]);
-      if ((S.items.umowa || 0) < 3) { S.items.umowa = (S.items.umowa || 0) + 3; await this.say(["Tymoteusz D.: Widzę, że kończą Ci się umowy. Weź trzy.", "Karol dostaje: 3 x Umowa."]); return; }
-      await this.say([`Tymoteusz D.: Zatrudnieni: ${n}/20. Pokonane firmy: ${S.badges.length}/6.`, "Tymoteusz D.: Tak trzymaj. Idź drogą na północ."]);
+      const S = this.S, f = S.flags, n = this.hiredN(); if (!f.start) return this.say("Dawid G.: Porozmawiaj z Kamilem przy stole. Pierwszy pracownik jest za darmo!");
+      if (S.badges.length >= 6 && !f.koniec) { f.koniec = 1; await this.say(["Dawid G.: Tymoteusz... Pokonałeś szefów wszystkich sześciu firm!", "Dawid G.: Loadme, GTA, Hawe, MAXTO, IT Partners i Elektroteam kłaniają się naszej firmie.", "Dawid G.: Firma IQ odnosi sukces, a to wszystko dzięki Tobie. Dziękuję!", n >= 20 ? "Dawid G.: I zatrudniłeś wszystkich dwudziestu. Jesteś legendą rekrutacji!" : `Dawid G.: Jeszcze ${20 - n} osób czeka na umowę. Zatrudnij ich wszystkich!`]); return; }
+      if (n >= 20 && !f.dyplom) { f.dyplom = 1; S.money += 3000; await this.say(["Dawid G.: Zatrudniłeś wszystkich dwudziestu!", "Dawid G.: Dyplom Mistrza Rekrutacji należy do Ciebie. Oraz 3000 zł premii!"]); return; }
+      if (f.koniec) return this.say([`Dawid G.: Firma kwitnie. Zatrudnieni: ${n}/20.`, n >= 20 ? "Nie ma już kogo zatrudniać. Brawo!" : "Zatrudnij ich wszystkich, zanim ktoś Cię uprzedzi!"]);
+      if ((S.items.umowa || 0) < 3) { S.items.umowa = (S.items.umowa || 0) + 3; await this.say(["Dawid G.: Widzę, że kończą Ci się umowy. Weź trzy.", "Tymoteusz dostaje: 3 x Umowa."]); return; }
+      await this.say([`Dawid G.: Zatrudnieni: ${n}/20. Pokonane firmy: ${S.badges.length}/6.`, "Dawid G.: Tak trzymaj. Idź drogą na północ."]);
     }
     async heniek() {
       const S = this.S, f = S.flags;
-      if (!f.q1) { f.q1 = 1; await this.say(["Heniek: Karol! Dobrze, że jesteś. Zgubiłem wiertarkę gdzieś na Drodze 1.", "Heniek: Zostawiłem ją w skrzynce przy kamieniu. Przyniesiesz? Hojnie się odwdzięczę!"]); }
-      else if (f.q1 === 1 && S.items.wiertarka_q) { f.q1 = 2; delete S.items.wiertarka_q; S.money += 600; S.items.umowa = (S.items.umowa || 0) + 5; await this.say(["Heniek: Moja wiertarka! Karol, jesteś wielki!", "Karol dostaje: 600 zł i 5 x Umowa."]); }
+      if (!f.q1) { f.q1 = 1; await this.say(["Heniek: Tymoteusz! Dobrze, że jesteś. Zgubiłem wiertarkę gdzieś na Drodze 1.", "Heniek: Zostawiłem ją w skrzynce przy kamieniu. Przyniesiesz? Hojnie się odwdzięczę!"]); }
+      else if (f.q1 === 1 && S.items.wiertarka_q) { f.q1 = 2; delete S.items.wiertarka_q; S.money += 600; S.items.umowa = (S.items.umowa || 0) + 5; await this.say(["Heniek: Moja wiertarka! Tymoteusz, jesteś wielki!", "Tymoteusz dostaje: 600 zł i 5 x Umowa."]); }
       else if (f.q1 === 1) await this.say(["Heniek: Wiertarka powinna leżeć w skrzynce na Drodze 1, na wschodzie."]);
       await this.say("Heniek: W czym mogę pomóc?", 1); return this.sklep(SKLEP1);
     }
     async irena() {
       const S = this.S, f = S.flags;
-      if (!f.q2) { f.q2 = 1; return this.say(["Irena: Och, Karol! Zgubiłam żółty kask w kanałach. Boję się tam iść.", "Irena: Jak go znajdziesz, odwdzięczę się!", "Irena: Jaskinia jest na północnym wschodzie."]); }
-      if (f.q2 === 1 && S.items.kask_q) { f.q2 = 2; delete S.items.kask_q; S.money += 800; S.items.premium = (S.items.premium || 0) + 2; return this.say(["Irena: Mój kask! Dziękuję, Karol!", "Karol dostaje: 800 zł i 2 x Umowa Premium."]); }
+      if (!f.q2) { f.q2 = 1; return this.say(["Irena: Och, Tymoteusz! Zgubiłam żółty kask w kanałach. Boję się tam iść.", "Irena: Jak go znajdziesz, odwdzięczę się!", "Irena: Jaskinia jest na północnym wschodzie."]); }
+      if (f.q2 === 1 && S.items.kask_q) { f.q2 = 2; delete S.items.kask_q; S.money += 800; S.items.premium = (S.items.premium || 0) + 2; return this.say(["Irena: Mój kask! Dziękuję, Tymoteusz!", "Tymoteusz dostaje: 800 zł i 2 x Umowa Premium."]); }
       if (f.q2 === 2) return this.say("Irena: Dzięki Tobie mogę znowu bezpiecznie pracować!");
       return this.say("Irena: Kask... zgubiłam go w kanałach. Błagam, znajdź go.");
     }
@@ -263,7 +264,7 @@ export function uruchom(parent, hooks) {
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=189)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=189").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=189"; })).catch(() => {}); const artL = fetch("rek-art.json?v=189").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=189"; })).catch(() => {});
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=190)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=190").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=190"; })).catch(() => {}); const artL = fetch("rek-art.json?v=190").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=190"; })).catch(() => {});
   ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => Promise.all([artL, ikL])).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, axis2: (x, y) => { const s = sc(); if (s) s.axis2 = { x, y }; }, save: () => { const s = sc(); if (s && s.zapis) s.zapis(true); }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };

@@ -1,9 +1,9 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=189";
-import { UM } from "./rek-dane.js?v=189";
-import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=189";
-import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=189";
-import { nowy, maxhp } from "./rek-game.js?v=189";
+import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=190";
+import { UM } from "./rek-dane.js?v=190";
+import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=190";
+import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=190";
+import { nowy, maxhp } from "./rek-game.js?v=190";
 const SK = Object.fromEntries(TYPY.map((t) => [t[0], t[3]])), KT = { f: "Fizyczny", t: "Techniczny", s: "Wsparcie" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
@@ -128,7 +128,7 @@ export function bitwa(C) {
         else if (akcja.t === "buff") { const P = PRZ[akcja.k][3]; S.items[akcja.k]--; await msg(`${GAT[me.id].n.split(" ")[0]}: ${PRZ[akcja.k][0]}!`, 600); for (const [c, n] of P.buff) await zmCecha(me, c, n); if (P.dmg) { me.hp = Math.max(1, me.hp - P.dmg); await barTo(true); } }
         else if (akcja.t === "lek") { const m = S.party[akcja.i], P = PRZ[akcja.k][3], was = m.hp; S.items[akcja.k]--; if (P.cure) { if (P.cure.includes(m.st)) m.st = null; if (P.cure.includes("wym") && m.vol) m.vol.conf = 0; if (P.dmg) m.hp = Math.max(1, m.hp - P.dmg); if (P.heal) m.hp = Math.min(maxhp(m), m.hp + P.heal); if (m === me) { rMe(); await barTo(true); } await msg(`${GAT[m.id].n}\nczuje się lepiej!`, 800); } else { if (P.revive) m.hp = Math.floor(maxhp(m) * P.revive); else m.hp = Math.min(maxhp(m), m.hp + P.heal); await msg(`${GAT[m.id].n} odzyskuje siły!\n(+${m.hp - was} kondycji)`, 800); if (m === me) await barTo(true); } }
         else if (akcja.t === "umowa") {
-          const k = akcja.k, ball = PRZ[k][3].ball, G = GAT[foe.id]; if (G.obcy) { await msg("Ten pracownik ma już pracę w innej firmie!", 1000); continue; } S.items[k]--; await msg(`Karol podsuwa:\n${PRZ[k][0]}!`, 600); eS.setVisible(false); const tc = add(this.add.image(172, 44, "teczka").setScale(3).setScrollFactor(0)); const C = Math.max(1, Math.round(G.rate * 190)), mul = ball * (PRZ[k][3].first && turn < 1 ? PRZ[k][3].first : 1), n4 = lapanie(foe, maxhp(foe), C, mul), ok = n4 >= 4, sh = ok ? 3 : Math.min(2, n4);
+          const k = akcja.k, ball = PRZ[k][3].ball, G = GAT[foe.id]; if (G.obcy) { await msg("Ten pracownik ma już pracę w innej firmie!", 1000); continue; } S.items[k]--; await msg(`Tymoteusz podsuwa:\n${PRZ[k][0]}!`, 600); eS.setVisible(false); const tc = add(this.add.image(172, 44, "teczka").setScale(3).setScrollFactor(0)); const C = Math.max(1, Math.round(G.rate * 190)), mul = ball * (PRZ[k][3].first && turn < 1 ? PRZ[k][3].first : 1), n4 = lapanie(foe, maxhp(foe), C, mul), ok = n4 >= 4, sh = ok ? 3 : Math.min(2, n4);
           for (let i = 0; i < sh + (ok ? 0 : 0); i++) { for (const dx of [-3, 3, 0]) { tc.x = 172 + dx; await this.wait(110); } await msg(".".repeat(i + 1), 350); }
           if (ok) { tc.destroy(); const had = S.hired[foe.id]; S.hired[foe.id] = 1; foe.hp = Math.max(1, foe.hp); foe.st = null; foe.vol = {}; const full = S.party.length >= 6; if (!full) S.party.push(foe); else S.res.push(foe); this.hooki(); this.snd("hura"); await msg(`Zatrudniono:\n${GAT[foe.id].n}! Hurra!`, 1200); if (full) await msg("Drużyna pełna! Pracownik trafia do rezerwy.", 1200); if (!had && this.hiredN() === 20) await msg("ZATRUDNIŁEŚ ICH WSZYSTKICH!", 1500); wynik = "zatrudniony"; break; }
           tc.destroy(); eS.setVisible(true); await msg(["Ech! Nie podpisał umowy.", "Prawie podpisał!", "Nie tym razem!"][sh] || "Nie podpisał.", 800);
@@ -151,8 +151,8 @@ export function bitwa(C) {
         }
       }
       B.destroy(); this.mode = "swiat"; this.cam.setBackgroundColor(PAL.dk);
-      if (wynik === "przegrana") { await this.say([wild ? "Karol nie ma już zdolnych do pracy pracowników!" : `${o.nazwa} wygrywa!`, `Karol traci połowę pieniędzy i pada ze zmęczenia...`]); S.money = Math.floor(S.money / 2); this.lecz(); await this.wejdz("dom", 3, 5, 0); return "przegrana"; }
-      if (wynik === "wygrana" && !wild) { const t = o.trener.tr; await this.say([t.lose]); S.money += t.prize; await this.say([`Karol dostaje ${t.prize} zł za wygraną.`]); if (t.boss && !S.badges.includes(t.boss)) { S.badges.push(t.boss); const F = FIRMY.find((f) => f.id === t.boss); this.hooki(); await this.say([`Karol zdobywa Kontrakt z firmą ${F.n}!`, `Kontrakty: ${S.badges.length}/6.`, S.badges.length < 6 ? "Teraz możesz wejść do kolejnej firmy w Śródmieściu!" : "Wracaj do Tymoteusza w biurze, Karol!"]); } }
+      if (wynik === "przegrana") { await this.say([wild ? "Tymoteusz nie ma już zdolnych do pracy pracowników!" : `${o.nazwa} wygrywa!`, `Tymoteusz traci połowę pieniędzy i pada ze zmęczenia...`]); S.money = Math.floor(S.money / 2); this.lecz(); await this.wejdz("dom", 3, 5, 0); return "przegrana"; }
+      if (wynik === "wygrana" && !wild) { const t = o.trener.tr; await this.say([t.lose]); S.money += t.prize; await this.say([`Tymoteusz dostaje ${t.prize} zł za wygraną.`]); if (t.boss && !S.badges.includes(t.boss)) { S.badges.push(t.boss); const F = FIRMY.find((f) => f.id === t.boss); this.hooki(); await this.say([`Tymoteusz zdobywa Kontrakt z firmą ${F.n}!`, `Kontrakty: ${S.badges.length}/6.`, S.badges.length < 6 ? "Teraz możesz wejść do kolejnej firmy w Śródmieściu!" : "Wracaj do Tymoteusza w biurze, Tymoteusz!"]); } }
       this.zapis(true); return wynik;
     }
   });
