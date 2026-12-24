@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=128";
+import { S } from "./sites.js?v=129";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=128");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=129");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -415,6 +415,9 @@ export function mount() {
   root.innerHTML = `<div id="frame"></div>`;
   frame = document.getElementById("frame");
   fit(); formsWire(frame);
+  /* gorne i dolne menu maja stac w miejscu: nic nie moze przesunac calej aplikacji (scrollIntoView, focus, przeciaganie) */
+  { const pin = () => { if (root.scrollTop || root.scrollLeft) { root.scrollTop = 0; root.scrollLeft = 0; } if (window.scrollX || window.scrollY) window.scrollTo(0, 0); if (document.scrollingElement && (document.scrollingElement.scrollTop || document.scrollingElement.scrollLeft)) { document.scrollingElement.scrollTop = 0; document.scrollingElement.scrollLeft = 0; } };
+    root.addEventListener("scroll", pin); window.addEventListener("scroll", pin); frame.addEventListener("scroll", () => { frame.scrollTop = 0; frame.scrollLeft = 0; }); if (window.visualViewport) window.visualViewport.addEventListener("scroll", pin); }
   window.IQ.lock = lockScreen; window.IQ.angle = angle; try { window.screen.orientation.addEventListener("change", fit); } catch {} window.addEventListener("orientationchange", () => setTimeout(fit, 60));
   window.addEventListener("resize", fit); if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
   /* niektore przegladarki po schowaniu paska adresu nie zglaszaja nowej wysokosci: sprawdzam ja tez przy dotknieciu i chwile po zmianie */
