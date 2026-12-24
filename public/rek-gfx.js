@@ -1,5 +1,5 @@
 // Rekruter / IQmon: cala grafika rysowana kodem, w stylu klasycznych gier RPG na GBA (obrysy, cieniowanie, 16x16).
-import { GAT } from "./rek-dane.js?v=171";
+import { GAT } from "./rek-dane.js?v=172";
 export const PAL = { ink: "#1B1F3B", dk: "#2B3350", bg: "#FFFFFF", bg2: "#DCD8BC", mid: "#7E8AA8", hi: "#FFFFFF", red: "#E5493A", grn: "#4FB04A", blu: "#3F7FE0", yel: "#F2C230" };
 export let FR = 0; const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const R = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -61,6 +61,19 @@ export function mapaCanvas(M, ts) {
     if (q === "~") { [[0, -1, X, Y, 16, 2], [0, 1, X, Y + 14, 16, 2], [-1, 0, X, Y, 2, 16], [1, 0, X + 14, Y, 2, 16]].forEach(([dx, dy, a, b, cw, chh]) => { if (ch(x + dx, y + dy) !== "~") { R(g, "#E6F6FF", a, b, cw, chh); R(g, "#2F7DC8", dx === 0 ? a : dx < 0 ? a + 2 : a - 1, dy === 0 ? b : dy < 0 ? b + 2 : b - 1, dx === 0 ? cw : 1, dy === 0 ? chh : 1); } }); }
     if ("mnD".includes(q) && ch(x, y - 1) !== q && "rbygpo".includes(ch(x, y - 1))) { R(g, "rgba(40,30,20,.28)", X, Y, 16, 2); }
     if ("rbygpo".includes(q) && !"rbygpo".includes(ch(x, y + 1))) { R(g, "rgba(0,0,0,.3)", X, Y + 14, 16, 2); } }
+  /* budynki: ciemny obrys, kalenica, cien na ziemi (jak w FireRed) */
+  const BU = "rbygpomnD", RO = "rbygpo", OUT = "#2A2236";
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = M.g[y][x]; if (!BU.includes(q)) continue; const X = x * 16, Y = y * 16, up = ch(x, y - 1), dn = ch(x, y + 1), lf = ch(x - 1, y), rt = ch(x + 1, y);
+    if (RO.includes(q) && !RO.includes(up)) { R(g, "rgba(255,255,255,.45)", X + 1, Y + 1, 14, 1); R(g, OUT, X, Y, 16, 1); }
+    if (!BU.includes(lf)) R(g, OUT, X, Y, 1, 16); if (!BU.includes(rt)) R(g, OUT, X + 15, Y, 1, 16);
+    if (!BU.includes(dn)) { R(g, OUT, X, Y + 15, 16, 1); if (!"_E".includes(dn)) { R(g, "rgba(20,50,30,.32)", X, Y + 16, 16, 3); } }
+    if (RO.includes(q) && "mnD".includes(dn)) { R(g, OUT, X, Y + 15, 16, 1); }
+    if (q === "D" && !BU.includes(dn)) { R(g, "#8E8268", X + 1, Y + 14, 14, 1); }
+    if (RO.includes(q) && !RO.includes(rt) && BU.includes(rt) === false) { R(g, "rgba(0,0,0,.18)", X + 14, Y + 1, 1, 14); } }
+  /* kominy i korony drzew wystajace ponad kafel */
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = M.g[y][x], X = x * 16, Y = y * 16;
+    if (RO.includes(q) && !RO.includes(ch(x, y - 1)) && (x * 5 + y * 3) % 4 === 0 && RO.includes(ch(x + 1, y))) { R(g, OUT, X + 9, Y - 5, 6, 7); R(g, "#B0614A", X + 10, Y - 4, 4, 6); R(g, "#D98B72", X + 10, Y - 4, 1, 6); R(g, "#7E3F31", X + 13, Y - 4, 1, 6); R(g, "#3A2E3C", X + 10, Y - 4, 4, 1); }
+    if (q === "T" && ch(x, y - 1) !== "T" && y > 0) { const c2 = cv(16, 8), t = c2.getContext("2d"); R(t, "#2E8B3C", 1, 2, 14, 6); R(t, "#2E8B3C", 3, 1, 10, 1); R(t, "#45A94B", 3, 3, 6, 3); R(t, "#6FCB63", 4, 3, 3, 2); R(t, "#1F6B2E", 11, 3, 3, 5); obrys(c2, [20, 50, 30]); g.drawImage(c2, X, Y - 6); g.drawImage(ts.c, ((TX.tree - 1) % ts.cols) * 16, Math.floor((TX.tree - 1) / ts.cols) * 16, 16, 7, X, Y, 16, 7); } }
   return c;
 }
 /* ---- postacie 16x16: kierunek 0 dol, 1 lewo, 2 prawo, 3 gora; klatka 0 stoi, 1 i 2 chodzi ---- */
@@ -108,7 +121,7 @@ function duza(g, s, tyl) {
   if (s.cap) { g.fillStyle = s.cap; g.beginPath(); g.ellipse(32, 9, 12.5, 8, 0, Math.PI, 0); g.fill(); g.fillRect(19.5, 8, 25, 3); if (!tyl) { g.fillStyle = shade(s.cap, 0.8); g.beginPath(); g.moveTo(20, 10); g.lineTo(44, 10); g.lineTo(48, 13); g.lineTo(18, 13); g.closePath(); g.fill(); } g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(24, 3, 7, 2); }
   if (s.helmet) { g.fillStyle = s.helmet; g.beginPath(); g.ellipse(32, 10, 13.5, 10, 0, Math.PI, 0); g.fill(); g.fillRect(17.5, 9, 29, 4); g.fillStyle = shade(s.helmet, 0.78); g.fillRect(17.5, 12, 29, 1.6); g.fillStyle = shade(s.helmet, 1.2); g.fillRect(29, 0.6, 6, 9); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(22, 3, 5, 2); }
 }
-export function duzaPostac(scene, key, spec, tyl) { if (scene.textures.exists(key)) return key; const c = cv(64, 64); duza(c.getContext("2d"), spec, tyl); obrys(c, [27, 31, 59]); scene.textures.addCanvas(key, c); return key; }
+export function duzaPostac(scene, key, spec, tyl) { if (scene.textures.exists(key)) return key; const c0 = cv(64, 64); duza(c0.getContext("2d"), spec, tyl); const c = cv(64, 64), q = c.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(c0, 0, 0, 64, 31, 0, 11, 64, 31); q.drawImage(c0, 0, 31, 64, 33, 4, 42, 56, 22); obrys(c, [27, 31, 59]); scene.textures.addCanvas(key, c); return key; }
 /* ---- czcionka: Press Start 2P (licencja OFL) pociete na pojedyncze znaki, tylko ASCII ---- */
 export const CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~▶▼♥★";
 export const CW = 8, CH = 9;
