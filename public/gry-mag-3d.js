@@ -1,5 +1,5 @@
 // Magazynier: plac i wnetrze blaszaka w three.js. Prosty low poly, kamera z gory idzie za czlowiekiem.
-import { PW, PH, BLA, BIU, STO, KOS, KOSZ, MIE, FLO, TYL, MAT } from "./gry-mag-dane.js?v=122";
+import { PW, PH, BLA, BIU, STO, KOS, KOSZ, MIE, FLO, TYL, MAT } from "./gry-mag-dane.js?v=123";
 const C = { dre: "#C99355", dre2: "#A9743C", cie: "#3E4A5C", bia: "#F7F9FC", sza: "#B9C2CF", cz: "#E5434A", ziel: "#4FA566", zol: "#F7BE3B", bra: "#8A5232", bra2: "#6E3F25" };
 export async function plac3d(ikona) {
   const T = await import("./vendor/three/three.module.min.js"), R = new T.WebGLRenderer({ antialias: true, powerPreference: "low-power", preserveDrawingBuffer: true }), sc = new T.Scene(), SKY = "#DDE4EC", cam = new T.PerspectiveCamera(30, 1, 1, 300); sc.background = new T.Color(SKY); sc.fog = new T.Fog(SKY, 70, 130); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; sc.add(new T.HemisphereLight("#FFFFFF", "#B9B4A8", 1.9)); const sun = new T.DirectionalLight("#FFF6E4", 2); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 22, bottom: -22, near: 1, far: 90 }); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05; sun.shadow.intensity = 0.6; sun.position.set(PW / 2 - 14, 30, PH / 2 + 10); sun.target.position.set(PW / 2, 0, PH / 2); sc.add(sun, sun.target);
