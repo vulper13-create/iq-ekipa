@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 import * as DD from "./desk-data.js";
-import { desk } from "./access.js?v=186";
+import { desk } from "./access.js?v=187";
 import { htmlModal, $, esc, nf, zl, pc, short, norm, chip, bar, UI, saveFold, card, kpi, sub2, TB, tbl, csv, download, bars, line, donut, hbars, openForm, confirmBox, modalClick, closeModal, toast } from "./desk-ui.js";
 const { SITES, WORKERS, BRIG, E, MAT, MOVES, REQ, FIN, MONTHS, INV, TASKS, PROT, DOCS, CATS, STAGES, STAGE_IDX, TODAY, iso, D, addD, mLabel, labCost, SUPPLIERS, ORDERS, DIARY, CO, EQUIP, LEAVE, PLAN, APPR, AUDIT, uid, log, persist, recompute, resetDB, mergeForms } = DD;
 
