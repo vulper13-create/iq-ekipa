@@ -1,7 +1,7 @@
 // Row pod swiatlowod: klikana gra, ktora dziala sama. Kopacz -> wywoz ziemi -> ciagniecie kabla ze szpuli -> zakopanie. Postep zostaje w telefonie.
-import { ustaw } from "./gry-ust.js?v=125";
-import { K, F, rr, ci, line, poly, tx, shade, spool, pops, confetti, burst } from "./gry-rys.js?v=125";
-import { man, YOU } from "./gry-rys.js?v=125";
+import { ustaw } from "./gry-ust.js?v=126";
+import { K, F, rr, ci, line, poly, tx, shade, spool, pops, confetti, burst } from "./gry-rys.js?v=126";
+import { man, YOU } from "./gry-rys.js?v=126";
 export const idle = true; const KEY = "iqRow";
 /* cztery ekipy: co piaty poziom lepszy sprzet */
 export const TR = {

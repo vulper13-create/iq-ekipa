@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=125";
+import { S } from "./sites.js?v=126";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=125");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=126");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -425,8 +425,8 @@ export function mount() {
     const a = ev.target.closest && ev.target.closest("a[href]");
     if (!a) return;
     const h = a.getAttribute("href");
-    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h) && a.getAttribute("aria-label") === "Wróć") { let dp = 0; try { dp = +sessionStorage.getItem("iqDepth") || 0; } catch (e) {} if (dp > 0) { ev.preventDefault(); try { sessionStorage.setItem("iqDepth", String(dp - 1)); } catch (e) {} history.back(); return; } }
-    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h)) { ev.preventDefault(); try { sessionStorage.setItem("iqFrom", location.hash.replace("#", "")); if (a.getAttribute("aria-label") !== "Wróć") sessionStorage.setItem("iqDepth", String((+sessionStorage.getItem("iqDepth") || 0) + 1)); } catch (e) {} location.hash = "#" + h.split("?")[0]; }
+    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h) && (a.getAttribute("aria-label") || "").indexOf("Wróć") === 0) { /* strzalka zawsze cofa do poprzedniego ekranu; numer wpisu w historii zapisuje app.js */ const n = history.state && history.state.n; if (n > 0) { ev.preventDefault(); history.back(); return; } }
+    if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h)) { ev.preventDefault(); try { sessionStorage.setItem("iqFrom", location.hash.replace("#", "")); } catch (e) {} location.hash = "#" + h.split("?")[0]; }
   });
 }
 
@@ -631,6 +631,8 @@ function st() {
   if (_st) return _st;
   try { _st = JSON.parse(localStorage.getItem(SKEY)); } catch { _st = null; }
   _st = !_st || !_st.days ? seed() : clean(_st);
+  /* imie i rola to zawsze osoba, ktora wybrala siebie przy logowaniu */
+  try { const n = localStorage.getItem("iqName"); if (n && _st.me) { _st.me.name = n; const c = (_st.crew || []).find((x) => x[1] === n); if (c) _st.me.role = c[2][0].toUpperCase() + c[2].slice(1); } } catch {}
   return _st;
 }
 function save() { try { localStorage.setItem(SKEY, JSON.stringify(_st)); } catch {} }
@@ -782,6 +784,8 @@ window.IQ = {
     o.pinCount = strip.length; o.pinMax = MAX; o.pinMsg = self.state.pinMsg || ""; o.hasPinMsg = !!o.pinMsg;
   },
   go(p) { location.hash = "#" + p; },
+  /* wroc do poprzedniego ekranu (np. po zapisie), a gdy go nie ma, idz na ekran zapasowy */
+  back(fb) { const n = history.state && history.state.n; if (n > 0) history.back(); else location.hash = "#" + fb; },
   initials(n) { return String(n).split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase(); },
   firstName(n) { return String(n).split(/\s+/)[0]; }
 };

@@ -24,5 +24,5 @@ o.from=from;o.to=to;o.setFrom=(e)=>self.setState({from:e.target.value,sch:0});o.
 IQ.tp.ctx={self,f,t,set:(k,v)=>self.setState(k==='f'?{from:v,sch:0}:{to:v,sch:0})};
 o.total=ok?IQ.fmt(t-f)+' h':'—';o.totCol=ok?'#14213D':'#C62F3A';o.hasErr=!!err;o.err=err;o.btnOp=ok?1:0.45;
 o.site=lst;o.chSite=(e)=>self.setState({site:e.target.value,own:''});o.own=own;o.setOwn=(e)=>self.setState({own:e.target.value});o.selOp=own.trim()?'.5':'1';o.ownBd=own.trim()?'2px solid #14213D':'1px solid #C9D2E3';
-o.save=()=>{if(!ok)return;IQ.add(D,site,f,t);if(KN.includes(site))IQ.setSite(site);IQ.toast('Zapisano '+IQ.fmt(t-f)+' h · '+site);IQ.go('Main.dc.html');};
+o.save=()=>{if(!ok)return;IQ.add(D,site,f,t);if(KN.includes(site))IQ.setSite(site);IQ.toast('Zapisano '+IQ.fmt(t-f)+' h · '+site);IQ.back('Main.dc.html');};
 return o;}}</script></body></html>

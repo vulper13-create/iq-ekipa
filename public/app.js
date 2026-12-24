@@ -4,27 +4,27 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, setDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=125";
-import "./photo-edit.js?v=125";
-import "./select-panel.js?v=125";
-import "./pills.js?v=125";
-import "./profile.js?v=125";
-import "./project.js?v=125";
-import "./plan.js?v=125";
-import "./plan-ai.js?v=125";
-import "./measure.js?v=125";
-import "./circuits.js?v=125";
-import "./time-pick.js?v=125";
-import "./plan-board.js?v=125";
-import "./site-day.js?v=125";
-import "./wheel.js?v=125";
-import "./gry.js?v=125";
-import "./fab.js?v=125";
-import "./db.js?v=125";
-import "./site-info.js?v=125";
-import "./chat-look.js?v=125";
-import "./msg-menu.js?v=125";
-import "./access.js?v=125";
+import { mount, show } from "./runtime.js?v=126";
+import "./photo-edit.js?v=126";
+import "./select-panel.js?v=126";
+import "./pills.js?v=126";
+import "./profile.js?v=126";
+import "./project.js?v=126";
+import "./plan.js?v=126";
+import "./plan-ai.js?v=126";
+import "./measure.js?v=126";
+import "./circuits.js?v=126";
+import "./time-pick.js?v=126";
+import "./plan-board.js?v=126";
+import "./site-day.js?v=126";
+import "./wheel.js?v=126";
+import "./gry.js?v=126";
+import "./fab.js?v=126";
+import "./db.js?v=126";
+import "./site-info.js?v=126";
+import "./chat-look.js?v=126";
+import "./msg-menu.js?v=126";
+import "./access.js?v=126";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -77,8 +77,10 @@ function showPilot() {
 }
 window.addEventListener("hashchange", () => {
   if (location.hash === "#wyloguj") { ls.del("iqName"); name = null; location.hash = ""; signOut(auth); return; }
+  { const st = history.state; if (st && typeof st.n === "number") navN = st.n; else { navN++; try { history.replaceState({ n: navN }, "", location.href); } catch {} } }
   render();
 });
+let navN = (history.state && history.state.n) || 0;
 
 function render() {
   stop();
