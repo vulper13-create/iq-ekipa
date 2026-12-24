@@ -12,7 +12,7 @@ nav button.on{color:#14213D;font-weight:700;border-top-color:#FFC93C}
 .btn{background:#14213D;color:#fff;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600}
 .btn.y{background:#FFC93C;color:#14213D}.btn.s{padding:7px 10px;font-size:13px}.btn[disabled]{opacity:.5}
 input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid #c9cfdc;border-radius:10px;background:#fff;margin:6px 0}
-textarea{min-height:90px}.center{margin:auto;padding:24px;width:100%}.err{color:#b3261e;font-size:14px;min-height:20px}
+textarea{min-height:90px}.center{margin:auto;padding:24px;width:100%;box-sizing:border-box;max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}.err{color:#b3261e;font-size:14px;min-height:20px}
 .msg{max-width:82%;padding:8px 11px;border-radius:12px;margin:6px 0;background:#fff;word-wrap:break-word}
 .msg.me{margin-left:auto;background:#FFE9A8}.msg b{font-size:12px;display:block;color:#5b6784}
 .chatbar{display:flex;gap:8px;padding:8px;background:#fff;border-top:1px solid #dde1ea}.chatbar input{margin:0}
