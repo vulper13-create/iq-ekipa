@@ -1,10 +1,10 @@
 // Awaria w miescie: male okna na poziomej mapie. Po prawej ikony, obok jedna mala karta, na dole po lewej pojazd.
-import { K, rr, ci, line, poly } from "./gry-rys.js?v=133";
-import { HERO, MAT, CAR, SLOT, CLO, GEAR, TEL, KOL, WARE, FOOD, DIS, PN, TUT, GW, CECHY, SKL, SWIEZ } from "./gry-awaria-dane.js?v=133";
-import { widac, IC, GP, soft } from "./gry-awaria-rys.js?v=133";
-import { rysuj } from "./gry-awaria-postac.js?v=133";
-import { POI } from "./gry-awaria-mapa.js?v=133";
-import { POIC } from "./gry-awaria-3d.js?v=133";
+import { K, rr, ci, line, poly } from "./gry-rys.js?v=134";
+import { HERO, MAT, CAR, SLOT, CLO, GEAR, TEL, KOL, WARE, FOOD, DIS, PN, TUT, GW, CECHY, SKL, SWIEZ } from "./gry-awaria-dane.js?v=134";
+import { widac, IC, GP, soft } from "./gry-awaria-rys.js?v=134";
+import { rysuj } from "./gry-awaria-postac.js?v=134";
+import { POI } from "./gry-awaria-mapa.js?v=134";
+import { POIC } from "./gry-awaria-3d.js?v=134";
 const pct = (v) => (v < 0 ? "−" : "+") + Math.round(Math.abs(v) * 100) + "%", eff = (e) => [e.s && "spawanie " + pct(e.s), e.r && "ruch " + pct(e.r), e.g && "głód −" + Math.round(e.g * 100) + "%"].filter(Boolean).join(", "), zl = (v) => (v < 0 ? "−" : "") + String(Math.floor(Math.abs(v))).replace(/\B(?=(\d{3})+$)/g, " ") + " zł", mmss = (v) => { v = Math.max(0, Math.ceil(v)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
 const SI = {
   head: (g, t) => { if (!t) return; const c = ["", "#2A78F0", "#E5202E", "#7A4A22", "#FFD23A"][t]; if (t === 3) [-1, 1].forEach((s) => rr(g, s * 12 - 4, -4, 8, 15, 4, c, 2)); g.beginPath(); g.arc(0, 4, 13, Math.PI, 0); g.closePath(); g.fillStyle = c; g.fill(); g.lineWidth = 2.4; g.strokeStyle = K; g.stroke(); if (t === 1) rr(g, -2, 1, 19, 5, 2.5, "#1C52B0", 2); if (t === 2) { rr(g, -15, 1, 30, 7, 3, "#fff", 2); ci(g, 0, -11, 4.5, "#fff", 2); } if (t === 3) rr(g, -11, -5, 22, 8, 3, "#C99A66", 2); if (t === 4) { rr(g, -16, 2, 32, 5, 2.5, c, 2); ci(g, 0, -5, 4, "#fff", 2); } },
