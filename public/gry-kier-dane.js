@@ -30,3 +30,14 @@ export const KTO = [
 export const CECHY = ["Refleks", "Szczęście", "Bateria", "Zasięg", "Skradanie", "Kawa we krwi", "Cierpliwość", "Podzielność uwagi"];
 /* cechy postaci sa tylko dla zabawy i losuja sie przy kazdym wyborze postaci */
 export const CECHY2 = ["Refleks", "Szczęście", "Bateria", "Zasięg", "Skradanie", "Kawa we krwi", "Cierpliwość", "Podzielność uwagi", "Znajomość TikToka", "Wymówki na zawołanie", "Odporność na szefa", "Drzemka na stojąco", "Udawanie pracy", "Wzrok sokoła", "Kciuk do scrollowania", "Ucho do plotek", "Poważna mina", "Nos do darmowej kawy", "Zasięg w piwnicy", "Wymyślanie powodów"];
+
+/* komentarze, ktore ludzie czasem rzucaja w trakcie zmiany */
+export const GADKI = {
+  rob: ["Ale dziś zimno", "Kto zjadł moją kanapkę?", "Znowu ten sam kabel…", "Do przerwy jeszcze daleko", "Gdzie jest ten stażysta?", "Ktoś widział moją poziomicę?", "Ja tu tylko przechodzę"],
+  mob: ["Biegnę, nie mam czasu!", "Spotkanie za minutę!", "Kto ma ładowarkę?", "Zaraz wracam, zaraz…"],
+  oko: ["Coś mi się tu nie podoba", "Widzę wszystko", "Czy to nie telefon?", "Ktoś tu za cicho siedzi"],
+  mat: ["Dziś nikt się nie wymiga", "Mam Cię na oku", "Raport sam się nie napisze", "Słyszałem coś…"],
+  tym: ["Do roboty, nie do telefonu!", "Kto tu się obija?", "Premia nie spadnie z nieba", "Ruszamy, ruszamy!"],
+  daw: ["Dron już leci", "Mam to na nagraniu", "Kamery widzą wszystko", "Zobaczymy, kto pracuje"]
+};
+export const GADKI_JA = ["Hi hi", "Ha ha", "Jeszcze jeden…", "Ten kot jest genialny", "Nic nie robię, naprawdę", "Jeszcze minutka", "Kto to wymyślił?", "To jest lepsze niż praca"];
