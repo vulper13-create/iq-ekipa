@@ -1,5 +1,5 @@
 // Rekruter: mapy swiata (znaki z LEG w rek-gfx.js), przedmioty, NPC, przejscia i pracownicy rekruterow.
-import { FIRMY, OBCY } from "./rek-dane.js?v=188";
+import { FIRMY, OBCY } from "./rek-dane.js?v=189";
 const mk = (w, h, c) => Array.from({ length: h }, () => Array(w).fill(c));
 const Rc = (g, x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j] && g[j][i] !== undefined) g[j][i] = c; };
 const Pc = (g, x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
@@ -98,7 +98,13 @@ FIRMY.forEach((f, i) => { const g = room(10, 12, [4, 5]); Rc(g, 4, 3, 2, 8, "u")
     /* kepy drzew */
     for (let k = 0; k < dens.t; k++) { const cx = 2 + ((HH(k, 1, 11) * (w - 4)) | 0), cy = 2 + ((HH(k, 2, 11) * (h - 4)) | 0); if (!free(cx, cy, 2) || near(cx, cy, 2, (q) => q === "_" || q === ",")) continue; g[cy][cx] = "T"; [[1, 0], [0, 1], [1, 1], [-1, 0]].forEach(([a, b], i) => { if (HH(cx + a, cy + b, 12 + i) < 0.5 && free(cx + a, cy + b, 2)) g[cy + b][cx + a] = "T"; }); }
     for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { if (!free(x, y, 1)) continue; const r = HH(x, y, 21); if (r < dens.h) g[y][x] = "h"; else if (r < dens.h + dens.k) g[y][x] = "k"; else if (r < dens.h + dens.k + dens.f) g[y][x] = "f"; }
+    /* ozdoby z kolizja: lawki i skrzynki przy wejsciach, plotki, lampy przy sciezkach */
+    mp.obj = mp.obj || []; const ok = (x, y) => g[y] && g[y][x] === "." && !prot.some(([a, b]) => Math.abs(a - x) <= 1 && Math.abs(b - y) <= 1);
+    const put = (s, x, y) => { if (!ok(x, y)) return false; g[y][x] = "O"; mp.obj.push({ s, x, y }); return true; };
+    (mp.deco || []).forEach((d, i) => { const dx = d.x + (d.w >> 1), dy = d.y + 4; put("mailbox", dx + 2 + (i % 2), dy); put("bench", dx - 2 - (i % 2), dy); put("round_" + "ab"[i % 2], d.x - 1, d.y + 3); put("round_" + "ba"[i % 2], d.x + d.w, d.y + 3); });
+    for (let y = 3; y < h - 3; y += 4) for (let x = 2; x < w - 2; x++) { if (g[y][x] === "_" && g[y][x + 1] !== "_" && HH(x, y, 40) < 0.7) { if (!put("lamp", x + 2, y - 1)) 0; } }
+    for (let k = 0; k < dens.p; k++) { const x = 2 + ((HH(k, 3, 33) * (w - 8)) | 0), y = 3 + ((HH(k, 4, 33) * (h - 6)) | 0); if ([0, 1, 2, 3].every((i) => ok(x + i, y) && !near(x + i, y, 1, (q) => q === "_" || q === "," || q === "T"))) for (let i = 0; i < 4; i++) g[y][x + i] = "#"; }
     mp.g = g.map((r) => r.join("")); };
-  deko("wawer", { t: 7, h: 0.035, k: 0.02, f: 0.06 }); deko("droga1", { t: 5, h: 0.04, k: 0.025, f: 0.06 }); deko("las", { t: 9, h: 0.04, k: 0.03, f: 0.05 }); }
+  deko("wawer", { p: 3, t: 7, h: 0.035, k: 0.02, f: 0.06 }); deko("droga1", { p: 2, t: 5, h: 0.04, k: 0.025, f: 0.06 }); deko("las", { p: 1, t: 9, h: 0.04, k: 0.03, f: 0.05 }); }
 export const MAPY = M;
 export const START = { m: "biuro", x: 5, y: 8, d: 3 };
