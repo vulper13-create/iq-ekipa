@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=123";
+import { S } from "./sites.js?v=124";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=123");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=124");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
