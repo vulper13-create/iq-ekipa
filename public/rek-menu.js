@@ -1,7 +1,7 @@
 // Rekruter: menu glowne, kadry, torba, katalog, karta, zadania, sklep, dzwieki (wlasne, generowane).
-import { GAT, KADRA, RUCH, PRZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo } from "./rek-dane.js?v=166";
-import { PAL } from "./rek-gfx.js?v=166";
-import { maxhp } from "./rek-game.js?v=166";
+import { GAT, KADRA, RUCH, PRZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo } from "./rek-dane.js?v=167";
+import { PAL } from "./rek-gfx.js?v=167";
+import { maxhp } from "./rek-game.js?v=167";
 let ac = null, wl = true;
 export const dzwiekWl = (v) => { if (v !== undefined) wl = v; return wl; };
 const NUT = { klik: [[880, 0.04]], ok: [[660, 0.05], [990, 0.07]], zle: [[200, 0.12]], krok: [[140, 0.025]], cios: [[220, 0.05], [120, 0.09]], awans: [[523, 0.1], [659, 0.1], [784, 0.1], [1046, 0.2]], hura: [[523, 0.1], [659, 0.1], [784, 0.1], [659, 0.08], [784, 0.08], [1046, 0.3]], wal: [[392, 0.12], [330, 0.12], [392, 0.12], [494, 0.2]] };

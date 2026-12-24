@@ -1,10 +1,10 @@
 // IQmon (Rekruter): gra RPG w stylu retro Game Boy Color. Phaser 3, caly obraz rysowany kodem. Powloka konsoli z przyciskami.
-import { uruchom } from "./rek-game.js?v=166";
-import { dzwiekWl } from "./rek-menu.js?v=166";
+import { uruchom } from "./rek-game.js?v=167";
+import { dzwiekWl } from "./rek-menu.js?v=167";
 export const idle = true, full = true, land = true, num = (v) => String(Math.round(v)), brag = (v) => [`Zatrudnieni pracownicy: ${v}`, `zatrudnionych pracowników: ${v}`];
 export const styl = { o: "rgba(27,31,59,.55)", k: "background:#FFF9E0;border:3px solid #2B3350;border-radius:16px;color:#1B1F3B;padding:18px", b: "border:3px solid #2B3350;box-shadow:none;border-radius:12px", g: "background:#E5493A;color:#fff", w: "background:#FFC93C;color:#1B1F3B", c: "background:#2F6FED;color:#fff", z: "background:#fff;color:#1B1F3B" };
 let cur = null; const J = () => { try { return JSON.parse(localStorage.getItem("iqRekruter")); } catch { return null; } };
-const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=166"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
+const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=167"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
 export function make(S, api) {
   const sv = J(); S.score = sv ? Object.keys(sv.hired || {}).length : 0; S.head = `Zatrudnieni ${S.score}/20`;
   return { idle: true, get ma() { return S.score > 0; }, tick() {}, draw(g) { g.fillStyle = "#FFC93C"; g.fillRect(0, 0, S.W, S.H); }, down() {}, move() {}, up() {}, fit() {}, begin() {}, reset() { try { localStorage.removeItem("iqRekruter"); } catch {} S.score = 0; if (cur) cur.reset(); }, stop() { if (cur) { cur.stop(); cur = null; } } };
