@@ -1,5 +1,5 @@
 // Rekruter: mapy swiata (znaki z LEG w rek-gfx.js), przedmioty, NPC, przejscia i pracownicy rekruterow.
-import { FIRMY, OBCY } from "./rek-dane.js?v=192";
+import { FIRMY, OBCY } from "./rek-dane.js?v=193";
 const mk = (w, h, c) => Array.from({ length: h }, () => Array(w).fill(c));
 const Rc = (g, x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j] && g[j][i] !== undefined) g[j][i] = c; };
 const Pc = (g, x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
@@ -18,8 +18,8 @@ const M = {};
 /* ---- Biuro IQ ---- */
 { const g = room(12, 10, [5, 6]); [1, 2, 9, 10].forEach((x) => Pc(g, x, 1, "s")); Pc(g, 4, 1, "Q"); Pc(g, 7, 1, "Q"); Pc(g, 1, 3, "P"); Pc(g, 10, 3, "P"); Pc(g, 1, 7, "P"); Pc(g, 10, 7, "P"); Rc(g, 4, 3, 3, 2, "u"); Rc(g, 4, 6, 3, 1, "t"); Rc(g, 8, 4, 2, 1, "t");
   M.biuro = { n: "Biuro IQ", w: 12, h: 10, g: rows(g), npc: [
-    { id: "tym", x: 5, y: 3, d: 0, look: "kasjer" }, { id: "kamil", x: 7, y: 5, d: 2, look: "w_kamil", hid: "start" }],
-    warp: { "5,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj! Najpierw porozmawiaj ze mną i z Kamilem." }, "6,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj! Najpierw porozmawiaj ze mną i z Kamilem." } } }; }
+    { id: "tym", x: 5, y: 3, d: 0, look: "kasjer" }],
+    warp: { "5,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj, Tymoteusz! Najpierw wysłuchaj planu." }, "6,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj, Tymoteusz! Najpierw wysłuchaj planu." } } }; }
 /* ---- Wawer (osada w lesie) ---- */
 { const g = mk(24, 20, "."); scat(g, ".", "f", 16); frame(g, [[11, 0], [12, 0], [11, 1], [12, 1]]); Rc(g, 11, 2, 2, 16, "_"); Rc(g, 4, 8, 16, 1, "_"); Rc(g, 5, 15, 8, 2, "_"); Rc(g, 12, 15, 8, 2, "_");
   const d1 = dom(g, 3, 3, 5, "b", "b_shop"), d2 = dom(g, 17, 3, 5, "r", "b_h5"), d3 = dom(g, 3, 11, 5, "g", "b_ware"), d4 = dom(g, 17, 11, 5, "o", "b_h8");
