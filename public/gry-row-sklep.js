@@ -41,8 +41,9 @@ export const SHOPS = {
   odziez: { n: "Odzież robocza", ic: "O", col: "#15935B", d: "Ubrania do pracy" },
   outdoor: { n: "Outdoor Pro", ic: "U", col: "#0E7490", d: "Stroje specjalistyczne" },
   hurt: { n: "Hurtownia", ic: "H", col: "#A86F3A", d: "Sprzęt budowlany" },
+  magazyn: { n: "Magazyn", ic: "M", col: "#6B4A1E", d: "Tu leży kabel, rury i piasek", mag: 1 },
 };
-export const ORDER = ["baza", "rowery", "emob", "skuter", "dacia", "ford", "audi", "bmw", "odziez", "outdoor", "hurt"];
+export const ORDER = ["baza", "rowery", "emob", "skuter", "dacia", "ford", "audi", "bmw", "odziez", "outdoor", "hurt", "magazyn"];
 export const itemsOf = (sh) => [...Object.entries(TR).filter(([, v]) => v.sh === sh).map(([id, v]) => ({ ...v, id, k: "tr" })), ...Object.entries(OU).filter(([, v]) => v.sh === sh).map(([id, v]) => ({ ...v, id, k: "ou" })), ...(KRETI.sh === sh ? [{ ...KRETI, id: "kret", k: "kret" }] : [])];
 /* co odblokowuje dany poziom (do okienka awansu) */
 export const unlocks = (l) => { const o = []; Object.values(TR).forEach((v) => { if (v.lv === l && v.p) o.push(v.n); }); Object.values(OU).forEach((v) => { if (v.lv === l && v.p) o.push(v.n); }); if (KRETI.lv === l) o.push(KRETI.n); DIST.forEach((d) => { if (d.lv === l && l > 1) o.push(d.n); }); CREW.forEach(([lv], i) => { if (lv === l && i > 0) o.push(`Ekipa ${i + 1}`); }); return o; };
