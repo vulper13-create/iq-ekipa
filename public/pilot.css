@@ -19,3 +19,5 @@ textarea{min-height:90px}.center{margin:auto;padding:24px;width:100%;box-sizing:
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#e3e8f3;margin-right:6px}
 .st-Nowe{background:#FFC93C}.st-W\ toku{background:#a9c4ff}.st-Załatwione{background:#bde8c4}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.fab{position:fixed;right:max(16px,calc(50% - 244px));bottom:80px}
+/* granatowe tlo pod ikonami systemowymi (godzina, zasieg, bateria), gdy aplikacja rysuje sie pod paskiem stanu */
+body::before{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#14213D;z-index:2147483000;pointer-events:none}
