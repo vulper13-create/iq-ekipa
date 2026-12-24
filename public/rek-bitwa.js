@@ -1,0 +1,109 @@
+// Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
+import { GAT, KADRA, OBCY, RUCH, UCZY, PRZ, FIRMY, TYPY, TI, mnoz, staty, tytul, xpDo, POZ_AWANS } from "./rek-dane.js?v=159";
+import { duzaPostac, specOf, HERO, PAL } from "./rek-gfx.js?v=159";
+import { nowy, maxhp } from "./rek-game.js?v=159";
+const SK = { ele: "Prąd", sw: "Światł.", zie: "Ziemia", mon: "Montaż", biu: "Biuro" };
+const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+export function bitwa(C) {
+  Object.assign(C.prototype, {
+    por(id, aw, back) { const k = (back ? "b_" : "f_") + id + "_" + aw; return duzaPostac(this, k, specOf(id, aw), back); },
+    nm(m, wild) { return (wild ? "Wolny " : "") + GAT[m.id].n; },
+    async dziki() {
+      const S = this.S, e = this.M.enc, pool = KADRA.filter((g) => g.pula === e[0] && !S.hired[g.id]); let g = pool.length ? pool[rnd(0, pool.length - 1)] : OBCY[rnd(0, OBCY.length - 1)]; const l = rnd(e[1], e[2]) + 2 * S.badges.length;
+      S.seen[g.id] = 1; const r = await this.walka({ wild: true, foe: [nowy(g.id, l)] }); this.busy = false; return r;
+    },
+    async walka(o) {
+      const S = this.S, wild = !!o.wild, scene = this; this.mode = "bitwa"; S.party.forEach((m) => { m.sa = 0; m.sd = 0; }); let foeI = 0, foe = o.foe[0]; foe.sa = foe.sd = 0; S.seen[foe.id] = 1; let me = S.party.find((m) => m.hp > 0), tries = 0;
+      const B = this.add.container(0, 0).setDepth(1050).setScrollFactor(0), add = (x) => { B.add(x); return x; };
+      const flash = async () => { const f = add(this.add.rectangle(80, 72, 160, 144, 0xffffff).setScrollFactor(0)); for (let i = 0; i < 3; i++) { f.setAlpha(1); await this.wait(70); f.setAlpha(0); await this.wait(70); } f.destroy(); };
+      const bg = this.add.graphics().setScrollFactor(0); bg.fillStyle(0xF4F1E0, 1); bg.fillRect(0, 0, 160, 144); bg.fillStyle(0xDCD8BC, 1); bg.fillEllipse(122, 66, 64, 12); bg.fillEllipse(38, 102, 76, 14); add(bg);
+      await flash();
+      const bar = (g, x, y, w, r) => { g.clear(); g.fillStyle(0x1B1F3B, 1); g.fillRect(x, y, w, 5); g.fillStyle(0xE8E4CC, 1); g.fillRect(x + 1, y + 1, w - 2, 3); r = Math.max(0, Math.min(1, r)); const c = r > 0.5 ? 0x4FB04A : r > 0.2 ? 0xF2C230 : 0xE5493A; g.fillStyle(c, 1); g.fillRect(x + 1, y + 1, Math.round((w - 2) * r), 3); };
+      this.box(3, 3, 88, 30, PAL.bg, B); this.box(66, 64, 92, 36, PAL.bg, B); const eb = add(this.add.graphics().setScrollFactor(0)), mb2 = add(this.add.graphics().setScrollFactor(0));
+      const eN = this.tx(8, 6, "", "gb", true, B), eL = this.tx(8, 18, "", "gb", true, B), eH = this.tx(38, 18, "HP", "gbr", true, B), mN = this.tx(72, 67, "", "gb", true, B), mL = this.tx(72, 79, "", "gb", true, B), mH = this.tx(102, 79, "HP", "gbr", true, B), mT = this.tx(112, 86, "", "gb", true, B), eG = this.tx(80, 6, "", "gby", true, B);
+      const xb = add(this.add.graphics().setScrollFactor(0)); let eS = null, mS = null, eD = 1, mD = 1;
+      const rEn = () => { eN.setText(this.safe(this.nm(foe).slice(0, 13))); eL.setText("Lv" + foe.lvl); bar(eb, 52, 20, 34, eD); eG.setText(!wild || !S.hired[foe.id] ? "" : "★"); };
+      const rMe = () => { const s = staty(me); mN.setText(this.safe(this.nm(me).slice(0, 13))); mL.setText("Lv" + me.lvl); bar(mb2, 118, 80, 34, mD); mT.setText(`${Math.max(0, me.hp)}/${s.kon}`); mT.x = 152 - 6 * mT.text.length; const a = me.xp - xpDo(me.lvl), b = xpDo(me.lvl + 1) - xpDo(me.lvl); xb.clear(); xb.fillStyle(0x1B1F3B, 1); xb.fillRect(72, 96, 82, 3); xb.fillStyle(0x3F7FE0, 1); xb.fillRect(73, 97, Math.round(80 * Math.max(0, Math.min(1, a / b))), 1); };
+      const showFoe = (first) => { if (eS) eS.destroy(); eS = add(this.add.image(122, 36, this.por(foe.id, foe.aw, false)).setScale(2).setScrollFactor(0)); eD = foe.hp / maxhp(foe); rEn(); };
+      const showMe = () => { if (mS) mS.destroy(); mS = add(this.add.image(38, 72, this.por(me.id, me.aw, true)).setScale(2).setScrollFactor(0)); mD = me.hp / maxhp(me); rMe(); };
+      const dlg = this.box(1, 103, 158, 40, PAL.bg, B), dt = this.tx(8, 108, "", "gb", true, B);
+      const msg = async (t, auto = 700) => { const s = this.wrap(this.safe(t)).slice(0, 3).join("\n"); let i = 0, full = false; const h = this.pushUI({ key: (k) => { if (k === "a" || k === "b") full = true; } }); while (i < s.length && !full) { i++; dt.setText(s.slice(0, i)); await this.wait(16); } dt.setText(s); this.popUI(h); if (auto) await this.wait(auto); else { const ar = this.tx(148, 132, "▼", "gbr", true, B); await this.waitKey(); ar.destroy(); } };
+      const barTo = async (mine) => { const m = mine ? me : foe, to = Math.max(0, m.hp) / maxhp(m); let cur = mine ? mD : eD; const st = (to - cur) / 14; for (let i = 0; i < 14; i++) { cur += st; if (mine) { mD = cur; rMe(); } else { eD = cur; rEn(); } await this.wait(18); } if (mine) { mD = to; rMe(); } else { eD = to; rEn(); } };
+      const blink = async (mine) => { const s = mine ? mS : eS; for (let i = 0; i < 4; i++) { s.setVisible(false); await this.wait(60); s.setVisible(true); await this.wait(60); } };
+      const lunge = async (mine) => { const s = mine ? mS : eS, x0 = s.x, dx = mine ? 10 : -10; await new Promise((r) => this.tweens.add({ targets: s, x: x0 + dx, duration: 90, yoyo: true, onComplete: r })); s.x = x0; };
+      /* wejscie do walki */
+      let trSp = null;
+      if (wild) { showFoe(); showMe(); await msg(`${this.nm(foe, true)}\npojawia się!`); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
+      else { trSp = add(this.add.image(122, 36, duzaPostac(this, "trn_" + (o.trener.look || "x"), this.spec(o.trener.look), false)).setScale(2).setScrollFactor(0)); mS = add(this.add.image(38, 72, duzaPostac(this, "hb", HERO, true)).setScale(2).setScrollFactor(0)); eN.setText(""); mN.setText(""); await msg(`${o.nazwa}\nchce walczyć!`, 800); trSp.destroy(); await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 500); showFoe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); showMe(); }
+      const wybor = async () => {
+        let cur = 0; const box = this.box(62, 103, 97, 40, PAL.bg, B), its = ["WALKA", "EKIPA", "TORBA", "UCIEKAJ"], tt = its.map((s, i) => this.tx(78 + (i % 2) * 48, 110 + Math.floor(i / 2) * 14, s, "gb", true, B)), cu = this.tx(68, 110, "▶", "gbr", true, B); dt.setText(this.safe("Co robi\n" + GAT[me.id].n.split(" ")[0].slice(0, 8) + "?"));
+        const paint = () => { cu.x = 68 + (cur % 2) * 48; cu.y = 110 + Math.floor(cur / 2) * 14; }; paint();
+        const r = await new Promise((res) => { const h = { key: (k) => { if (k === "l" && cur % 2) cur--; else if (k === "r" && !(cur % 2)) cur++; else if (k === "u" && cur > 1) cur -= 2; else if (k === "d" && cur < 2) cur += 2; else if (k === "a") { this.popUI(h); res(cur); } paint(); } }; this.pushUI(h); }); box.destroy(); tt.forEach((t) => t.destroy()); cu.destroy(); return r;
+      };
+      const wybRuch = async () => {
+        const L = me.mv; let cur = 0; const b1 = this.box(1, 103, 100, 40, PAL.bg, B), b2 = this.box(100, 103, 59, 40, PAL.bg, B), rows = L.map((m, i) => this.tx(12, 107 + i * 9, this.safe(RUCH[m[0]][0].slice(0, 14)), "gb", true, B)), cu = this.tx(5, 107, "▶", "gbr", true, B), i1 = this.tx(106, 108, "", "gb", true, B), i2 = this.tx(106, 120, "", "gbm", true, B), i3 = this.tx(106, 130, "", "gb", true, B);
+        const paint = () => { cu.y = 107 + cur * 9; const m = L[cur], R = RUCH[m[0]]; i1.setText(`PP ${m[1]}/${R[4]}`); i2.setText(SK[R[1]]); i3.setText(R[2] ? "Moc " + R[2] : "Wsparcie"); }; paint();
+        const r = await new Promise((res) => { const h = { key: (k) => { if (k === "u") cur = (cur + L.length - 1) % L.length; else if (k === "d") cur = (cur + 1) % L.length; else if (k === "a") { this.popUI(h); res(cur); } else if (k === "b") { this.popUI(h); res(-1); } paint(); } }; this.pushUI(h); }); [b1, b2, i1, i2, i3, cu, ...rows].forEach((x) => x.destroy()); return r;
+      };
+      const wybTeam = async (forced) => { const its = S.party.map((m) => [`${GAT[m.id].n.slice(0, 11)} ${m.lvl}`, m.hp > 0 ? `${m.hp}/${maxhp(m)}` : "KO"]); const r = await this.menu({ items: its, x: 40, y: 4, w: 118, vis: Math.min(6, its.length), cancel: !forced }); return r; };
+      const ataka = async (a, d, mvI, mine) => {
+        const mv = a.mv[mvI], k = mv[0], R = RUCH[k], A = staty(a), D = staty(d); mv[1] = Math.max(0, mv[1] - 1); await msg(`${this.nm(a, !mine && wild)}\nużywa: ${R[0]}!`, 350); await lunge(mine);
+        if (R[3] < 100 && Math.random() * 100 >= R[3]) return msg("Pudło!", 600);
+        if (R[2] === 0) { if (R[5] === "lecz") { a.hp = Math.min(A.kon, a.hp + Math.floor(A.kon / 2)); await barTo(mine); await msg(`${this.nm(a, !mine && wild)}\nodzyskuje siły!`); } else if (R[5] === "atk") { a.sa = Math.min(6, a.sa + 1); await msg(`${this.nm(a, !mine && wild)} ma więcej motywacji!`); } else { a.sd = Math.min(6, a.sd + 1); await msg(`${this.nm(a, !mine && wild)} pilnuje BHP!`); } return; }
+        const crit = Math.random() < 1 / 16, ef = mnoz(R[1], GAT[d.id].t), stab = GAT[a.id].t === R[1] ? 1.5 : 1; const dm = Math.max(1, Math.floor((((2 * a.lvl / 5 + 2) * R[2] * (A.pra * mult(a.sa))) / (D.dos * mult(d.sd)) / 50 + 2) * stab * ef * (0.85 + Math.random() * 0.15) * (crit ? 1.5 : 1)));
+        this.snd("cios"); await blink(!mine); d.hp = Math.max(0, d.hp - dm); await barTo(!mine); if (crit) await msg("Cios krytyczny!", 500); if (ef > 1) await msg("To bardzo skuteczne!", 600); else if (ef < 1) await msg("To mało skuteczne...", 600);
+      };
+      const wrog = (f) => { const L = f.mv.map((m, i) => [m, i]).filter(([m]) => m[1] > 0); if (!L.length) return -1; const w = L.map(([m]) => { const R = RUCH[m[0]]; return (R[2] || 20) * (mnoz(R[1], GAT[me.id].t) || 0.3) * (GAT[f.id].t === R[1] ? 1.3 : 1); }); let t = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < L.length; i++) { t -= w[i]; if (t <= 0) return L[i][1]; } return L[0][1]; };
+      const wrogRuch = async () => { if (foe.hp <= 0 || me.hp <= 0) return; const i = wrog(foe); if (i < 0) return msg(`${this.nm(foe, wild)} nie ma już siły!`); await ataka(foe, me, i, false); };
+      const dodajXp = async (n) => {
+        me.xp += n; await msg(`${this.nm(me)} zdobywa\n${n} PD.`, 600); rMe();
+        while (me.xp >= xpDo(me.lvl + 1) && me.lvl < 60) {
+          const before = staty(me); me.lvl++; const after = staty(me); me.hp += after.kon - before.kon; mD = me.hp / after.kon; rMe(); this.snd("awans"); await msg(`${this.nm(me)} awansuje na poziom ${me.lvl}!`, 800);
+          await msg(`Kondycja +${after.kon - before.kon}  Praca +${after.pra - before.pra}\nDośw. +${after.dos - before.dos}  Szyb. +${after.szy - before.szy}`, 1100);
+          for (const [l, k] of UCZY[GAT[me.id].t]) if (l === me.lvl && !me.mv.some((m) => m[0] === k)) { if (me.mv.length < 4) me.mv.push([k, RUCH[k][4]]); else { let w = 0; me.mv.forEach((m, i) => { if (RUCH[m[0]][2] < RUCH[me.mv[w][0]][2]) w = i; }); await msg(`${this.nm(me)} zapomina: ${RUCH[me.mv[w][0]][0]}!`, 700); me.mv[w] = [k, RUCH[k][4]]; } await msg(`${this.nm(me)} uczy się:\n${RUCH[k][0]}!`, 900); }
+          if ((me.aw || 0) < 2 && me.lvl >= POZ_AWANS[me.aw || 0]) { const old = tytul(me), b2 = staty(me); me.aw = (me.aw || 0) + 1; const a2 = staty(me); me.hp += a2.kon - b2.kon; await msg(`Co?! ${GAT[me.id].n} (${old}) awansuje!`, 900); showMe(); await flash(); await msg(`Teraz to: ${tytul(me)}!`, 1000); }
+        }
+      };
+      let wynik = null;
+      while (!wynik) {
+        const a = await wybor(); let akcja = null;
+        if (a === 0) { const i = await wybRuch(); if (i < 0) continue; if (me.mv[i][1] <= 0) { await msg("Brak punktów PP!", 600); continue; } akcja = { t: "ruch", i }; }
+        else if (a === 1) { const i = await wybTeam(false); if (i < 0) continue; if (S.party[i] === me) { await msg("Ten pracownik już walczy!", 700); continue; } if (S.party[i].hp <= 0) { await msg("Ten pracownik jest nieprzytomny!", 700); continue; } akcja = { t: "zmiana", i }; }
+        else if (a === 2) {
+          const ks = Object.keys(PRZ).filter((k) => (S.items[k] || 0) > 0 && !PRZ[k][3].klucz && (!PRZ[k][3].ball || wild)); if (!ks.length) { await msg("Torba jest pusta!", 700); continue; }
+          const j = await this.menu({ items: ks.map((k) => [PRZ[k][0], "x" + S.items[k]]), x: 40, y: 4, w: 118, vis: Math.min(6, ks.length) }); if (j < 0) continue; const k = ks[j]; if (PRZ[k][3].ball) akcja = { t: "umowa", k };
+          else { const i = await wybTeam(false); if (i < 0) continue; const m = S.party[i], P = PRZ[k][3]; if (P.revive ? m.hp > 0 : m.hp <= 0 || m.hp >= maxhp(m)) { await msg("To nic by nie dało.", 700); continue; } akcja = { t: "lek", k, i }; }
+        } else { if (!wild) { await msg("Przed rekruterem nie ma ucieczki!", 800); continue; } akcja = { t: "ucieczka" }; }
+        /* kolejnosc: wszystko poza atakiem jest pierwsze */
+        let wrogMa = true;
+        if (akcja.t === "zmiana") { await msg(`Wracaj, ${this.nm(me)}!`, 400); me = S.party[akcja.i]; me.sa = me.sd = 0; showMe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
+        else if (akcja.t === "lek") { const m = S.party[akcja.i], P = PRZ[akcja.k][3], was = m.hp; S.items[akcja.k]--; if (P.revive) m.hp = Math.floor(maxhp(m) * P.revive); else m.hp = Math.min(maxhp(m), m.hp + P.heal); await msg(`${GAT[m.id].n} odzyskuje siły!\n(+${m.hp - was} kondycji)`, 800); if (m === me) await barTo(true); }
+        else if (akcja.t === "umowa") {
+          const k = akcja.k, ball = PRZ[k][3].ball, G = GAT[foe.id]; if (G.obcy) { await msg("Ten pracownik ma już pracę w innej firmie!", 1000); continue; } S.items[k]--; await msg(`Karol podsuwa:\n${PRZ[k][0]}!`, 600); eS.setVisible(false); const tc = add(this.add.image(122, 40, "teczka").setScale(3).setScrollFactor(0)); const F = maxhp(foe), p = Math.min(0.95, Math.max(0.04, ((3 * F - 2 * foe.hp) / (3 * F)) * G.rate * ball * (1 - foe.lvl / 110) * 1.35)); const ok = Math.random() < p, sh = ok ? 3 : rnd(0, 2);
+          for (let i = 0; i < sh + (ok ? 0 : 0); i++) { for (const dx of [-3, 3, 0]) { tc.x = 122 + dx; await this.wait(110); } await msg(".".repeat(i + 1), 350); }
+          if (ok) { tc.destroy(); const had = S.hired[foe.id]; S.hired[foe.id] = 1; foe.hp = Math.max(1, foe.hp); const full = S.party.length >= 6; if (!full) S.party.push(foe); else S.res.push(foe); this.hooki(); this.snd("hura"); await msg(`Zatrudniono:\n${GAT[foe.id].n}! Hurra!`, 1200); if (full) await msg("Drużyna pełna! Pracownik trafia do rezerwy.", 1200); if (!had && this.hiredN() === 20) await msg("ZATRUDNIŁEŚ ICH WSZYSTKICH!", 1500); wynik = "zatrudniony"; break; }
+          tc.destroy(); eS.setVisible(true); await msg(["Ech! Nie podpisał umowy.", "Prawie podpisał!", "Nie tym razem!"][sh] || "Nie podpisał.", 800);
+        } else if (akcja.t === "ucieczka") { tries++; const sa = staty(me).szy, sb = staty(foe).szy, p = Math.min(1, 0.5 + ((sa - sb) / (sa + sb)) * 0.4 + 0.1 * tries); if (Math.random() < p) { await msg("Uciekłeś bezpiecznie!", 700); wynik = "ucieczka"; break; } await msg("Nie udało się uciec!", 700); }
+        else if (akcja.t === "ruch") {
+          const sa = staty(me).szy, sb = staty(foe).szy, ja = sa > sb || (sa === sb && Math.random() < 0.5), i = akcja.i;
+          if (ja) { await ataka(me, foe, i, true); if (foe.hp > 0) await wrogRuch(); } else { await wrogRuch(); if (me.hp > 0) await ataka(me, foe, i, true); } wrogMa = false;
+        }
+        if (akcja.t !== "ruch" && wynik == null) await wrogRuch();
+        /* po turze */
+        if (foe.hp <= 0) {
+          await msg(wild ? `${this.nm(foe, true)}\nnie daje rady!` : `${this.nm(foe)} nie daje rady!`, 800); await new Promise((r) => this.tweens.add({ targets: eS, y: eS.y + 30, alpha: 0, duration: 350, onComplete: r })); await dodajXp(Math.floor(foe.lvl * 10 * (wild ? 1 : 1.5)));
+          foeI++; if (foeI >= o.foe.length) { wynik = "wygrana"; break; } foe = o.foe[foeI]; foe.sa = foe.sd = 0; S.seen[foe.id] = 1; await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 600); showFoe();
+        }
+        if (me.hp <= 0) {
+          await msg(`${this.nm(me)} jest\nnieprzytomny!`, 900); await new Promise((r) => this.tweens.add({ targets: mS, y: mS.y + 30, alpha: 0, duration: 350, onComplete: r }));
+          if (!S.party.some((m) => m.hp > 0)) { wynik = "przegrana"; break; }
+          let i = -1; while (i < 0 || S.party[i].hp <= 0) i = await wybTeam(true); me = S.party[i]; me.sa = me.sd = 0; showMe(); await msg(`Naprzód, ${this.nm(me)}!`, 500);
+        }
+      }
+      B.destroy(); this.mode = "swiat"; this.cam.setBackgroundColor(PAL.dk);
+      if (wynik === "przegrana") { await this.say([wild ? "Karol nie ma już zdolnych do pracy pracowników!" : `${o.nazwa} wygrywa!`, `Karol traci połowę pieniędzy i pada ze zmęczenia...`]); S.money = Math.floor(S.money / 2); this.lecz(); await this.wejdz("dom", 3, 5, 0); return "przegrana"; }
+      if (wynik === "wygrana" && !wild) { const t = o.trener.tr; await this.say([t.lose]); S.money += t.prize; await this.say([`Karol dostaje ${t.prize} zł za wygraną.`]); if (t.boss && !S.badges.includes(t.boss)) { S.badges.push(t.boss); const F = FIRMY.find((f) => f.id === t.boss); this.hooki(); await this.say([`Karol zdobywa Kontrakt z firmą ${F.n}!`, `Kontrakty: ${S.badges.length}/6.`, S.badges.length < 6 ? "Teraz możesz wejść do kolejnej firmy w Śródmieściu!" : "Wracaj do Tymoteusza w biurze, Karol!"]); } }
+      this.zapis(true); return wynik;
+    }
+  });
+}
