@@ -1,5 +1,5 @@
 // Rekruter: mapy swiata (znaki z LEG w rek-gfx.js), przedmioty, NPC, przejscia i pracownicy rekruterow.
-import { FIRMY, OBCY } from "./rek-dane.js?v=184";
+import { FIRMY, OBCY } from "./rek-dane.js?v=185";
 const mk = (w, h, c) => Array.from({ length: h }, () => Array(w).fill(c));
 const Rc = (g, x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j] && g[j][i] !== undefined) g[j][i] = c; };
 const Pc = (g, x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
@@ -54,8 +54,8 @@ const M = {};
     sign: { "3,19": ["LAS SKRZATÓW", "Wylot kanału na północnym wschodzie."] },
     warp: { "8,23": { m: "droga1", x: 6, y: 1, d: 3 }, "9,23": { m: "droga1", x: 7, y: 1, d: 3 }, "16,1": { m: "jask", x: 3, y: 16, d: 3 } } }; }
 /* ---- Jaskinia ---- */
-{ const g = mk(18, 18, "C"); Rc(g, 2, 14, 3, 4, "c"); Rc(g, 2, 8, 3, 7, "c"); Rc(g, 2, 8, 11, 3, "c"); Rc(g, 10, 4, 3, 7, "c"); Rc(g, 10, 2, 6, 3, "c"); Rc(g, 14, 2, 2, 1, "c"); Rc(g, 5, 11, 7, 3, "c"); Rc(g, 7, 13, 6, 3, "c"); Rc(g, 13, 11, 3, 5, "c"); Rc(g, 3, 8, 3, 2, "e"); Rc(g, 6, 11, 5, 2, "e"); Rc(g, 10, 5, 3, 3, "e"); Rc(g, 8, 13, 4, 2, "e"); Rc(g, 13, 12, 3, 3, "e"); Pc(g, 3, 17, "N"); Pc(g, 3, 16, "c"); Pc(g, 14, 1, "N"); Pc(g, 14, 2, "c"); Pc(g, 7, 9, "K"); Pc(g, 12, 3, "K"); Pc(g, 4, 12, "K"); Pc(g, 15, 15, "K"); Pc(g, 15, 11, "K");
-  M.jask = { n: "Kanały pod miastem", w: 18, h: 18, g: rows(g), enc: ["jask", 9, 13], npc: [
+{ const g = mk(18, 18, "C"); Rc(g, 2, 14, 3, 4, "c"); Rc(g, 2, 8, 3, 7, "c"); Rc(g, 2, 8, 11, 3, "c"); Rc(g, 10, 4, 3, 7, "c"); Rc(g, 10, 2, 6, 3, "c"); Rc(g, 14, 2, 2, 1, "c"); Rc(g, 5, 11, 7, 3, "c"); Rc(g, 7, 13, 6, 3, "c"); Rc(g, 13, 11, 3, 5, "c"); Rc(g, 3, 8, 3, 2, "e"); Rc(g, 6, 11, 5, 2, "e"); Rc(g, 10, 5, 3, 3, "e"); Rc(g, 8, 13, 4, 2, "e"); Rc(g, 13, 12, 3, 3, "e"); Pc(g, 3, 17, "N"); Pc(g, 3, 16, "c"); Pc(g, 14, 1, "N"); Pc(g, 14, 2, "c"); Pc(g, 7, 9, "K"); Pc(g, 12, 3, "K"); Pc(g, 4, 12, "K"); Pc(g, 15, 15, "K"); Pc(g, 15, 11, "K"); Rc(g, 2, 7, 8, 1, "~"); Rc(g, 9, 4, 1, 3, "~"); Rc(g, 13, 8, 1, 3, "~");
+  M.jask = { kanal: 1, n: "Kanały pod miastem", w: 18, h: 18, g: rows(g), enc: ["jask", 9, 13], npc: [
     { id: "kask", x: 15, y: 16, obj: "kask" },
     { id: "ja", x: 4, y: 10, d: 0, look: "firm2", tr: { team: [["stefan", 10], ["bogdan", 11]], pre: "Stefan G.: W kanałach nikt Ci nie pomoże. Tylko ja i moja łopata!", lose: "Zawaliło mi się...", post: "Stefan G.: Szukaj wyjścia na północy.", prize: 420 } },
     { id: "jb", x: 11, y: 8, d: 3, look: "firm1", tr: { team: [["ryszard", 11], ["wieslaw", 12]], pre: "Ryszard S.: Mam tu światłowód na 10 kilometrów. I cierpliwość!", lose: "Pękł mi kabel...", post: "Ryszard S.: Naprawię i wracam na trasę.", prize: 440 } }],
