@@ -1,8 +1,8 @@
 // Zakladka Szkolenie: krotkie gry o robocie. Tu jest lista, wspolna rama (punkty, zycia, wynik) i ranking ekipy; kazda gra ma wlasny plik.
-import { proof, sendWin } from "./proof.js?v=120";
-import { lok } from "./gry-rys.js?v=120";
-import { ikona } from "./gry-ikony.js?v=120";
-const Q = () => window.IQ, F = "'Plus Jakarta Sans',system-ui,sans-serif", K = "#140a1c", PATH = "train_best", V = "?v=120";
+import { proof, sendWin } from "./proof.js?v=121";
+import { lok } from "./gry-rys.js?v=121";
+import { ikona } from "./gry-ikony.js?v=121";
+const Q = () => window.IQ, F = "'Plus Jakarta Sans',system-ui,sans-serif", K = "#140a1c", PATH = "train_best", V = "?v=121";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const btn0 = (t, bg, fg, go) => { const b = el("button", `border:3px solid ${K};border-radius:15px;min-height:50px;padding:0 14px;background:${bg};color:${fg};font:800 16px ${F};cursor:pointer;box-shadow:0 3px 0 ${K}`, t); b.type = "button"; b.addEventListener("click", go); return b; };
 const btn = btn0;
@@ -35,7 +35,7 @@ const TESTP = "train_gry"; let otw = J("iqGryOtw", {}), okno = null; const wolna
 try { localStorage.removeItem("iqTrainOk"); } catch {} /* dawny osobny kod testera */
 const rysI = (id, px) => { const c = el("canvas", `display:block;width:100%;aspect-ratio:1;border-radius:22%`); c.width = c.height = px; const g = c.getContext("2d"); g.scale(px / 64, px / 64); try { ikona(g, id); } catch (e) { console.warn("ikona", id, e); } return c; }, KL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 const NX = 4, NY = 8; function menu() {
-  if (cur) cur.stop(); cur = null; zamknij(); head("Szkolenie", "Trening po robocie", null); root.style.cssText = `display:grid;grid-template-columns:repeat(${NX},minmax(0,1fr));gap:14px 12px`; root.replaceChildren(); const kodj = open2();
+  if (cur) cur.stop(); cur = null; zamknij(); head("Szkolenie", "Materiały szkoleniowe", null); root.style.cssText = `display:grid;grid-template-columns:repeat(${NX},minmax(0,1fr));gap:14px 12px`; root.replaceChildren(); const kodj = open2(); { const i = el("div", `grid-column:1/-1;box-sizing:border-box;padding:12px 14px;border-radius:16px;background:#EEF3FF;border:1px solid #C9D6F5;color:${K}`); i.dataset.info = "szkolenia"; i.append(el("div", `font:800 15px/1.25 ${F};margin-bottom:4px`, "Cykl szkoleń dla ekipy"), el("div", `font:500 13px/1.45 ${F};color:#2D3748`, "To zestaw ćwiczeń, dzięki którym łatwiej zobaczyć, jak naprawdę pracuje nasza firma: skąd bierze się materiał, co dzieje się na placu, jak ważna jest dobra komunikacja i kto za co odpowiada. Wybierz temat, przećwicz go i porównaj wynik z resztą ekipy.")); root.append(i); }
   for (let i = 0; i < NX * NY; i++) { const g = GAMES[i]; if (!g) { const p = el("div", "aspect-ratio:1;border-radius:22%;border:2px dashed #CBD3DF;box-sizing:border-box;opacity:.7"); p.setAttribute("aria-hidden", "true"); root.append(p); continue; }
     const w = wolna(g.id), b = el("button", `min-width:0;padding:0;border:0;background:none;display:flex;flex-direction:column;gap:6px;align-items:stretch;cursor:pointer;color:${K}`), o = el("div", "position:relative;border-radius:22%;box-shadow:0 3px 9px rgba(20,33,61,.28)"); b.type = "button"; b.dataset.game = g.id; o.append(rysI(g.id, 216)); b.setAttribute("aria-label", g.n + (w ? "" : ", w testach"));
     if (!w) { if (!kodj) o.firstChild.style.filter = "grayscale(1) opacity(.5)"; const z = el("span", `position:absolute;right:-5px;top:-5px;height:22px;box-sizing:border-box;display:flex;align-items:center;gap:3px;padding:0 6px;border-radius:11px;background:${kodj ? "#B45309" : "#4A5568"};color:#fff;font:800 11px ${F}`); z.innerHTML = KL; if (kodj) z.append("test"); o.append(z); }

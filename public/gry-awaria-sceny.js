@@ -1,8 +1,8 @@
 // Awaria w miescie: sceny na caly ekran gry. Intro, wybor bohatera, budzenie i zakonczenie.
-import { K, F, rr, ci, line, tx, lok, confetti, burst, R, ri, pick } from "./gry-rys.js?v=120";
-import { HERO, LYSY, DIS, CECHY } from "./gry-awaria-dane.js?v=120";
-import { pokoj, stoi, rysuj, start as postac } from "./gry-awaria-postac.js?v=120";
-import { widac, night, snow, budzik, soft } from "./gry-awaria-rys.js?v=120";
+import { K, F, rr, ci, line, tx, lok, confetti, burst, R, ri, pick } from "./gry-rys.js?v=121";
+import { HERO, LYSY, DIS, CECHY } from "./gry-awaria-dane.js?v=121";
+import { pokoj, stoi, rysuj, start as postac } from "./gry-awaria-postac.js?v=121";
+import { widac, night, snow, budzik, soft } from "./gry-awaria-rys.js?v=121";
 const hero = (g, h, eq, t, o = {}) => stoi(g, h, eq, o);
 const EQ0 = { head: 0, eyes: 0, body: 0, hands: 0, legs: 0, feet: 0 };
 /* mala scena: plotno na warstwie, wlasny zegar, dotkniecie i opcjonalne przyciski */
