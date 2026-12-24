@@ -20,7 +20,7 @@ export const BAL = [{ x: 15.2, z: 19.6, w: 1.7, d: 1.7, h: 1.2, c: "#C99355" }, 
 /* kosze w prawym dolnym rogu, kontener (kon) stoi po lewej na srodku */
 export const KOS = Object.keys(KOSZ).map((k, i) => (k === "kon" ? { k, x: 2.4, z: 13.5, w: 2.6, d: 6, ax: 5.2, az: 13.5 } : { k, x: 36.8 + (i % 3) * 2.9, z: i < 3 ? 21 : 25.2, w: 2.4, d: 2, ax: 36.8 + (i % 3) * 2.9, az: i < 3 ? 19 : 23.1 }));
 /* 4 miejsca parkingowe u gory: auto stoi dziobem do gory, tyl (drzwi) jest od strony placu. Z to z tylu auta */
-export const MIE = [0, 1, 2, 3].map((i) => ({ x: 5.5 + i * 4.6, zt: 8, ax: 5.5 + i * 4.6 })), BRA = { x: 52, z: 13.9 }, PAS = 12.3; /* PAS: z pasa, po ktorym auta jada do bramy */
+export const MIE = [0, 1, 2, 3].map((i) => ({ x: 5.5 + i * 4.6, z: 4.6, zt: 8, ax: 5.5 + i * 4.6 })), BRA = { x: 52, z: 13.9 }, PAS = 12.3; /* PAS: z pasa, po ktorym auta jada do bramy */
 export const KUR = { x: 40.2, z: 15.2 }; /* tu staje kurier, tyl jego auta jest po prawej */
 /* ceny jednego towaru w zamowieniu na komputerze i ile miesci polka */
 export const CEN = { szp: 38, kor: 14, hdpe: 22, rura: 9, mufa: 7, stud: 30, yky: 26, szaf: 28, patch: 4, osl: 2, pig: 3, spl: 6, prz: 11, tas: 2, opa: 2, wkr: 2, wie: 18, gni: 3, rek: 3, kask: 5 };

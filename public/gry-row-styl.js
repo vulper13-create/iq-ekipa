@@ -1,5 +1,5 @@
 // ARM: style graficzne mapy. Teraz dziala styl "cg" (czysta grafika komputerowa). Miejsce na "low" (low poly 3D) i "mal" (malarski).
-import { GW, GH, TS, T } from "./gry-row-mapa.js?v=164";
+import { GW, GH, TS, T } from "./gry-row-mapa.js?v=165";
 export const STYLE = { id: "cg", lista: [["cg", "Grafika komputerowa"], ["low", "Low poly 3D (wkrótce)"], ["mal", "Malarski (wkrótce)"]] };
 const rng = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647), hs = (x, y) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 1000 / 1000;
 const mixc = (a, b, t) => { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
