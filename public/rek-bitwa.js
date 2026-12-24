@@ -1,9 +1,9 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=193";
-import { UM } from "./rek-dane.js?v=193";
-import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=193";
-import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=193";
-import { nowy, maxhp } from "./rek-game.js?v=193";
+import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=194";
+import { UM } from "./rek-dane.js?v=194";
+import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=194";
+import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=194";
+import { nowy, maxhp, IK } from "./rek-game.js?v=194";
 const SK = Object.fromEntries(TYPY.map((t) => [t[0], t[3]])), KT = { f: "Fizyczny", t: "Techniczny", s: "Wsparcie" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
@@ -46,9 +46,9 @@ export function bitwa(C) {
         const r = await new Promise((res) => { const h = { key: (k) => { if (k === "l" && cur % 2) cur--; else if (k === "r" && !(cur % 2)) cur++; else if (k === "u" && cur > 1) cur -= 2; else if (k === "d" && cur < 2) cur += 2; else if (k === "a") { this.popUI(h); res([0, 1, 2, 3][cur]); } paint(); } }; this.pushUI(h); }); box.destroy(); tt.forEach((t) => t.destroy()); cu.destroy(); return [0, 2, 1, 3][r];
       };
       const wybRuch = async () => {
-        const L = me.mv; let cur = 0; const b1 = pan(0, 112, 160, 48, 0xFFFFFF, 0x5A4B9A, 0xD8D0F0), b2 = pan(160, 112, 80, 48, 0xFFFFFF, 0x5A4B9A, 0xD8D0F0), rows = L.map((m, i) => this.tx(18, 118 + i * 10, this.safe(RUCH[m[0]][0].slice(0, 17)), "gb", true, B)), cu = this.tx(8, 118, "▶", "gbr", true, B), i1 = this.tx(172, 120, "", "gb", true, B), i2 = this.tx(172, 134, "", "gbm", true, B), i3 = this.tx(172, 146, "", "gb", true, B);
-        const paint = () => { cu.y = 118 + cur * 10; const m = L[cur], R = RUCH[m[0]]; i1.setText(`PP${String(m[1]).padStart(2, " ")}/${R[4]}`); i2.setText(SK[R[1]] + " " + (R[5] === "f" ? "Fiz" : R[5] === "t" ? "Tech" : "Wsp")); i3.setText(R[2] ? "Moc " + R[2] : "Status"); }; paint();
-        const r = await new Promise((res) => { const h = { key: (k) => { if (k === "u") cur = (cur + L.length - 1) % L.length; else if (k === "d") cur = (cur + 1) % L.length; else if (k === "a") { this.popUI(h); res(cur); } else if (k === "b") { this.popUI(h); res(-1); } paint(); } }; this.pushUI(h); }); [b1, b2, i1, i2, i3, cu, ...rows].forEach((x) => x.destroy()); return r;
+        const L = me.mv; let cur = 0; const b1 = pan(0, 112, 160, 48, 0xFFFFFF, 0x5A4B9A, 0xD8D0F0), b2 = pan(160, 112, 80, 48, 0xFFFFFF, 0x5A4B9A, 0xD8D0F0), rows = L.map((m, i) => this.tx(18, 118 + i * 10, this.safe(RUCH[m[0]][0].slice(0, 17)), "gb", true, B)), cu = this.tx(8, 118, "▶", "gbr", true, B), i1 = this.tx(172, 120, "", "gb", true, B), i2 = this.tx(172, 131, "", "gbm", true, B), i3 = this.tx(172, 142, "", "gb", true, B), i4 = this.tx(172, 150, "", "gb", true, B), fG = GAT[foe.id], mG = GAT[me.id], tn = (G) => [G.t, G.t2].filter(Boolean).map((t) => SK[t]).join("/"), ico = (G, x, y, dx) => [G.t, G.t2].filter(Boolean).map((t, i) => { if (!this.textures.exists("ikony") && IK.img) this.textures.addSpriteSheet("ikony", IK.img, { frameWidth: 12, frameHeight: 12 }); if (!this.textures.exists("ikony")) return null; const im = this.add.image(x + i * dx, y, "ikony", Math.max(0, IK.names.indexOf("t_" + t))).setOrigin(0).setScrollFactor(0); B.add(im); return im; }).filter(Boolean), tE = [...ico(fG, 14, 47, 14), ...ico(mG, 108, 78, 0).map((im, i) => (im.y += i * 13, im))];
+        const paint = () => { cu.y = 118 + cur * 10; const m = L[cur], R = RUCH[m[0]]; i1.setText(`PP${String(m[1]).padStart(2, " ")}/${R[4]}`); i2.setText(SK[R[1]].slice(0, 8) + " " + (R[5] === "f" ? "F" : R[5] === "t" ? "T" : "W")); i3.setText(R[2] ? "Moc " + R[2] : "Status"); if (R[2]) { const e = mnozG(R[1], fG); i4.setText(e === 0 ? "BRAK!" : e >= 4 ? "SUPER x4" : e > 1 ? "DOBRY x2" : e < 1 ? "SLABY" : "ZWYKLY"); i4.setFont(e > 1 ? "gby" : e < 1 ? "gbr" : "gbm"); } else i4.setText(""); }; paint();
+        const r = await new Promise((res) => { const h = { key: (k) => { if (k === "u") cur = (cur + L.length - 1) % L.length; else if (k === "d") cur = (cur + 1) % L.length; else if (k === "a") { this.popUI(h); res(cur); } else if (k === "b") { this.popUI(h); res(-1); } paint(); } }; this.pushUI(h); }); [b1, b2, i1, i2, i3, i4, cu, ...tE, ...rows].forEach((x) => x.destroy()); return r;
       };
       const wybTeam = async (forced) => { const its = S.party.map((m) => [`${GAT[m.id].n.slice(0, 12)} L${m.lvl}`, m.hp > 0 ? `${m.hp}/${maxhp(m)}` : "KO"]); return this.menu({ items: its, x: 20, y: 6, vis: Math.min(6, its.length), cancel: !forced }); };
       const nmA = (x) => this.nm(x, wild && x === foe);
