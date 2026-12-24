@@ -1,11 +1,14 @@
 // Deszcz narzedzi: lap narzedzia do torby i pchaj robote do konca. Torbe wybiera sie przed gra: zolta jest szybka, czerwona wieksza, kazda premiuje swoja serie.
-import { confetti, burst, R, pick } from "./gry-rys.js?v=137";
-import { T, rzecz, rysTorby, TOR, miasto, tlo, ram, serce, ELK, HAK, PX } from "./gry-deszcz-pix.js?v=137";
+import { confetti, burst, R, pick } from "./gry-rys.js?v=138";
+import { T, rzecz, rysTorby, TOR, miasto, tlo, ram, serce, ELK, HAK, PX } from "./gry-deszcz-pix.js?v=138";
 export const styl = { o: "rgba(5,8,34,.62)", k: "background:#EAF2FF;border:4px solid #0B0A1E;border-radius:0;box-shadow:0 0 0 4px #2A3F9E,0 0 0 8px #0B0A1E;color:#14102A;max-width:312px", b: "border:3px solid #0B0A1E;border-radius:0;box-shadow:inset 0 -5px 0 rgba(11,10,30,.22),inset 0 4px 0 rgba(255,255,255,.35)", g: "background:#FFC51F;color:#14102A", z: "background:#FFFFFF;color:#14102A", c: "background:#2A3F9E;color:#fff", w: "background:#DE1F2E;color:#fff" };
 export const full = true;
 /* torba na cala gre */
-export const wybor = { n: "Wybierz torbę", o: "Zostaje z Tobą do końca gry.", list: [{ v: "dew", n: "Żółta", d: "Szybka, ale mniejsza. DeWalt daje 100 punktów, Milwaukee 40." }, { v: "milw", n: "Czerwona", d: "Większa, ale wolniejsza. Milwaukee daje 100 punktów, DeWalt 40." }], rys(g, v, W, H) { tlo(g, miasto(W, H, 1), W, H); rysTorby(g, v, W / 2, H - 52, 0, v === "dew" ? 0.8 : 0.66); } };
+export const wybor = { n: "Wybierz torbę", o: "Zostaje z Tobą do końca gry.", list: [{ v: "dew", n: "Żółta", d: "Szybka, ale mniejsza. DeWalt daje 100 punktów, Milwaukee 40." }, { v: "milw", n: "Czerwona", d: "Większa, ale wolniejsza. Milwaukee daje 100 punktów, DeWalt 40." }], rys(g, v, W, H) { tlo(g, miasto(W, H, 1), W, H); rysTorby(g, v, W / 2, H - 52, 0, v === "dew" ? 0.8 : 0.66); rysZ(g, v, W / 2, 6, Math.min(W * 0.5, 110)); } };
 /* punkty i postep prac w procentach: [w swojej torbie], [w innej torbie] */
+/* prawdziwe znaczki marek (pliki w znaczki/); gdy plik sie nie wczyta, zostaje sam napis */
+const ZN = {}, ZP = { dew: "dewalt", milw: "milwaukee", erb: "erbauer", park: "parkside" }, znak = (k) => { if (!ZP[k]) return null; if (!ZN[k]) { ZN[k] = new Image(); ZN[k].src = "znaczki/" + ZP[k] + ".png?v=138"; } const i = ZN[k]; return i.complete && i.naturalWidth ? i : null; }, rysZ = (g, k, cx, y, w) => { const i = znak(k); if (!i) return false; const h = (i.naturalHeight * w) / i.naturalWidth; g.drawImage(i, Math.round(cx - w / 2), Math.round(y), w, Math.round(h)); return true; };
+Object.keys(ZP).forEach(znak);
 const S1 = { dew: { n: "DeWalt", t: "dew", a: [100, 6], b: [40, 3] }, milw: { n: "Milwaukee", t: "milw", a: [100, 6], b: [40, 3] }, park: { n: "Parkside", b: [10, 1] }, h: { n: "Ręczne", b: [5, 0.3] }, erb: { n: "Erbauer", b: [-50, -7] }, hog: { n: "Högert", b: [-50, -7] } };
 const ROB = ["Montaż korytek", "Skręcanie szafy", "Przewierty w bloku", "Gniazda w biurze", "Kamery na hali", "Szachty i piony", "Rozdzielnica", "Światłowód na osiedlu", "Serwerownia", "Cały biurowiec"], GR = "#5BF26A", RE = "#FF5A5A", YE = "#FFD23A";
 let U = { ruch: "pod", nazwy: 1, tab: 1 }; try { U = { ...U, ...JSON.parse(localStorage.getItem("iqDeszczUst") || "{}") }; } catch {}
@@ -33,7 +36,7 @@ export function make(S, api) {
     draw(g) {
       const W = S.W, H = S.H; if (!bg || bg.H !== H) { bg = miasto(W, H, n); bg.H = H; } g.save(); if (shake && !S.calm) g.translate(Math.round(Math.sin(shake * 40) * 5 * shake), 0); tlo(g, bg, W, H);
       G.forEach(([x, y, f]) => { const a = S.calm ? 1 : 0.5 + 0.5 * Math.sin(t * 2 + f); if (a < 0.25) return; const X = Math.round(x * W), Y = Math.round(100 + y * (H - 260)); g.globalAlpha = Math.min(1, a + 0.2); g.fillStyle = "#FFF0A8"; g.fillRect(X - 1, Y - 5, 3, 11); g.fillRect(X - 5, Y - 1, 11, 3); g.globalAlpha = 1; });
-      if (U.tab) { let y = 128; [["milw"], ["dew"], ["park"], ["h"], ["erb"], ["hog"]].forEach(([k]) => { const p = pt(k)[0]; g.globalAlpha = 0.86; ram(g, W - 72, y, 66, 38, "#0A0F2E"); g.globalAlpha = 1; T(g, (p > 0 ? "+" : "−") + Math.abs(p), W - 39, y + 13, 15, p > 0 ? GR : RE, "center", 0); T(g, S1[k].n, W - 39, y + 27, 10.5, "#FFFFFF", "center", 0); y += 41; }); }
+      if (U.tab) { let y = 128; [["milw"], ["dew"], ["park"], ["h"], ["erb"], ["hog"]].forEach(([k]) => { const p = pt(k)[0]; g.globalAlpha = 0.86; ram(g, W - 72, y, 66, 38, "#0A0F2E"); g.globalAlpha = 1; T(g, (p > 0 ? "+" : "−") + Math.abs(p), W - 39, y + 13, 15, p > 0 ? GR : RE, "center", 0); if (!rysZ(g, k, W - 39, y + 17, 46)) T(g, S1[k].n, W - 39, y + 27, 10.5, "#FFFFFF", "center", 0); y += 41; }); }
       L.forEach((o) => { g.fillStyle = "rgba(190,236,255,.32)"; [-16, -5, 7, 17].forEach((x, i) => { const h = 34 + ((i * 17 + Math.round(o.x)) % 40); g.fillRect(Math.round(o.x + x), Math.round(o.y - 24 - h), 2, h); }); }); L.forEach((o) => { rzecz(g, o.k, o.f, o.x, o.y, o.a); if (U.nazwy && o.k !== "h" && o.k !== "ceg") T(g, S1[o.k].n, o.x, o.y + 48, 12, "#FFFFFF", "center"); });
       rysTorby(g, tor, bx, by(), skok > 0 ? 2 : 0);
       T(g, "PUNKTY", 14, 24, 18, "#FFFFFF"); T(g, String(Math.round(S.score)), 14, 52, 33, YE); [0, 1, 2].forEach((i) => serce(g, W / 2 + 6 + i * 26, 26, i < S.lives)); ram(g, W - 58, 12, 48, 48, "#2A3F9E"); g.fillStyle = "#FFFFFF"; g.fillRect(W - 43, 25, 6, 22); g.fillRect(W - 31, 25, 6, 22);

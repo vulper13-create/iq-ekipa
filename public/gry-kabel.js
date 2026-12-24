@@ -1,6 +1,6 @@
 // Kabel koltun: szpule i studzienki polaczone cienkim czarnym kablem; trzeba tak je poprzesuwac, zeby nic sie nie krzyzowalo.
-import { ustaw } from "./gry-ust.js?v=137";
-import { K, rr, line, tx, spool, manhole, confetti, burst, pops, ci, R, ri, mix } from "./gry-rys.js?v=137";
+import { ustaw } from "./gry-ust.js?v=138";
+import { K, rr, line, tx, spool, manhole, confetti, burst, pops, ci, R, ri, mix } from "./gry-rys.js?v=138";
 const hit = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]), u = o(a, b, c), v = o(a, b, d), w = o(c, d, a), z = o(c, d, b); if (u * v >= 0 || w * z >= 0) return null; const t = w / (w - z); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
 const near = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t); };
 /* teren z gory: piasek, wykop z pomaranczowa rura, trawa */
