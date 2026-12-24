@@ -1,6 +1,6 @@
 // Awaria w miescie: rysunki. Zimowa Warszawa z gory, bohater z przodu, ikony i spawanie z bliska.
-import { K, F, rr, ci, line, poly, tx, shade, R } from "./gry-rys.js?v=191";
-import { HERO } from "./gry-awaria-dane.js?v=191";
+import { K, F, rr, ci, line, poly, tx, shade, R } from "./gry-rys.js?v=192";
+import { HERO } from "./gry-awaria-dane.js?v=192";
 export const IC = {
   patch: (g) => { g.beginPath(); g.moveTo(-10, 7); g.bezierCurveTo(-14, -14, 14, 14, 10, -7); g.strokeStyle = K; g.lineWidth = 5.4; g.stroke(); g.strokeStyle = "#FFD23A"; g.lineWidth = 2.6; g.stroke(); rr(g, -14, 4, 8, 11, 2, "#2A78F0", 1.8); rr(g, 6, -15, 8, 11, 2, "#15935B", 1.8); },
   osl: (g) => { [-8, 0, 8].forEach((k, i) => { rr(g, k - 3, -12 + i * 2, 6, 22, 3, "#E8F4FA", 1.8); line(g, [[k, -8 + i * 2], [k, 6 + i * 2]], "#8A8F9C", 1.4); }); },

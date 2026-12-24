@@ -1,8 +1,8 @@
 // Rekruter: menu glowne, kadry, torba, katalog, karta, zadania, sklep, dzwieki (wlasne, generowane).
-import { UM } from "./rek-dane.js?v=191";
-import { GAT, KADRA, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=191";
-import { PAL } from "./rek-gfx.js?v=191";
-import { maxhp } from "./rek-game.js?v=191";
+import { UM } from "./rek-dane.js?v=192";
+import { GAT, KADRA, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=192";
+import { PAL } from "./rek-gfx.js?v=192";
+import { maxhp } from "./rek-game.js?v=192";
 let ac = null, wl = true;
 export const dzwiekWl = (v) => { if (v !== undefined) wl = v; return wl; };
 const NUT = { klik: [[880, 0.04]], ok: [[660, 0.05], [990, 0.07]], zle: [[200, 0.12]], krok: [[140, 0.025]], cios: [[220, 0.05], [120, 0.09]], awans: [[523, 0.1], [659, 0.1], [784, 0.1], [1046, 0.2]], hura: [[523, 0.1], [659, 0.1], [784, 0.1], [659, 0.08], [784, 0.08], [1046, 0.3]], wal: [[392, 0.12], [330, 0.12], [392, 0.12], [494, 0.2]] };
@@ -13,8 +13,8 @@ export function menu(C) {
     async menuGlowne() {
       this.busy = true; let cur = 0; const S = this.S;
       for (;;) {
-        const it = ["KADRY", "KATALOG", "TORBA", "KARTA", "ZADANIA", "RUCH: " + (S.ruch === "swobodny" ? "SWOBODNY" : "KLASYK"), "DZWIEK: " + (dzwiekWl() ? "TAK" : "NIE"), "SZYBKIE JEDZENIE", "ZAPISZ", "ZAMKNIJ"], i = await this.menu({ items: it, x: 104, y: 6, vis: 8, cur }); if (i < 0 || i === 9) break; cur = i; snd("ok");
-        if (i === 0) await this.kadry(); else if (i === 1) await this.katalog(); else if (i === 2) await this.torba(); else if (i === 3) await this.karta(); else if (i === 4) await this.zadania(); else if (i === 5) { S.ruch = S.ruch === "swobodny" ? "klasyk" : "swobodny"; await this.say(S.ruch === "swobodny" ? "Ruch swobodny: gałka, krok po pikselach." : "Ruch klasyczny jak w FireRed: krok po kafelku, B = bieg.", 900); } else if (i === 6) { const v = !dzwiekWl(); dzwiekWl(v); try { localStorage.setItem("iqRekDzw", v ? "1" : "0"); } catch {} } else if (i === 7) { this.busy = true; await this.szybki(); } else if (i === 8) { this.zapis(); await this.say("Gra zapisana!", 600); }
+        const it = ["KADRY", "KATALOG", "TORBA", "KARTA", "ZADANIA", "RUCH: " + (S.ruch === "swobodny" ? "SWOBODNY" : "KLASYK"), "DZWIEK: " + (dzwiekWl() ? "TAK" : "NIE"), "SZYBKIE JEDZENIE", "ZAPISZ", "WYJDZ Z GRY", "ZAMKNIJ"], i = await this.menu({ items: it, x: 104, y: 6, vis: 8, cur }); if (i < 0 || i === 10) break; cur = i; snd("ok");
+        if (i === 0) await this.kadry(); else if (i === 1) await this.katalog(); else if (i === 2) await this.torba(); else if (i === 3) await this.karta(); else if (i === 4) await this.zadania(); else if (i === 5) { S.ruch = S.ruch === "swobodny" ? "klasyk" : "swobodny"; await this.say(S.ruch === "swobodny" ? "Ruch swobodny: gałka, krok po pikselach." : "Ruch klasyczny jak w FireRed: krok po kafelku, B = bieg.", 900); } else if (i === 6) { const v = !dzwiekWl(); dzwiekWl(v); try { localStorage.setItem("iqRekDzw", v ? "1" : "0"); } catch {} } else if (i === 7) { this.busy = true; await this.szybki(); } else if (i === 8) { this.zapis(); await this.say("Gra zapisana!", 600); } else if (i === 9) { this.zapis(); this.busy = false; try { this.hooks.exit && this.hooks.exit(); } catch {} return; }
       }
       this.busy = false;
     },

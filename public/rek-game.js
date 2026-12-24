@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=191";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=191";
-import { MAPY, START } from "./rek-maps.js?v=191";
-import { bitwa } from "./rek-bitwa.js?v=191";
-import { menu } from "./rek-menu.js?v=191";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=192";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=192";
+import { MAPY, START } from "./rek-maps.js?v=192";
+import { bitwa } from "./rek-bitwa.js?v=192";
+import { menu, dzwiekWl } from "./rek-menu.js?v=192";
 export const IK = { img: null, names: [] };
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
@@ -17,7 +17,7 @@ export const nowy = (id, lvl, aw = 0) => {
 export const maxhp = (m) => staty(m).kon;
 export function uruchom(parent, hooks) {
   const sceneCls = class Main extends Phaser.Scene {
-    constructor() { super("Main"); }
+    constructor() { super("Main"); this.hooks = hooks; }
     create() {
       czcionka(this); const ts = tileset(0); this.tsObj = ts; this.tsAnim = [ts, tileset(1)]; this.textures.addCanvas("ts", ts.c);
       this.ikony(); this.q = []; this.held = {}; this.heldT = {}; this.uis = []; this.busy = false; this.S = null; this.ent = []; this.cam = this.cameras.main; this.cam.setBackgroundColor(PAL.dk); this.mode = "title"; this.tAcc = 0; this.mapSp = [];
@@ -61,9 +61,12 @@ export function uruchom(parent, hooks) {
     async tytul() {
       this.mode = "title"; this.mapClear(); if (!this.splashed) { this.splashed = 1; const sp = this.add.container(0, 0).setDepth(950).setScrollFactor(0); this.hud.add(sp); const bg = this.add.graphics(); bg.fillStyle(0x2F6FED, 1); bg.fillRect(0, 0, VW, VH); bg.fillStyle(0xFFC93C, 1); bg.fillRect(0, 44, VW, 64); sp.add(bg); const L = [["ZATRUDNIJ", 50, "gb"], ["ICH", 70, "gbr"], ["WSZYSTKICH!", 90, "gb"]]; for (const [t, y, f] of L) { const q = this.tx(120, y, t, f, true, sp).setOrigin(0.5, 0).setScale(2); await this.wait(550); } this.tx(120, 128, "IQmon - kadry w terenie", "gbw", true, sp).setOrigin(0.5, 0); await Promise.race([this.waitKey(), this.wait(2200)]); this.uis.length = 0; sp.destroy(); } const c = this.add.container(0, 0).setDepth(900).setScrollFactor(0); this.hud.add(c); const g = this.add.graphics(); g.fillStyle(0xF4F1E0, 1); g.fillRect(0, 0, VW, VH); g.fillStyle(0xFFC93C, 1); g.fillRect(0, 26, VW, 50); g.fillStyle(0x2F6FED, 1); g.fillRect(0, 24, VW, 2); g.fillRect(0, 76, VW, 2); g.fillStyle(0x4FB04A, 1); g.fillRect(0, 122, VW, 38); g.fillStyle(0x3B8A36, 1); g.fillRect(0, 122, VW, 2); c.add(g);
       const a = this.tx(120, 32, "IQmon", "gb", true, c).setOrigin(0.5, 0).setScale(3); const b = this.tx(120, 60, "Zatrudnij ich wszystkich!", "gbr", true, c).setOrigin(0.5, 0), d = this.tx(120, 8, "IQ KADRY - EDYCJA ZOLTA", "gbm", true, c).setOrigin(0.5, 0);
-      arkuszPostaci(this, "hero", HERO); const hs = this.add.image(120, 134, "hero", 0).setScale(2).setScrollFactor(0); c.add(hs); [["teczka", 60], ["kask", 180]].forEach(([k, x]) => c.add(this.add.image(x, 136, k).setScale(2).setScrollFactor(0)));
-      let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {} const items = sv ? ["KONTYNUUJ", "NOWA GRA"] : ["NOWA GRA"]; const info = sv ? this.tx(120, 82, `Zatrudnieni: ${Object.keys(sv.hired || {}).length}/20`, "gb", true, c).setOrigin(0.5, 0) : null;
-      const i = await this.menu({ items, x: 80, y: 90, vis: items.length, cancel: false }); if (info) info.destroy(); c.destroy();
+      arkuszPostaci(this, "hero", HERO); const hs = this.add.image(36, 136, "hero", 0).setScale(2).setScrollFactor(0); c.add(hs); [["kask", 204]].forEach(([k, x]) => c.add(this.add.image(x, 136, k).setScale(2).setScrollFactor(0)));
+      let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {} const items = (sv ? ["KONTYNUUJ", "NOWA GRA"] : ["NOWA GRA"]).concat(["JAK GRAC", "USTAWIENIA", "WYJDZ Z GRY"]); const info = sv ? this.tx(120, 82, `Zatrudnieni: ${Object.keys(sv.hired || {}).length}/20`, "gb", true, c).setOrigin(0.5, 0) : null;
+      const i = await this.menu({ items, x: 76, y: 76, vis: items.length, cancel: false }); if (info) info.destroy(); c.destroy(); const no = sv ? 2 : 1;
+      if (i === no) { await this.say(["Jesteś Tymoteuszem D. Razem z Dawidem G. budujesz wielką firmę IQ.", "Zatrudnij 20 fachowców i pokonaj szefów sześciu firm.", "Krzyżak: ruch. A: rozmowa i wybór. B: wstecz, a przytrzymany to bieg.", "START (+): menu główne. SELECT (−): zadania.", "W wysokiej trawie spotkasz wolnych fachowców. Osłab ich w walce i podsuń umowę!"], 0); return this.tytul(); }
+      if (i === no + 1) { for (;;) { const j = await this.menu({ items: ["DZWIEK: " + (dzwiekWl() ? "TAK" : "NIE"), "WROC"], x: 76, y: 76, vis: 2 }); if (j === 0) { const v = !dzwiekWl(); dzwiekWl(v); try { localStorage.setItem("iqRekDzw", v ? "1" : "0"); } catch {} } else break; } return this.tytul(); }
+      if (i === no + 2) { try { hooks.exit && hooks.exit(); } catch {} return this.tytul(); }
       if (sv && i === 0) { this.S = sv; { const it = sv.items || {}; if (it.kawa) { it.hotdog = (it.hotdog || 0) + it.kawa; delete it.kawa; } if (it.obiad) { it.pizza = (it.pizza || 0) + it.obiad; delete it.obiad; } } this.S.party.forEach((m) => { m.mv = m.mv || []; }); return this.wejdz(sv.map, sv.x, sv.y, sv.d, true); }
       if (sv) { this.dlg0 = 1; await this.say(["Skasować zapis i zacząć od nowa?"], 0); if (!(await this.tak())) return this.tytul(); }
       this.nowaGra();
@@ -264,7 +267,7 @@ export function uruchom(parent, hooks) {
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=191)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=191").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=191"; })).catch(() => {}); const artL = fetch("rek-art.json?v=191").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=191"; })).catch(() => {});
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=192)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=192").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=192"; })).catch(() => {}); const artL = fetch("rek-art.json?v=192").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=192"; })).catch(() => {});
   ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => Promise.all([artL, ikL])).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, axis2: (x, y) => { const s = sc(); if (s) s.axis2 = { x, y }; }, save: () => { const s = sc(); if (s && s.zapis) s.zapis(true); }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
