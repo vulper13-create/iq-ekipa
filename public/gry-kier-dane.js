@@ -28,3 +28,5 @@ export const KTO = [
   { n: "Rusłan", b: "#2FA35B", l: "#39445A", k: "#2F7FE0" }
 ];
 export const CECHY = ["Refleks", "Szczęście", "Bateria", "Zasięg", "Skradanie", "Kawa we krwi", "Cierpliwość", "Podzielność uwagi"];
+/* cechy postaci sa tylko dla zabawy i losuja sie przy kazdym wyborze postaci */
+export const CECHY2 = ["Refleks", "Szczęście", "Bateria", "Zasięg", "Skradanie", "Kawa we krwi", "Cierpliwość", "Podzielność uwagi", "Znajomość TikToka", "Wymówki na zawołanie", "Odporność na szefa", "Drzemka na stojąco", "Udawanie pracy", "Wzrok sokoła", "Kciuk do scrollowania", "Ucho do plotek", "Poważna mina", "Nos do darmowej kawy", "Zasięg w piwnicy", "Wymyślanie powodów"];
