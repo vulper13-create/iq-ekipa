@@ -1,14 +1,18 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=179";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=179";
-import { MAPY, START } from "./rek-maps.js?v=179";
-import { bitwa } from "./rek-bitwa.js?v=179";
-import { menu } from "./rek-menu.js?v=179";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=180";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=180";
+import { MAPY, START } from "./rek-maps.js?v=180";
+import { bitwa } from "./rek-bitwa.js?v=180";
+import { menu } from "./rek-menu.js?v=180";
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const rc = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-export const nowy = (id, lvl, aw = 0) => { const m = { id, lvl, aw, xp: lvl * lvl * lvl, hp: 1, mv: [] }; const t = GAT[id].t, ks = []; UCZY[t].forEach(([l, k]) => { if (l <= lvl && !ks.includes(k)) ks.push(k); }); m.mv = ks.slice(-4).map((k) => [k, RUCH[k][4]]); m.hp = staty(m).kon; return m; };
+export const nowy = (id, lvl, aw = 0) => {
+  const G = GAT[id], r = (n) => Math.floor(Math.random() * n), m = { id, lvl, aw, xp: xpDo(lvl, G.xg), hp: 1, mv: [], iv: SC.map(() => r(32)), ev: [0, 0, 0, 0, 0, 0], nat: r(25), st: null }, ks = [];
+  uczy(G).forEach(([l, k]) => { if (l <= lvl && !ks.includes(k)) ks.push(k); }); let L = ks.slice(-4); if (!L.some((k) => RUCH[k][2] > 0)) { const d = ks.find((k) => RUCH[k][2] > 0); if (d) L = [d, ...L.slice(1)]; }
+  m.mv = L.map((k) => [k, RUCH[k][4]]); m.hp = staty(m).kon; return m;
+};
 export const maxhp = (m) => staty(m).kon;
 export function uruchom(parent, hooks) {
   const sceneCls = class Main extends Phaser.Scene {
@@ -48,7 +52,7 @@ export function uruchom(parent, hooks) {
       const cont = this.add.container(0, 0).setDepth(1200).setScrollFactor(0); this.box(x, y, w, h, PAL.bg, cont); const rows = [], cu = this.tx(x + 5, y + 5, "▶", "gbr", true, cont), up = this.tx(x + w - 11, y + 1, "▼", "gbm", true, cont), dn = this.tx(x + w - 11, y + h - 10, "▼", "gbm", true, cont);
       for (let i = 0; i < vis; i++) rows.push([this.tx(x + 15, y + 5 + i * 12, "", "gb", true, cont), this.tx(x + w - 6, y + 5 + i * 12, "", "gbm", true, cont)]);
       const paint = () => { if (cur < off) off = cur; if (cur >= off + vis) off = cur - vis + 1; for (let i = 0; i < vis; i++) { const q = it[off + i]; rows[i][0].setText(this.safe(q[0])).setFont ? 0 : 0; rows[i][0].setText(this.safe(q[0])); rows[i][1].setText(q[1] ? this.safe(String(q[1])) : ""); rows[i][1].x = x + w - 6 - 8 * (q[1] ? String(q[1]).length : 0); } cu.y = y + 5 + (cur - off) * 12; up.setVisible(off > 0).setScale(1, -1).y = y + 10; dn.setVisible(off + vis < n); if (o.onMove) o.onMove(cur); }; paint();
-      const r = await new Promise((res) => { const hd = { key: (k) => { if (k === "u") { cur = (cur + n - 1) % n; this.snd("klik"); paint(); } else if (k === "d") { cur = (cur + 1) % n; this.snd("klik"); paint(); } else if (k === "a") { this.popUI(hd); res(cur); } else if (k === "b" && o.cancel !== false) { this.popUI(hd); res(-1); } } }; this.pushUI(hd); }); cont.destroy(); return r;
+      const r = await new Promise((res) => { const hd = { key: (k) => { if (k === "u") { cur = (cur + n - 1) % n; this.snd("klik"); paint(); } else if (k === "d") { cur = (cur + 1) % n; this.snd("klik"); paint(); } else if (k === "l1") { cur = Math.max(0, cur - vis); this.snd("klik"); paint(); } else if (k === "r1") { cur = Math.min(n - 1, cur + vis); this.snd("klik"); paint(); } else if (k === "a") { this.popUI(hd); res(cur); } else if (k === "b" && o.cancel !== false) { this.popUI(hd); res(-1); } } }; this.pushUI(hd); }); cont.destroy(); return r;
     }
     async tak() { return (await this.menu({ items: ["TAK", "NIE"], x: 176, y: 70, vis: 2 })) === 0; }
     /* ---------- tytul ---------- */
@@ -58,7 +62,7 @@ export function uruchom(parent, hooks) {
       arkuszPostaci(this, "hero", HERO); const hs = this.add.image(120, 134, "hero", 0).setScale(2).setScrollFactor(0); c.add(hs); [["teczka", 60], ["kask", 180]].forEach(([k, x]) => c.add(this.add.image(x, 136, k).setScale(2).setScrollFactor(0)));
       let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {} const items = sv ? ["KONTYNUUJ", "NOWA GRA"] : ["NOWA GRA"]; const info = sv ? this.tx(120, 82, `Zatrudnieni: ${Object.keys(sv.hired || {}).length}/20`, "gb", true, c).setOrigin(0.5, 0) : null;
       const i = await this.menu({ items, x: 80, y: 90, vis: items.length, cancel: false }); if (info) info.destroy(); c.destroy();
-      if (sv && i === 0) { this.S = sv; this.S.party.forEach((m) => { m.mv = m.mv || []; }); return this.wejdz(sv.map, sv.x, sv.y, sv.d, true); }
+      if (sv && i === 0) { this.S = sv; { const it = sv.items || {}; if (it.kawa) { it.hotdog = (it.hotdog || 0) + it.kawa; delete it.kawa; } if (it.obiad) { it.pizza = (it.pizza || 0) + it.obiad; delete it.obiad; } } this.S.party.forEach((m) => { m.mv = m.mv || []; }); return this.wejdz(sv.map, sv.x, sv.y, sv.d, true); }
       if (sv) { this.dlg0 = 1; await this.say(["Skasować zapis i zacząć od nowa?"], 0); if (!(await this.tak())) return this.tytul(); }
       this.nowaGra();
     }
@@ -105,7 +109,7 @@ export function uruchom(parent, hooks) {
       let sp; if (n.obj) sp = this.add.image(n.x * 16, n.y * 16, n.obj).setOrigin(0); else { const key = "sp_" + n.look; arkuszPostaci(this, key, this.spec(n.look)); sp = this.add.sprite(n.x * 16, n.y * 16, key, (n.d || 0) * 3).setOrigin(0, FH() === 24 ? 1 / 3 : 0); } sp.setDepth(n.y * 16 + 10); const e = { def: n, sp, x: n.x, y: n.y, d: n.d || 0, key: n.look ? "sp_" + n.look : null }; this.ent.push(e); return e;
     }
     entAt(x, y) { return this.ent.find((e) => e.x === x && e.y === y); }
-    kam() { const h = this.hero, M = this.M, px = h.sp.x + 8, py = h.sp.y + 8; let sx = px - VW / 2, sy = py - VH / 2; sx = M.w * 16 <= VW ? -(VW - M.w * 16) / 2 : Math.max(0, Math.min(M.w * 16 - VW, sx)); sy = M.h * 16 <= VH ? -(VH - M.h * 16) / 2 : Math.max(0, Math.min(M.h * 16 - VH, sy)); this.cam.setScroll(Math.round(sx), Math.round(sy)); }
+    kam() { const h = this.hero, M = this.M, px = h.sp.x + 8, py = h.sp.y + 8; let sx = px - VW / 2 + (this.lk ? this.lk.x * 44 : 0), sy = py - VH / 2 + (this.lk ? this.lk.y * 30 : 0); sx = M.w * 16 <= VW ? -(VW - M.w * 16) / 2 : Math.max(0, Math.min(M.w * 16 - VW, sx)); sy = M.h * 16 <= VH ? -(VH - M.h * 16) / 2 : Math.max(0, Math.min(M.h * 16 - VH, sy)); this.cam.setScroll(Math.round(sx), Math.round(sy)); }
     blocked(x, y) { const c = this.ch(x, y); if (BLOK.has(TX[LEG[c]])) return true; if (x < 0 || y < 0 || x >= this.M.w || y >= this.M.h) return true; return !!this.entAt(x, y); }
     async krok(d, force) {
       const h = this.hero, [dx, dy] = DIR[d], nx = h.x + dx, ny = h.y + dy; h.d = d; if (!force && this.blocked(nx, ny)) { h.sp.setFrame(d * 3); return false; }
@@ -176,7 +180,7 @@ export function uruchom(parent, hooks) {
       if (id === "mama") { await this.say("Mama: Karol, wyglądasz na zmęczonego. Siadaj, zrobię Ci kawy!"); this.lecz(); await this.say(["Zjadłeś kanapkę i wypiłeś kawę. Cała ekipa wypoczęta!"]); return this.say("Mama: I pamiętaj. Zatrudniaj mądrze, synku."); }
       if (id === "pielegniarka") { await this.say("Witamy w Centrum Kadr. Zadbamy o Twoich pracowników!"); this.lecz(); return this.say(["Gotowe! Twoja ekipa jest wypoczęta i w pełnej formie.", "Zapraszamy ponownie!"]); }
       if (id === "heniek") return this.heniek();
-      if (id === "sklep2") { await this.say("Sklep Premium. Mamy wszystko dla rekrutera!"); return this.sklep(["umowa", "premium", "kawa", "obiad", "urlop", "l4"]); }
+      if (id === "sklep2") { await this.say("Sklep Premium. Mamy wszystko dla rekrutera!"); return this.sklep(SKLEP2); }
       if (id === "irena") return this.irena();
       if (id === "stary") return this.say(["Stary majster: Za moich czasów rekrutowało się przy piwku. Dziś umowy i tabelki.", `Zatrudniłeś już ${this.hiredN()} z 20 osób. Tak trzymaj!`, "Słaby pracownik nie podpisze umowy. Najpierw go trochę zmęcz, ale nie za mocno!"]);
       if (n.say) return this.say(n.say);
@@ -187,8 +191,8 @@ export function uruchom(parent, hooks) {
       if (id === "kask") { S.items.kask_q = 1; g(); await this.say(["Na ziemi leży żółty kask z napisem „Irena”.", "Karol zabiera: Kask Ireny."]); }
     }
     async teczka(i) {
-      const S = this.S, id = S.start3[i], G = GAT[id]; await this.say([`Teczka personalna: ${G.n}. Fach: ${TYPY[TI[G.t]][1]}. Poziom 5.`]); await this.say("Zatrudnić tego pracownika?", 1); if (!(await this.tak())) return this.say("Dobrze, przemyśl to jeszcze.");
-      S.flags.start = 1; S.items.umowa = 8; S.items.kawa = (S.items.kawa || 0) + 3; S.money = 1500; S.party = [nowy(id, 8)]; S.hired[id] = 1; S.seen[id] = 1; this.ent.filter((e) => /^t[012]$/.test(e.def.id)).forEach((e) => e.sp.destroy()); this.ent = this.ent.filter((e) => !/^t[012]$/.test(e.def.id)); this.hooki();
+      const S = this.S, id = S.start3[i], G = GAT[id]; await this.say([`Teczka personalna: ${G.n}. ${G.fach} (${typNaz(G)}). Poziom 5.`]); await this.say("Zatrudnić tego pracownika?", 1); if (!(await this.tak())) return this.say("Dobrze, przemyśl to jeszcze.");
+      S.flags.start = 1; S.items.umowa = 8; S.items.panini = (S.items.panini || 0) + 3; S.money = 1500; S.party = [nowy(id, 8)]; S.hired[id] = 1; S.seen[id] = 1; this.ent.filter((e) => /^t[012]$/.test(e.def.id)).forEach((e) => e.sp.destroy()); this.ent = this.ent.filter((e) => !/^t[012]$/.test(e.def.id)); this.hooki();
       await this.say([`Karol zatrudnia: ${G.n}! Hurra!`, `Tymoteusz D.: Świetny wybór! ${G.n} będzie z Tobą na dobre i na złe.`, "Tymoteusz D.: Weź jeszcze 5 Umów i 1000 zł na początek. Zatrudniaj każdego, kogo spotkasz w terenie.", "Karol dostaje: 5 x Umowa i 1000 zł.", "Tymoteusz D.: Wolni fachowcy kręcą się po wysokiej trawie. Osłab ich i podsuń umowę. Potem pokonaj szefów sześciu firm!", "Tymoteusz D.: Zatrudnij ich wszystkich, Karol. Firma na Ciebie liczy!"]); this.zapis(true);
     }
     async intro() {
@@ -210,7 +214,7 @@ export function uruchom(parent, hooks) {
       if (!f.q1) { f.q1 = 1; await this.say(["Heniek: Karol! Dobrze, że jesteś. Zgubiłem wiertarkę gdzieś na Drodze 1.", "Heniek: Zostawiłem ją w skrzynce przy kamieniu. Przyniesiesz? Hojnie się odwdzięczę!"]); }
       else if (f.q1 === 1 && S.items.wiertarka_q) { f.q1 = 2; delete S.items.wiertarka_q; S.money += 600; S.items.umowa = (S.items.umowa || 0) + 5; await this.say(["Heniek: Moja wiertarka! Karol, jesteś wielki!", "Karol dostaje: 600 zł i 5 x Umowa."]); }
       else if (f.q1 === 1) await this.say(["Heniek: Wiertarka powinna leżeć w skrzynce na Drodze 1, na wschodzie."]);
-      await this.say("Heniek: W czym mogę pomóc?", 1); return this.sklep(["umowa", "kawa", "obiad"]);
+      await this.say("Heniek: W czym mogę pomóc?", 1); return this.sklep(SKLEP1);
     }
     async irena() {
       const S = this.S, f = S.flags;
@@ -219,24 +223,46 @@ export function uruchom(parent, hooks) {
       if (f.q2 === 2) return this.say("Irena: Dzięki Tobie mogę znowu bezpiecznie pracować!");
       return this.say("Irena: Kask... zgubiłam go w kanałach. Błagam, znajdź go.");
     }
-    lecz() { this.S.party.forEach((m) => { m.hp = maxhp(m); m.mv = m.mv.map(([k]) => [k, RUCH[k][4]]); }); }
+    lecz() { this.S.party.forEach((m) => { m.hp = maxhp(m); m.st = null; m.vol = {}; m.mv = m.mv.map(([k]) => [k, RUCH[k][4]]); }); }
     hooki() { try { hooks.score(this.hiredN()); hooks.head(`Zatrudnieni ${this.hiredN()}/20  Kontrakty ${this.S.badges.length}/6`); } catch {} }
     zapis(cicho) { if (!this.S || !this.S.flags) return; if (!this.S.flags.start && this.S.map === "biuro") return; try { localStorage.setItem(SAVE, JSON.stringify(this.S)); } catch {} }
     /* ---------- petla ---------- */
     update(t, dt) {
+      { const T = this.axis2 || { x: 0, y: 0 }; this.lk = this.lk || { x: 0, y: 0 }; if (Math.abs(T.x - this.lk.x) + Math.abs(T.y - this.lk.y) > 0.002) { const f = Math.min(1, dt / 110); this.lk.x += (T.x - this.lk.x) * f; this.lk.y += (T.y - this.lk.y) * f; if (this.hero && this.mode === "swiat") this.kam(); } }
       if (this.mode === "title" && !this.S) { /* menu obsluguje sie samo */ }
       if (this.S && this.mode !== "title") this.tAcc += dt; if (this.tAcc > 1000) { this.S.t = (this.S.t || 0) + Math.floor(this.tAcc / 1000); this.tAcc %= 1000; }
-      while (this.q.length) { const k = this.q.shift(); const top = this.uis[this.uis.length - 1]; if (top) top.key(k); else if (this.mode === "swiat" && !this.busy && this.hero) { if (k === "a") this.akcja(); else if (k === "start") this.menuGlowne(); } }
+      while (this.q.length) { const k = this.q.shift(); const top = this.uis[this.uis.length - 1]; if (top) top.key(k); else if (this.mode === "swiat" && !this.busy && this.hero) this.klawisz(k); else if (this.mode === "swiat" && this.hero && this.hero.st && "axbyl1r1plusminusstartselectl3r3".includes(k)) this.pendK = k; }
       const now = t; for (const k of Object.keys(this.held)) { if (!this.held[k]) continue; if (this.uis.length) { if (now - (this.heldT[k] || 0) > (this.rep ? 90 : 320)) { this.heldT[k] = now; this.rep = true; const top = this.uis[this.uis.length - 1]; if (top && "udlr".includes(k)) top.key(k); } } }
-      if (this.mode === "swiat" && !this.busy && !this.uis.length && this.hero) this.mover(Math.min(dt, 50)); else if (this.hero && this.hero.mv) { this.hero.mv = false; this.hero.sp.setFrame(this.hero.d * 3); }
+      if (this.mode === "swiat" && !this.busy && !this.uis.length && this.hero) (this.S.ruch === "swobodny" ? this.mover(Math.min(dt, 50)) : this.klasyk(Math.min(dt, 50))); else if (this.hero && this.hero.mv) { this.hero.mv = false; this.hero.sp.setFrame(this.hero.d * 3); }
+    }
+    klawisz(k) {
+      const h = this.hero; if (k === "a") this.akcja(); else if (k === "x" || k === "plus" || k === "start") this.skrot("menuGlowne"); else if (k === "y") this.skrot("szybki"); else if (k === "minus" || k === "select") this.skrot("zadania"); else if (k === "l1") this.skrot("kadry"); else if (k === "r1") this.skrot("torba"); else if (k === "l3") this.runT = !this.runT; else if (k === "r3") { this.axis2 = null; this.lk = { x: 0, y: 0 }; this.kam(); }
+    }
+    async skrot(n) { this.busy = true; try { await this[n](); } catch (e) { console.error(e); } this.busy = false; }
+    /* ruch klasyczny jak w FireRed: krok po kafelku (16 klatek spacerem, 8 biegiem), najpierw obrot w miejscu, 4 kierunki, kroki na zmiane lewa i prawa noga */
+    klasyk(dt) {
+      const h = this.hero, A = this.axis, H = this.held, run = !!(H.b || H.zr || this.runT); let want = -1;
+      if (A && Math.hypot(A.x, A.y) > 0.3) want = Math.abs(A.x) > Math.abs(A.y) ? (A.x > 0 ? 2 : 1) : A.y > 0 ? 0 : 3; else { let bt = -1; for (const [kk, d] of [["d", 0], ["l", 1], ["r", 2], ["u", 3]]) if (H[kk] && (this.heldT[kk] || 0) > bt) { bt = this.heldT[kk] || 0; want = d; } }
+      if (h.st) {
+        const s = h.st; s.t += dt; const ph = Math.min(1, s.t / s.dur); h.sp.x = Math.round(s.x0 + (s.x1 - s.x0) * ph); h.sp.y = Math.round(s.y0 + (s.y1 - s.y0) * ph); h.sp.setDepth(h.sp.y + 20); h.sp.setFrame(s.d * 3 + (ph < 0.5 ? 1 + s.alt : 0)); this.kam();
+        if (ph >= 1) { h.st = null; this.pt = [h.x, h.y]; h.x = s.nx; h.y = s.ny; this.S.x = h.x; this.S.y = h.y; this.S.d = s.d; h.sp.setFrame(s.d * 3); h.sp.setDepth(h.y * 16 + 20); h.alt = s.alt; this.busy = true; this.przyszedl().catch((e) => console.error(e)).then(() => { this.busy = false; }); }
+        return;
+      }
+      if (this.pendK) { const k = this.pendK; this.pendK = null; this.q.unshift(k); }
+      if (want < 0) { h.tw = 0; h.bump = 0; h.sp.setFrame(h.d * 3); return; }
+      if (want !== h.d) { h.d = want; h.sp.setFrame(want * 3); h.tw = 105; h.bump = 0; this.S.d = want; return; }
+      if (h.tw > 0) { h.tw -= dt; return; }
+      const [dx, dy] = DIR[want], nx = h.x + dx, ny = h.y + dy;
+      if (this.blocked(nx, ny)) { h.bump = (h.bump || 0) + dt; h.sp.setFrame(want * 3 + 1 + (Math.floor(h.bump / 140) % 2)); return; }
+      h.bump = 0; h.alt ^= 1; h.st = { d: want, t: 0, dur: run ? 133 : 267, x0: h.x * 16, y0: h.y * 16, nx, ny, x1: nx * 16, y1: ny * 16, alt: h.alt };
     }
     press(k) { this.q.push(k); if ("udlr".includes(k)) { this.rep = false; this.heldT[k] = performance.now(); } }
   };
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=179)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=179").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=179"; })).catch(() => {});
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=180)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=180").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=180"; })).catch(() => {});
   ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => artL).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
-  return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
+  return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, axis2: (x, y) => { const s = sc(); if (s) s.axis2 = { x, y }; }, save: () => { const s = sc(); if (s && s.zapis) s.zapis(true); }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
 }

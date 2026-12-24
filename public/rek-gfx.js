@@ -1,5 +1,5 @@
 // Rekruter / IQmon: cala grafika rysowana kodem, w stylu klasycznych gier RPG na GBA (obrysy, cieniowanie, 16x16).
-import { GAT } from "./rek-dane.js?v=179";
+import { GAT } from "./rek-dane.js?v=180";
 export const PAL = { ink: "#1B1F3B", dk: "#2B3350", bg: "#FFFFFF", bg2: "#DCD8BC", mid: "#7E8AA8", hi: "#FFFFFF", red: "#E5493A", grn: "#4FB04A", blu: "#3F7FE0", yel: "#F2C230" };
 export let FR = 0; const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const R = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -83,7 +83,7 @@ export function mapaCanvas(M, ts) {
   return c;
 }
 /* ---- postacie 16x16: kierunek 0 dol, 1 lewo, 2 prawo, 3 gora; klatka 0 stoi, 1 i 2 chodzi ---- */
-export const TYPE_LOOK = { ele: { shirt: "#2E3548", acc: "#F2C230", pants: "#3A3F55" }, sw: { shirt: "#2FA4B8", acc: "#BFEFF7", pants: "#35507A" }, zie: { shirt: "#B5651D", acc: "#FF9F1C", pants: "#5A4630" }, mon: { shirt: "#3D6FD0", acc: "#F2C230", pants: "#2F5BA8" }, biu: { shirt: "#F2F4F8", acc: "#C0392B", pants: "#3B3B4A" } };
+export const TYPE_LOOK = { ele: { shirt: "#2E3548", acc: "#F2C230", pants: "#3A3F55" }, sw: { shirt: "#2FA4B8", acc: "#BFEFF7", pants: "#35507A" }, zie: { shirt: "#B5651D", acc: "#FF9F1C", pants: "#5A4630" }, mon: { shirt: "#3D6FD0", acc: "#F2C230", pants: "#2F5BA8" }, biu: { shirt: "#F2F4F8", acc: "#C0392B", pants: "#3B3B4A" }, wys: { shirt: "#D9822B", acc: "#8FB4E8", pants: "#3F4A66" }, hyd: { shirt: "#3A7BD5", acc: "#BFE0FF", pants: "#2D3F66" }, spa: { shirt: "#8A4A2B", acc: "#E8603A", pants: "#3A3A44" }, bet: { shirt: "#8A8F9C", acc: "#F2C230", pants: "#4A4F5C" }, dre: { shirt: "#5E8E3E", acc: "#C69C6D", pants: "#5A4630" } };
 const hh = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 export const specOf = (id, aw = 0) => { const g = GAT[id], L = TYPE_LOOK[g.t]; return { skin: g.sk, hair: g.hr, shirt: L.shirt, acc: L.acc, pants: L.pants, helmet: g.t === "zie" || g.t === "mon" || aw > 1 ? g.kask : null, vest: aw >= 1 ? "#C8F23A" : null, star: aw >= 2, beard: g.bz, glasses: g.oc, tie: g.t === "biu", t: g.t, hst: hh(id) % 3, a: AIDX[id] }; };
 export const HERO = { skin: "#F1C9A0", hair: "#2B2118", shirt: "#E85A4F", acc: "#2B3350", pants: "#3F5FA8", cap: "#E02F2F", t: "hero", hst: 1 };
