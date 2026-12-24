@@ -1,5 +1,5 @@
 // Rekruter: mapy swiata (znaki z LEG w rek-gfx.js), przedmioty, NPC, przejscia i pracownicy rekruterow.
-import { FIRMY, OBCY } from "./rek-dane.js?v=187";
+import { FIRMY, OBCY } from "./rek-dane.js?v=188";
 const mk = (w, h, c) => Array.from({ length: h }, () => Array(w).fill(c));
 const Rc = (g, x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j] && g[j][i] !== undefined) g[j][i] = c; };
 const Pc = (g, x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
@@ -89,5 +89,16 @@ FIRMY.forEach((f, i) => { const g = room(10, 12, [4, 5]); Rc(g, 4, 3, 2, 8, "u")
     { id: "ga" + i, x: 2, y: 5, d: 2, look: "firm_" + f.id + "_a", tr: { team: ta, pre: "Pracownik " + f.n + ": Do szefa nie dojdziesz, póki ze mną nie wygrasz!", lose: "Auć. Szef będzie zły.", post: "Pracownik: Idź do szefa. Powodzenia!", prize: 160 + i * 60 } },
     { id: "gb" + i, x: 7, y: 8, d: 1, look: "firm_" + f.id + "_b", tr: { team: tc, pre: "Brygadzista " + f.n + ": Tędy nie przejdziesz!", lose: "Padłem przy robocie...", post: "Brygadzista: Dobra robota. Idź do szefa.", prize: 200 + i * 60 } }],
     warp: { "4,11": { m: "miasto", x: 0, y: 0, d: 0, firmaWyj: i }, "5,11": { m: "miasto", x: 0, y: 0, d: 0, firmaWyj: i } } }; });
+/* ---- dekoracje na zewnatrz: krzaki, kamienie, kwiaty, kepy drzew; omijaja sciezki, wejscia, postacie i znaki ---- */
+{ const HH = (x, y, s) => { let h = (Math.imul(x + 7, 0x9E3779B1) + Math.imul(y + 13, 0x85EBCA6B) + Math.imul(s + 5, 0xC2B2AE35)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  const deko = (id, dens) => { const mp = M[id]; if (!mp) return; const g = mp.g.map((r) => r.split("")), w = mp.w, h = mp.h, prot = [];
+    (mp.npc || []).forEach((n) => prot.push([n.x, n.y])); Object.keys(mp.warp || {}).concat(Object.keys(mp.sign || {})).forEach((k) => { const [a, b] = k.split(",").map(Number); prot.push([a, b]); }); (mp.obj || []).forEach((o) => prot.push([o.x, o.y]));
+    const near = (x, y, rr, f) => { for (let j = -rr; j <= rr; j++) for (let i = -rr; i <= rr; i++) { const q = g[y + j] && g[y + j][x + i]; if (q !== undefined && f(q)) return true; } return false; };
+    const free = (x, y, rp) => g[y][x] === "." && !prot.some(([a, b]) => Math.abs(a - x) <= rp && Math.abs(b - y) <= rp) && !near(x, y, 1, (q) => q === "_" || "DmnvrbygpoeN".includes(q));
+    /* kepy drzew */
+    for (let k = 0; k < dens.t; k++) { const cx = 2 + ((HH(k, 1, 11) * (w - 4)) | 0), cy = 2 + ((HH(k, 2, 11) * (h - 4)) | 0); if (!free(cx, cy, 2) || near(cx, cy, 2, (q) => q === "_" || q === ",")) continue; g[cy][cx] = "T"; [[1, 0], [0, 1], [1, 1], [-1, 0]].forEach(([a, b], i) => { if (HH(cx + a, cy + b, 12 + i) < 0.5 && free(cx + a, cy + b, 2)) g[cy + b][cx + a] = "T"; }); }
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { if (!free(x, y, 1)) continue; const r = HH(x, y, 21); if (r < dens.h) g[y][x] = "h"; else if (r < dens.h + dens.k) g[y][x] = "k"; else if (r < dens.h + dens.k + dens.f) g[y][x] = "f"; }
+    mp.g = g.map((r) => r.join("")); };
+  deko("wawer", { t: 7, h: 0.035, k: 0.02, f: 0.06 }); deko("droga1", { t: 5, h: 0.04, k: 0.025, f: 0.06 }); deko("las", { t: 9, h: 0.04, k: 0.03, f: 0.05 }); }
 export const MAPY = M;
 export const START = { m: "biuro", x: 5, y: 8, d: 3 };

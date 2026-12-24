@@ -1,5 +1,5 @@
 // Rekruter: czysta mechanika walki (bez grafiki): poziomy cech, obrazenia, celnosc, statusy, lapanie.
-import { GAT, staty, mnozG } from "./rek-dane.js?v=187";
+import { GAT, staty, mnozG } from "./rek-dane.js?v=188";
 export const mkStg = () => ({ sil: 0, wyt: 0, tec: 0, zim: 0, szy: 0, cel: 0, uni: 0 });
 export const stm = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), acm = (s) => (s >= 0 ? (3 + s) / 3 : 3 / (3 - s));
 export const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
