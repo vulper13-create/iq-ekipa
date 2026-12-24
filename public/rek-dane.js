@@ -71,7 +71,14 @@ export const xpDo = (l, g = "m") => { const n = l * l * l; return Math.floor(g =
 /* wynik EV po pokonaniu: cecha wg specjalizacji */
 const EVY = { ele: "tec", sw: "zim", zie: "kon", wys: "szy", hyd: "kon", spa: "sil", bet: "wyt", dre: "wyt", mon: "sil", biu: "zim" };
 /* kazdy pracownik: id, imie, fach (opis), specjalizacja glowna, druga, szansa zatrudnienia, gdzie spotkac */
-const mk = (id, n, fach, t, t2, rate, pula) => { const b = BT[t], c = t2 ? BT[t2] : b, w = t2 ? 0.65 : 1; return { id, n, fach, t, t2: t2 || null, rate, pula, sk: SKIN[hh(id) % 3], hr: HAIR[hh(id + "h") % 6], st: SC.map((_, i) => 44 + rnd(id, "b" + i, -6, 8) + Math.round(b[i] * w + c[i] * (1 - w))), bz: hh(id + "z") % 3 === 0, oc: hh(id + "o") % 5 === 0, kask: ["#FFC21E", "#F28A1E", "#F4F6FA", "#4AA3F0"][hh(id + "c") % 4], xg: ["s", "m", "m", "w", "z"][hh(id + "x") % 5], bx: rate ? 70 + hh(id + "e") % 80 : 55 + hh(id + "e") % 40, ev: EVY[t] }; };
+const mk = (id, n, fach, t, t2, rate, pula) => { const b = BT[t], c = t2 ? BT[t2] : b, w = t2 ? 0.65 : 1; return { id, n, fach, t, t2: t2 || null, rate, pula, sk: SKIN[hh(id) % 3], hr: HAIR[hh(id + "h") % 6], st: SC.map((_, i) => 44 + rnd(id, "b" + i, -6, 8) + Math.round(b[i] * w + c[i] * (1 - w))), bz: hh(id + "z") % 3 === 0, oc: hh(id + "o") % 5 === 0, kask: ["#FFC21E", "#F28A1E", "#F4F6FA", "#4AA3F0"][hh(id + "c") % 4], xg: ["s", "m", "m", "w", "z"][hh(id + "x") % 5], bx: rate ? 70 + hh(id + "e") % 80 : 55 + hh(id + "e") % 40, ev: EVY[t], ab: UPOOL[t] }; };
+/* umiejetnosci: kazdy gatunek ma dwie mozliwe, pracownik dostaje jedna */
+export const UM = {
+  kask: ["Kask", "Nie dostaje trafień krytycznych."], uziemienie: ["Uziemienie", "Odporny na ruchy z prądem."], kawa: ["Kawa na stałe", "Co turę odzyskuje 1/16 kondycji."], strach: ["Strach przed kierownikiem", "Po wejściu obniża Siłę przeciwnika."],
+  doswiadczony: ["Stary wyga", "Zdobywa o 20% więcej PD."], pedant: ["Pedant", "Ruchy trafiają częściej."], zwyz: ["Zwyżka", "Odporny na ruchy z ziemią."], twardziel: ["Twardziel", "Nie da się go uśpić."],
+  zelazny: ["Żelazny żołądek", "Odporny na niestrawność."], bhp: ["Instruktor BHP", "Dostaje o 10% mniej obrażeń."], szybkie: ["Szybkie ręce", "Szybkość x1,25."], tytan: ["Silny jak koń", "Siła x1,2."], kombinator: ["Kombinator", "Technika x1,2."]
+};
+const UPOOL = { ele: ["uziemienie", "kombinator"], sw: ["pedant", "kombinator"], zie: ["tytan", "twardziel"], wys: ["zwyz", "szybkie"], hyd: ["zelazny", "kawa"], spa: ["tytan", "bhp"], bet: ["bhp", "twardziel"], dre: ["kawa", "zelazny"], mon: ["kask", "tytan"], biu: ["strach", "doswiadczony"] };
 export const JEDZ = ["hotdog", "panini", "pizza", "kebab", "mcd", "kfc"];
 export const KADRA = [
   mk("mateusz", "Mateusz P.", "Elektryk WN", "ele", "wys", 0.8, "droga"), mk("kamil", "Kamil K.", "Elektromonter", "ele", "mon", 0.7, "las"), mk("karolc", "Karol C.", "Automatyk", "biu", "ele", 0.6, "jask"), mk("kacper", "Kacper N.", "Monter światłowodów", "sw", null, 0.8, "droga"),
@@ -91,7 +98,7 @@ export const NATN = [["Zwyczajny", "Harujący", "Siłacz", "Zadziora", "Powolny"
 export const natNaz = (n) => NATN[Math.floor(n / 5)][n % 5];
 export const natOpis = (n) => { const u = Math.floor(n / 5), d = n % 5; return u === d ? "bez zmian" : `+${SCN[NAT5[u]].slice(0, 4)} -${SCN[NAT5[d]].slice(0, 4)}`; };
 /* uzupelnia stare zapisy: IV, EV, charakter */
-export const uzup = (m) => { const G = GAT[m.id]; if (!m.iv) { m.iv = SC.map((_, i) => hh(m.id + "iv" + i + (m.aw || 0)) % 32); m.ev = [0, 0, 0, 0, 0, 0]; m.nat = hh(m.id + "nat") % 25; } if (!m.ev) m.ev = [0, 0, 0, 0, 0, 0]; if (m.nat === undefined) m.nat = 0; if (G && m.xp < xpDo(m.lvl, G.xg)) m.xp = xpDo(m.lvl, G.xg); return m; };
+export const uzup = (m) => { const G = GAT[m.id]; if (!m.iv) { m.iv = SC.map((_, i) => hh(m.id + "iv" + i + (m.aw || 0)) % 32); m.ev = [0, 0, 0, 0, 0, 0]; m.nat = hh(m.id + "nat") % 25; } if (!m.ev) m.ev = [0, 0, 0, 0, 0, 0]; if (m.nat === undefined) m.nat = 0; if (!m.ab && G) m.ab = G.ab[hh(m.id + "ab") % 2]; if (m.item === undefined) m.item = null; if (G && m.xp < xpDo(m.lvl, G.xg)) m.xp = xpDo(m.lvl, G.xg); return m; };
 /* statystyki na poziomie L: wzor z gier z serii (IV 0-31, EV do 252, charakter +-10%); awans podnosi baze o 12% */
 export const staty = (m) => { const g = GAT[m.id], k = 1 + 0.12 * (m.aw || 0); uzup(m); const u = Math.floor(m.nat / 5), d = m.nat % 5, o = {};
   SC.forEach((c, i) => { const b = Math.round(g.st[i] * k), base = Math.floor(((2 * b + m.iv[i] + Math.floor(m.ev[i] / 4)) * m.lvl) / 100); if (i === 0) o[c] = base + m.lvl + 10; else o[c] = Math.floor((base + 5) * (u === d ? 1 : NAT5[u] === c ? 1.1 : NAT5[d] === c ? 0.9 : 1)); });
@@ -114,9 +121,12 @@ export const PRZ = {
   cola: ["Cola", 50, "Leczy 15 kondycji i budzi. Pij w walce lub poza nią.", { heal: 15, cure: ["sen"] }], dzik: ["Dzik", 80, "Energetyk: Szybkość +1 w walce.", { buff: [["szy", 1]] }], monster: ["Monster", 110, "Energetyk: Siła +1 i Szybkość +1 w walce.", { buff: [["sil", 1], ["szy", 1]] }],
   papieros: ["Papierosy", 30, "Przerwa na fajkę: leczy mdłości i budzi, ale kosztuje 6 kondycji.", { cure: ["wym", "sen"], dmg: 6 }], snus: ["Snus", 40, "Siła +1, ale Zimna krew -1 w walce. Kosztuje 4 kondycji.", { buff: [["sil", 1], ["zim", -1]], dmg: 4 }], jednorazowka: ["Jednorazówka", 60, "Technika +1 i Szybkość +1 w walce, ale kosztuje 5 kondycji.", { buff: [["tec", 1], ["szy", 1]], dmg: 5 }],
   tabletka: ["Tabletka na żołądek", 150, "Leczy niestrawność i mdłości.", { cure: ["nie", "wym"] }], podpis: ["Podpis kierownika", 250, "Leczy zatwierdzenie.", { cure: ["zat"] }], mocna: ["Mocna kawa", 200, "Budzi ze snu.", { cure: ["sen"] }], masc: ["Maść na rączkę", 200, "Leczy rączkę.", { cure: ["rak"] }], apteczka: ["Apteczka", 500, "Leczy każdy status.", { cure: ["sen", "zat", "nie", "rak", "wym"] }],
+  kurs: ["Kurs uprawnień", 1800, "Awans pracownika o jeden szczebel (od poziomu 8 do pierwszego, od 20 do drugiego).", { evo: 1 }],
+  termos: ["Termos", 700, "Trzymany: co turę leczy 1/16 kondycji.", { hold: 1 }], rekawice: ["Rękawice robocze", 900, "Trzymane: ruchy fizyczne +10%.", { hold: 1 }], okulary: ["Okulary ochronne", 900, "Trzymane: ruchy techniczne +10%.", { hold: 1 }], szczkask: ["Szczęśliwy kask", 1000, "Trzymany: większa szansa na krytyk.", { hold: 1 }],
+  pas: ["Pas z narzędziami", 1200, "Trzymany: ruchy własnej specjalizacji +20%.", { hold: 1 }], baton: ["Baton energetyczny", 500, "Trzymany: raz leczy 30 kondycji, gdy zostanie poniżej połowy.", { hold: 1 }], karta: ["Karta premiowa", 1500, "Trzymana: pracownik zdobywa o 50% więcej PD.", { hold: 1 }],
   wiertarka_q: ["Zgubiona wiertarka", 0, "Wiertarka Heńka z magazynu.", { klucz: 1 }], kask_q: ["Kask Ireny", 0, "Kask z kanałów, Irena go szuka.", { klucz: 1 }]
 };
-export const SKLEP1 = ["umowa", "hotdog", "panini", "cola", "dzik", "tabletka", "podpis"], SKLEP2 = ["umowa", "premium", "u35", "szybka", "b2b", "pizza", "kebab", "mcd", "kfc", "monster", "dzik", "cola", "papieros", "snus", "jednorazowka", "urlop", "l4", "tabletka", "podpis", "mocna", "masc", "apteczka"];
+export const SKLEP1 = ["umowa", "hotdog", "panini", "cola", "dzik", "tabletka", "podpis"], SKLEP2 = ["umowa", "premium", "u35", "szybka", "b2b", "pizza", "kebab", "mcd", "kfc", "monster", "dzik", "cola", "papieros", "snus", "jednorazowka", "urlop", "l4", "tabletka", "podpis", "mocna", "masc", "apteczka", "kurs", "termos", "rekawice", "okulary", "szczkask", "pas", "baton", "karta"];
 export const ZADANIA = {
   start: ["Zatrudnij ich wszystkich", "Zatrudnij wszystkich 20 pracowników. Tymoteusz D. czeka w biurze."],
   wiertarka: ["Zgubiona wiertarka", "Heniek z hurtowni zgubił wiertarkę gdzieś na Drodze 1."],

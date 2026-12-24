@@ -1,8 +1,9 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=181";
-import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=181";
-import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=181";
-import { nowy, maxhp } from "./rek-game.js?v=181";
+import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=182";
+import { UM } from "./rek-dane.js?v=182";
+import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=182";
+import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=182";
+import { nowy, maxhp } from "./rek-game.js?v=182";
 const SK = Object.fromEntries(TYPY.map((t) => [t[0], t[3]])), KT = { f: "Fizyczny", t: "Techniczny", s: "Wsparcie" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
@@ -39,10 +40,6 @@ export function bitwa(C) {
       const barTo = async (mine) => { const m = mine ? me : foe, to = Math.max(0, m.hp) / maxhp(m); let cur = mine ? mD : eD; const st = (to - cur) / 14; for (let i = 0; i < 14; i++) { cur += st; if (mine) { mD = cur; rMe(); } else { eD = cur; rEn(); } await this.wait(18); } if (mine) { mD = to; rMe(); } else { eD = to; rEn(); } };
       const blink = async (mine) => { const s = mine ? mS : eS; for (let i = 0; i < 4; i++) { s.setVisible(false); await this.wait(60); s.setVisible(true); await this.wait(60); } };
       const lunge = async (mine) => { const s = mine ? mS : eS, x0 = s.x, dx = mine ? 14 : -14; await new Promise((r) => this.tweens.add({ targets: s, x: x0 + dx, duration: 90, yoyo: true, onComplete: r })); s.x = x0; };
-      /* wejscie do walki */
-      let trSp = null;
-      if (wild) { showFoe(); showMe(); await msg(GAT[foe.id].obcy ? `${this.nm(foe, true)}\nzagradza Ci drogę!` : `${this.nm(foe, true)}\npojawia się!\nMożna go zatrudnić!`); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
-      else { trSp = add(this.add.image(178, 41, duzaPostac(this, "trn_" + (o.trener.look || "x"), this.spec(o.trener.look), false)).setScale(0.85).setScrollFactor(0)); mS = add(this.add.image(66, 76, duzaPostac(this, "hb", HERO, true)).setScale(1.05).setScrollFactor(0)); eN.setText(""); mN.setText(""); await msg(`${o.nazwa}\nchce walczyć!`, 800); trSp.destroy(); await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 500); showFoe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); showMe(); }
       const wybor = async () => {
         let cur = 0; const box = pan(124, 112, 116, 48, 0xFFFFFF, 0x5A4B9A, 0xD8D0F0), its = ["WALKA", "TORBA", "EKIPA", "UCIEC"], tt = its.map((s, i) => this.tx(146 + (i % 2) * 48, 124 + Math.floor(i / 2) * 16, s, "gb", true, B)), cu = this.tx(136, 124, "▶", "gbr", true, B); dt.setText(this.safe("Co robi\n" + GAT[me.id].n.split(" ")[0].slice(0, 12) + "?"));
         const paint = () => { cu.x = 136 + (cur % 2) * 48; cu.y = 124 + Math.floor(cur / 2) * 16; }; paint(); const map = [0, 2, 1, 3];
@@ -58,6 +55,7 @@ export function bitwa(C) {
       const ustSt = async (d, st) => { if (!mozeSt(d, st)) return false; ustaw(d, st); const n = nmA(d); await msg({ sen: `${n}\nzasypia!`, zat: `${n}\nczeka na zatwierdzenie!`, nie: `${n}\ndostaje niestrawności!`, rak: `${n}\nporanił sobie rączkę!` }[st], 700); (d === me ? rMe : rEn)(); return true; };
       const ustWym = async (d) => { if (d.vol.conf > 0) return false; d.vol.conf = rnd2(2, 5); await msg(`${nmA(d)}\nzbiera się na wymioty!`, 700); (d === me ? rMe : rEn)(); return true; };
       const zmCecha = async (m, c, n) => { const dl = zmien(m, c, n), nn = nmA(m); if (!dl) return msg(`${nn}\n${CECHY[c]} nie może już ${n > 0 ? "wzrosnąć" : "spaść"}!`, 600); await msg(`${nn}\n${CECHY[c]} ${n >= 2 ? "mocno wzrasta" : n > 0 ? "wzrasta" : n <= -2 ? "mocno maleje" : "maleje"}!`, 600); };
+      const wejscie = async (m, o) => { if (m.ab === "strach" && o.hp > 0) { await msg(`${nmA(m)}\n(${UM.strach[0]})`, 500); await zmCecha(o, "sil", -1); } };
       const hpZmien = async (m, d) => { m.hp = Math.max(0, Math.min(maxhp(m), m.hp + d)); await barTo(m === me); };
       const ataka = async (a, d, mvI, mine) => {
         const mv = a.mv[mvI], k = mv[0], R = RUCH[k], fx = R[6] || {}, na = nmA(a); a.vol = a.vol || {}; d.vol = d.vol || {};
@@ -77,9 +75,9 @@ export function bitwa(C) {
           return;
         }
         const nh = fx.hits ? rnd2(fx.hits[0], fx.hits[1]) : 1; let tot = 0, ef = 1, crit = false;
-        for (let h = 0; h < nh && d.hp > 0; h++) { crit = krytyk(fx); const r = obrazenia(a, d, R, crit); ef = r.ef; if (!r.dm) break; tot += r.dm; this.snd("cios"); await blink(!mine); d.hp = Math.max(0, d.hp - r.dm); await barTo(!mine); }
+        for (let h = 0; h < nh && d.hp > 0; h++) { crit = krytyk(fx, a.item === "szczkask" ? 1 : 0, d); const r = obrazenia(a, d, R, crit); ef = r.ef; if (!r.dm) break; tot += r.dm; this.snd("cios"); await blink(!mine); d.hp = Math.max(0, d.hp - r.dm); await barTo(!mine); }
         if (nh > 1) await msg(`Trafił ${nh} razy!`, 500);
-        if (ef === 0) return msg("To nie ma żadnego efektu...", 800);
+        if (ef === 0) return msg((d.ab === "uziemienie" && R[1] === "ele") || (d.ab === "zwyz" && R[1] === "zie") ? `${nmA(d)}\n(${UM[d.ab][0]}) nie ma efektu!` : "To nie ma żadnego efektu...", 900);
         if (crit) await msg("Cios krytyczny!", 500); if (ef > 1) await msg("To bardzo skuteczne!", 600); else if (ef < 1) await msg("To mało skuteczne...", 600);
         if (fx.recoil && tot) { await hpZmien(a, -Math.max(1, Math.floor(tot * fx.recoil))); await msg(`${na}\ncierpi od odrzutu!`, 600); }
         if (fx.drain && tot) { await hpZmien(a, Math.max(1, Math.floor(tot * fx.drain))); await msg(`${na}\nodzyskuje siły!`, 600); }
@@ -91,7 +89,7 @@ export function bitwa(C) {
           if (fx.stg && Math.random() * 100 < p) for (const [c, n] of fx.stg) await zmCecha(fx.on ? a : d, c, n);
         }
       };
-      const koniecTury = async (m) => { if (m.hp <= 0) return; m.vol = m.vol || {}; if (m.st === "nie") { await msg(`${nmA(m)}\ncierpi na niestrawność!`, 500); await blink(m === me); await hpZmien(m, -Math.max(1, Math.floor(maxhp(m) / 8))); } else if (m.st === "rak") { await msg(`${nmA(m)}\nboli rączka!`, 500); await blink(m === me); await hpZmien(m, -Math.max(1, Math.floor(maxhp(m) / 8))); } };
+      const koniecTury = async (m) => { if (m.hp <= 0) return; m.vol = m.vol || {}; if ((m.ab === "kawa" || m.item === "termos") && m.hp < maxhp(m)) { await hpZmien(m, Math.max(1, Math.floor(maxhp(m) / 16))); await msg(`${nmA(m)}\nodzyskuje trochę sił (${m.item === "termos" && m.ab !== "kawa" ? "Termos" : UM.kawa[0]}).`, 500); } if (m.item === "baton" && m.hp > 0 && m.hp <= maxhp(m) / 2) { m.item = null; await hpZmien(m, 30); await msg(`${nmA(m)}\nzjada Baton energetyczny!`, 600); } if (m.st === "nie") { await msg(`${nmA(m)}\ncierpi na niestrawność!`, 500); await blink(m === me); await hpZmien(m, -Math.max(1, Math.floor(maxhp(m) / 8))); } else if (m.st === "rak") { await msg(`${nmA(m)}\nboli rączka!`, 500); await blink(m === me); await hpZmien(m, -Math.max(1, Math.floor(maxhp(m) / 8))); } };
       const wrog = (f) => {
         const L = f.mv.map((m, i) => [m, i]).filter(([m]) => m[1] > 0); if (!L.length) return -1;
         const w = L.map(([m]) => { const R = RUCH[m[0]], fx = R[6] || {}; if (R[2]) { const ef = mnozG(R[1], GAT[me.id]); return Math.max(0.05, R[2] * ef * (GAT[f.id].t === R[1] || GAT[f.id].t2 === R[1] ? 1.3 : 1) * (R[3] / 100)); }
@@ -108,6 +106,12 @@ export function bitwa(C) {
           if ((me.aw || 0) < 2 && me.lvl >= POZ_AWANS[me.aw || 0]) { const old = tytul(me), b2 = staty(me); me.aw = (me.aw || 0) + 1; const a2 = staty(me); me.hp += a2.kon - b2.kon; await msg(`Co?! ${GAT[me.id].n} (${old}) awansuje!`, 900); showMe(); await flash(); await msg(`Teraz to: ${tytul(me)}!`, 1000); }
         }
       };
+      const intro = async () => {
+      let trSp = null;
+      if (wild) { showFoe(); showMe(); await msg(GAT[foe.id].obcy ? `${this.nm(foe, true)}\nzagradza Ci drogę!` : `${this.nm(foe, true)}\npojawia się!\nMożna go zatrudnić!`); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
+      else { trSp = add(this.add.image(178, 41, duzaPostac(this, "trn_" + (o.trener.look || "x"), this.spec(o.trener.look), false)).setScale(0.85).setScrollFactor(0)); mS = add(this.add.image(66, 76, duzaPostac(this, "hb", HERO, true)).setScale(1.05).setScrollFactor(0)); eN.setText(""); mN.setText(""); await msg(`${o.nazwa}\nchce walczyć!`, 800); trSp.destroy(); await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 500); showFoe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); showMe(); }
+      await wejscie(me, foe); await wejscie(foe, me); };
+      await intro();
       let wynik = null;
       while (!wynik) {
         const a = await wybor(); let akcja = null;
@@ -120,7 +124,7 @@ export function bitwa(C) {
         } else { if (!wild) { await msg("Przed rekruterem nie ma ucieczki!", 800); continue; } akcja = { t: "ucieczka" }; }
         /* kolejnosc: wszystko poza atakiem jest pierwsze */
         let wrogMa = true; me.vol = me.vol || {}; foe.vol = foe.vol || {}; me.vol.flinch = false; foe.vol.flinch = false;
-        if (akcja.t === "zmiana") { await msg(`Wracaj, ${this.nm(me)}!`, 400); me = reset(S.party[akcja.i]); showMe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
+        if (akcja.t === "zmiana") { await msg(`Wracaj, ${this.nm(me)}!`, 400); me = reset(S.party[akcja.i]); showMe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); await wejscie(me, foe); }
         else if (akcja.t === "buff") { const P = PRZ[akcja.k][3]; S.items[akcja.k]--; await msg(`${GAT[me.id].n.split(" ")[0]}: ${PRZ[akcja.k][0]}!`, 600); for (const [c, n] of P.buff) await zmCecha(me, c, n); if (P.dmg) { me.hp = Math.max(1, me.hp - P.dmg); await barTo(true); } }
         else if (akcja.t === "lek") { const m = S.party[akcja.i], P = PRZ[akcja.k][3], was = m.hp; S.items[akcja.k]--; if (P.cure) { if (P.cure.includes(m.st)) m.st = null; if (P.cure.includes("wym") && m.vol) m.vol.conf = 0; if (P.dmg) m.hp = Math.max(1, m.hp - P.dmg); if (P.heal) m.hp = Math.min(maxhp(m), m.hp + P.heal); if (m === me) { rMe(); await barTo(true); } await msg(`${GAT[m.id].n}\nczuje się lepiej!`, 800); } else { if (P.revive) m.hp = Math.floor(maxhp(m) * P.revive); else m.hp = Math.min(maxhp(m), m.hp + P.heal); await msg(`${GAT[m.id].n} odzyskuje siły!\n(+${m.hp - was} kondycji)`, 800); if (m === me) await barTo(true); } }
         else if (akcja.t === "umowa") {
@@ -137,13 +141,13 @@ export function bitwa(C) {
         if (wynik == null) { await koniecTury(me); await koniecTury(foe); } turn++;
         /* po turze */
         if (foe.hp <= 0) {
-          await msg(wild ? `${this.nm(foe, true)}\nnie daje rady!` : `${this.nm(foe)} nie daje rady!`, 800); await new Promise((r) => this.tweens.add({ targets: eS, y: eS.y + 30, alpha: 0, duration: 350, onComplete: r })); { const Gf = GAT[foe.id], xp = Math.max(1, Math.floor((Gf.bx * foe.lvl) / 7 * (wild ? 1 : 1.5))), ei = SC.indexOf(Gf.ev), tot = (me.ev || []).reduce((x, y) => x + y, 0); if (ei >= 0 && me.ev && me.ev[ei] < 252 && tot < 510) me.ev[ei] += 1 + (foe.aw || 0); await dodajXp(xp); }
-          foeI++; if (foeI >= o.foe.length) { wynik = "wygrana"; break; } foe = reset(o.foe[foeI]); S.seen[foe.id] = 1; await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 600); showFoe();
+          await msg(wild ? `${this.nm(foe, true)}\nnie daje rady!` : `${this.nm(foe)} nie daje rady!`, 800); await new Promise((r) => this.tweens.add({ targets: eS, y: eS.y + 30, alpha: 0, duration: 350, onComplete: r })); { const Gf = GAT[foe.id], xp = Math.max(1, Math.floor((Gf.bx * foe.lvl) / 7 * (wild ? 1 : 1.5) * (me.ab === "doswiadczony" ? 1.2 : 1) * (me.item === "karta" ? 1.5 : 1))), ei = SC.indexOf(Gf.ev), tot = (me.ev || []).reduce((x, y) => x + y, 0); if (ei >= 0 && me.ev && me.ev[ei] < 252 && tot < 510) me.ev[ei] += 1 + (foe.aw || 0); await dodajXp(xp); }
+          foeI++; if (foeI >= o.foe.length) { wynik = "wygrana"; break; } foe = reset(o.foe[foeI]); S.seen[foe.id] = 1; await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 600); showFoe(); await wejscie(foe, me);
         }
         if (me.hp <= 0) {
           await msg(`${this.nm(me)} jest\nnieprzytomny!`, 900); await new Promise((r) => this.tweens.add({ targets: mS, y: mS.y + 30, alpha: 0, duration: 350, onComplete: r }));
           if (!S.party.some((m) => m.hp > 0)) { wynik = "przegrana"; break; }
-          let i = -1; while (i < 0 || S.party[i].hp <= 0) i = await wybTeam(true); me = reset(S.party[i]); showMe(); await msg(`Naprzód, ${this.nm(me)}!`, 500);
+          let i = -1; while (i < 0 || S.party[i].hp <= 0) i = await wybTeam(true); me = reset(S.party[i]); showMe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); await wejscie(me, foe);
         }
       }
       B.destroy(); this.mode = "swiat"; this.cam.setBackgroundColor(PAL.dk);

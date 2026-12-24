@@ -1,7 +1,8 @@
 // Rekruter: menu glowne, kadry, torba, katalog, karta, zadania, sklep, dzwieki (wlasne, generowane).
-import { GAT, KADRA, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=181";
-import { PAL } from "./rek-gfx.js?v=181";
-import { maxhp } from "./rek-game.js?v=181";
+import { UM } from "./rek-dane.js?v=182";
+import { GAT, KADRA, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=182";
+import { PAL } from "./rek-gfx.js?v=182";
+import { maxhp } from "./rek-game.js?v=182";
 let ac = null, wl = true;
 export const dzwiekWl = (v) => { if (v !== undefined) wl = v; return wl; };
 const NUT = { klik: [[880, 0.04]], ok: [[660, 0.05], [990, 0.07]], zle: [[200, 0.12]], krok: [[140, 0.025]], cios: [[220, 0.05], [120, 0.09]], awans: [[523, 0.1], [659, 0.1], [784, 0.1], [1046, 0.2]], hura: [[523, 0.1], [659, 0.1], [784, 0.1], [659, 0.08], [784, 0.08], [1046, 0.3]], wal: [[392, 0.12], [330, 0.12], [392, 0.12], [494, 0.2]] };
@@ -27,7 +28,7 @@ export function menu(C) {
     async kadry() {
       const S = this.S; for (;;) {
         const it = this.lista(S.party); it.push([`REZERWA (${S.res.length})`]); const i = await this.menu({ items: it, x: 16, y: 6, vis: Math.min(8, it.length) }); if (i < 0) return; if (i === S.party.length) { await this.rezerwa(); continue; }
-        const j = await this.menu({ items: ["DANE", "NA POCZATEK", "DO REZERWY", "ANULUJ"], x: 108, y: 60, vis: 4 }); if (j === 0) await this.dane(S.party[i]); else if (j === 1) { const m = S.party.splice(i, 1)[0]; S.party.unshift(m); } else if (j === 2) { if (S.party.length < 2) await this.say("Musisz mieć w drużynie co najmniej jednego pracownika!", 0); else S.res.push(S.party.splice(i, 1)[0]); }
+        const pm = S.party[i], j = await this.menu({ items: ["DANE", "NA POCZATEK", "DO REZERWY", ...(pm.item ? ["ODBIERZ PRZEDMIOT"] : []), "ANULUJ"], x: 80, y: 50, vis: pm.item ? 5 : 4 }); if (j === 3 && pm.item) { S.items[pm.item] = (S.items[pm.item] || 0) + 1; await this.say(`${GAT[pm.id].n} oddaje: ${PRZ[pm.item][0]}.`, 700); pm.item = null; continue; } if (j === 0) await this.dane(S.party[i]); else if (j === 1) { const m = S.party.splice(i, 1)[0]; S.party.unshift(m); } else if (j === 2) { if (S.party.length < 2) await this.say("Musisz mieć w drużynie co najmniej jednego pracownika!", 0); else S.res.push(S.party.splice(i, 1)[0]); }
       }
     },
     async rezerwa() {
@@ -36,8 +37,8 @@ export function menu(C) {
     async dane(m) {
       const G = GAT[m.id], s = staty(m), c = this.add.container(0, 0).setDepth(1300).setScrollFactor(0); this.box(0, 0, 240, 160, "#fff", c); c.add(this.add.image(40, 44, this.por(m.id, m.aw, false)).setScale(0.8).setScrollFactor(0));
       const T = (x, y, s2, f = "gb") => this.tx(x, y, this.safe(s2), f, true, c); T(82, 6, G.n.slice(0, 15)); T(82, 17, G.fach.slice(0, 18), "gbm"); T(82, 28, `Lv${m.lvl} ${typNaz(G, 1)}`); T(82, 39, `Kond ${m.hp}/${s.kon}`); T(82, 50, `PD ${Math.max(0, m.xp - xpDo(m.lvl, G.xg))}/${xpDo(m.lvl + 1, G.xg) - xpDo(m.lvl, G.xg)}`);
-      T(8, 76, `Sil ${s.sil} Wyt ${s.wyt} Tec ${s.tec}`); T(8, 86, `Zim ${s.zim} Szy ${s.szy}`); T(8, 66, `${natNaz(m.nat)} (${natOpis(m.nat)})`, "gbm"); if (m.st) T(130, 86, STAT[m.st], "gbr");
-      m.mv.forEach(([k, pp], i) => { T(8, 100 + i * 12, RUCH[k][0].slice(0, 19)); T(176, 100 + i * 12, `PP${pp}/${RUCH[k][4]}`, "gbm"); }); await this.waitKey(); c.destroy();
+      T(8, 76, `Sil ${s.sil} Wyt ${s.wyt} Tec ${s.tec}`); T(8, 86, `Zim ${s.zim} Szy ${s.szy}`); T(8, 66, `${natNaz(m.nat)} (${natOpis(m.nat)})`, "gbm"); if (m.st) T(150, 86, STAT[m.st], "gbr"); T(8, 96, `${UM[m.ab || "kask"][0].slice(0, 24)}${m.item ? " / " + PRZ[m.item][0].slice(0, 12) : ""}`, "gby");
+      m.mv.forEach(([k, pp], i) => { T(8, 108 + i * 12, RUCH[k][0].slice(0, 19)); T(176, 108 + i * 12, `PP${pp}/${RUCH[k][4]}`, "gbm"); }); await this.waitKey(); c.destroy();
     },
     async katalog() {
       const S = this.S, it = KADRA.map((g, i) => [`${String(i + 1).padStart(2, "0")} ${S.hired[g.id] ? g.n : S.seen[g.id] ? g.n : "-----"}`, S.hired[g.id] ? "★" : S.seen[g.id] ? "·" : ""]); await this.say(`Zatrudnieni: ${this.hiredN()}/20.\n★ zatrudniony   · widziany`, 0);
@@ -46,7 +47,9 @@ export function menu(C) {
     async torba() {
       const S = this.S; for (;;) {
         const ks = Object.keys(PRZ).filter((k) => (S.items[k] || 0) > 0); if (!ks.length) { await this.say("Torba jest pusta.", 700); return; } const j = await this.menu({ items: ks.map((k) => [PRZ[k][0], "x" + S.items[k]]), x: 24, y: 6, vis: Math.min(8, ks.length) }); if (j < 0) return; const k = ks[j], P = PRZ[k][3];
-        if (P.buff) await this.say("Tego używa się w walce.", 700);
+        if (P.hold) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const mm = S.party[i]; const old = mm.item; if (old) S.items[old] = (S.items[old] || 0) + 1; mm.item = k; S.items[k]--; snd("ok"); await this.say(old ? `${GAT[mm.id].n} odkłada: ${PRZ[old][0]}\ni bierze: ${PRZ[k][0]}.` : `${GAT[mm.id].n} bierze:\n${PRZ[k][0]}.`, 800); }
+        else if (P.evo) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const mm = S.party[i], need = [8, 20][mm.aw || 0]; if ((mm.aw || 0) >= 2) { await this.say("Ten pracownik jest już na szczycie.", 700); continue; } if (mm.lvl < need) { await this.say(`Za wcześnie: potrzeba poziomu ${need}.`, 900); continue; } const old = tytul(mm), b2 = staty(mm); mm.aw = (mm.aw || 0) + 1; const a2 = staty(mm); mm.hp += a2.kon - b2.kon; S.items[k]--; snd("hura"); await this.say([`Co?! ${GAT[mm.id].n} (${old}) zdaje egzamin!`, `Teraz to: ${tytul(mm)}!`], 800); }
+        else if (P.buff) await this.say("Tego używa się w walce.", 700);
         else if ((P.heal && !P.cure) || P.revive) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const m = S.party[i]; if (P.revive ? m.hp > 0 : m.hp <= 0 || m.hp >= maxhp(m)) { await this.say("To nic by nie dało.", 600); continue; } S.items[k]--; const was = m.hp; m.hp = P.revive ? Math.floor(maxhp(m) * P.revive) : Math.min(maxhp(m), m.hp + P.heal); snd("ok"); await this.say(`${GAT[m.id].n} odzyskuje siły! (+${m.hp - was})`, 700); }
         else if (P.cure) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const m = S.party[i]; const nc = (m.st && P.cure.includes(m.st)) || (P.cure.includes("wym") && m.vol && m.vol.conf > 0), nh = P.heal && m.hp > 0 && m.hp < maxhp(m); if (m.hp <= 0 || !(nc || nh)) { await this.say("To nic by nie dało.", 600); continue; } if (P.cure.includes(m.st)) m.st = null; if (P.cure.includes("wym") && m.vol) m.vol.conf = 0; if (P.dmg) m.hp = Math.max(1, m.hp - P.dmg); if (P.heal) m.hp = Math.min(maxhp(m), m.hp + P.heal); S.items[k]--; snd("ok"); await this.say(`${GAT[m.id].n} czuje się lepiej!`, 700); }
         else await this.say(P.ball ? "Umowy używa się w walce z wolnym pracownikiem." : PRZ[k][2], 0);

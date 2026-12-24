@@ -1,15 +1,15 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=181";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=181";
-import { MAPY, START } from "./rek-maps.js?v=181";
-import { bitwa } from "./rek-bitwa.js?v=181";
-import { menu } from "./rek-menu.js?v=181";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=182";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=182";
+import { MAPY, START } from "./rek-maps.js?v=182";
+import { bitwa } from "./rek-bitwa.js?v=182";
+import { menu } from "./rek-menu.js?v=182";
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const rc = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 export const nowy = (id, lvl, aw = 0) => {
-  const G = GAT[id], r = (n) => Math.floor(Math.random() * n), m = { id, lvl, aw, xp: xpDo(lvl, G.xg), hp: 1, mv: [], iv: SC.map(() => r(32)), ev: [0, 0, 0, 0, 0, 0], nat: r(25), st: null }, ks = [];
+  const G = GAT[id], r = (n) => Math.floor(Math.random() * n), m = { id, lvl, aw, xp: xpDo(lvl, G.xg), hp: 1, mv: [], iv: SC.map(() => r(32)), ev: [0, 0, 0, 0, 0, 0], nat: r(25), st: null, ab: G.ab[r(2)], item: null }, ks = [];
   uczy(G).forEach(([l, k]) => { if (l <= lvl && !ks.includes(k)) ks.push(k); }); let L = ks.slice(-4); if (!L.some((k) => RUCH[k][2] > 0)) { const d = ks.find((k) => RUCH[k][2] > 0); if (d) L = [d, ...L.slice(1)]; }
   m.mv = L.map((k) => [k, RUCH[k][4]]); m.hp = staty(m).kon; return m;
 };
@@ -261,7 +261,7 @@ export function uruchom(parent, hooks) {
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=181)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=181").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=181"; })).catch(() => {});
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=182)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=182").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=182"; })).catch(() => {});
   ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => artL).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, axis2: (x, y) => { const s = sc(); if (s) s.axis2 = { x, y }; }, save: () => { const s = sc(); if (s && s.zapis) s.zapis(true); }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
