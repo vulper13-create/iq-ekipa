@@ -1,8 +1,8 @@
 // Rekruter: menu glowne, kadry, torba, katalog, karta, zadania, sklep, dzwieki (wlasne, generowane).
-import { UM } from "./rek-dane.js?v=202";
-import { GAT, KADRA, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=202";
-import { PAL } from "./rek-gfx.js?v=202";
-import { maxhp } from "./rek-game.js?v=202";
+import { UM } from "./rek-dane.js?v=203";
+import { GAT, KADRA, OBCY, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=203";
+import { PAL } from "./rek-gfx.js?v=203";
+import { maxhp } from "./rek-game.js?v=203";
 let ac = null, wl = true;
 export const dzwiekWl = (v) => { if (v !== undefined) wl = v; return wl; };
 const NUT = { drzwi: [[160, 0.07], [120, 0.1]], klik: [[880, 0.04]], ok: [[660, 0.05], [990, 0.07]], zle: [[200, 0.12]], krok: [[140, 0.025]], cios: [[220, 0.05], [120, 0.09]], awans: [[523, 0.1], [659, 0.1], [784, 0.1], [1046, 0.2]], hura: [[523, 0.1], [659, 0.1], [784, 0.1], [659, 0.08], [784, 0.08], [1046, 0.3]], wal: [[392, 0.12], [330, 0.12], [392, 0.12], [494, 0.2]] };
@@ -41,8 +41,17 @@ export function menu(C) {
       m.mv.forEach(([k, pp], i) => { T(8, 108 + i * 12, RUCH[k][0].slice(0, 19)); T(176, 108 + i * 12, `PP${pp}/${RUCH[k][4]}`, "gbm"); }); await this.waitKey(); c.destroy();
     },
     async katalog() {
-      const S = this.S, it = KADRA.map((g, i) => [`${String(i + 1).padStart(2, "0")} ${S.hired[g.id] ? g.n : S.seen[g.id] ? g.n : "-----"}`, S.hired[g.id] ? "★" : S.seen[g.id] ? "·" : ""]); await this.say(`Zatrudnieni: ${this.hiredN()}/20.\n★ zatrudniony   · widziany`, 0);
-      const i = await this.menu({ items: it, x: 16, y: 4, vis: 11 }); if (i >= 0 && (S.hired[KADRA[i].id] || S.seen[KADRA[i].id])) { const g = KADRA[i]; await this.say([`${g.n}. ${g.fach} (${typNaz(g)}).`, S.hired[g.id] ? "Zatrudniony w firmie IQ." : `Spotkasz go: ${{ droga: "na Drodze 1", las: "w Lesie Skrzatów", jask: "w Kanałach pod miastem" }[g.pula]}.`], 0); }
+      const S = this.S, nO = OBCY.filter((g) => S.seen[g.id]).length;
+      for (let c = 0; ;) {
+        c = await this.menu({ items: [[`PRACOWNICY IQ ${this.hiredN()}/${KADRA.length}`], [`KONKURENCJA ${nO}/${OBCY.length}`]], x: 40, y: 40, vis: 2, cur: c }); if (c < 0) return;
+        const L = c === 0 ? KADRA : OBCY; let cur = 0;
+        await this.say(c === 0 ? `Zatrudnieni: ${this.hiredN()}/${KADRA.length}.\n* zatrudniony   o widziany` : `Ludzie konkurencji: ${nO}/${OBCY.length}.\nNie da się ich zatrudnić.\nKażdy ma swój stały typ.`, 0);
+        for (;;) {
+          const it = L.map((g, i) => [`${String(i + 1).padStart(2, "0")} ${S.hired[g.id] || S.seen[g.id] ? g.n : "-----"}`, S.hired[g.id] ? "*" : S.seen[g.id] ? "o" : "", S.hired[g.id] || S.seen[g.id] ? "t_" + g.t : null]);
+          const i = await this.menu({ items: it, x: 16, y: 4, vis: 11, cur }); if (i < 0) break; cur = i; const g = L[i];
+          if (S.hired[g.id] || S.seen[g.id]) await this.say(c === 0 ? [`${g.n}. ${g.fach} (${typNaz(g)}).`, S.hired[g.id] ? "Zatrudniony w firmie IQ." : `Spotkasz go: ${{ droga: "na Drodze 1", las: "w Lesie Skrzatów", jask: "w Kanałach pod miastem" }[g.pula]}.`] : [`${g.n}. ${g.fach} (${typNaz(g)}).`, "Pracuje u konkurencji. Nie da się go zatrudnić."], 0);
+        }
+      }
     },
     async torba() {
       const S = this.S; for (;;) {
