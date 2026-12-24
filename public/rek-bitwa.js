@@ -1,9 +1,9 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=196";
-import { UM } from "./rek-dane.js?v=196";
-import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=196";
-import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=196";
-import { nowy, maxhp, IK } from "./rek-game.js?v=196";
+import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=197";
+import { UM } from "./rek-dane.js?v=197";
+import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=197";
+import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=197";
+import { nowy, maxhp, IK } from "./rek-game.js?v=197";
 const SK = Object.fromEntries(TYPY.map((t) => [t[0], t[3]])), KT = { f: "Fizyczny", t: "Techniczny", s: "Wsparcie" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
@@ -20,7 +20,7 @@ export function bitwa(C) {
       const S = this.S, wild = !!o.wild, scene = this; this.mode = "bitwa"; S.party.forEach((m) => reset(m)); let foeI = 0, foe = reset(o.foe[0]); let turn = 0; S.seen[foe.id] = 1; let me = S.party.find((m) => m.hp > 0), tries = 0;
       const B = this.add.container(0, 0).setDepth(1050).setScrollFactor(0), add = (x) => { B.add(x); return x; };
       const flash = async () => { const f = add(this.add.rectangle(120, 80, 240, 160, 0xffffff).setScrollFactor(0)); for (let i = 0; i < 3; i++) { f.setAlpha(1); await this.wait(70); f.setAlpha(0); await this.wait(70); } f.destroy(); };
-      const BGM = { wawer: 3, droga1: 6, las: 7, jask: 5, miasto: 2 }, bgn = "bg" + (this.M.bg !== undefined ? this.M.bg : BGM[this.S.map] ?? 0), bgk = await new Promise((res) => { const key = "bgn_" + bgn; if (this.textures.exists(key)) return res(key); const im = new Image(); im.onload = () => { this.textures.addImage(key, im); res(key); }; im.onerror = () => res(null); im.src = `bgn/${bgn}.png?v=196`; });
+      const BGM = { wawer: 3, droga1: 6, las: 7, jask: 5, miasto: 2 }, bgn = "bg" + (this.M.bg !== undefined ? this.M.bg : BGM[this.S.map] ?? 0), bgk = await new Promise((res) => { const key = "bgn_" + bgn; if (this.textures.exists(key)) return res(key); const im = new Image(); im.onload = () => { this.textures.addImage(key, im); res(key); }; im.onerror = () => res(null); im.src = `bgn/${bgn}.png?v=197`; });
       if (bgk) { const im = this.add.image(0, -40, bgk).setOrigin(0).setScrollFactor(0); add(im); }
       const bg = this.add.graphics().setScrollFactor(0); if (bgk) bg.setVisible(false); bg.fillStyle(0xD6EDB8, 1); bg.fillRect(0, 0, 240, 160); bg.fillStyle(0xE6F5CE, 1); for (let y = 0; y < 112; y += 6) bg.fillRect(0, y, 240, 3); bg.fillStyle(0xA9D77C, 1); bg.fillRect(0, 70, 240, 42); bg.fillStyle(0xB8E08C, 1); for (let y = 72; y < 112; y += 6) bg.fillRect(0, y, 240, 2); bg.fillStyle(0x6DB04E, 1); bg.fillEllipse(172, 70, 112, 20); bg.fillStyle(0x9ED672, 1); bg.fillEllipse(172, 68, 104, 16); bg.fillStyle(0x6DB04E, 1); bg.fillEllipse(58, 108, 118, 22); bg.fillStyle(0x9ED672, 1); bg.fillEllipse(58, 106, 110, 18); add(bg);
       await flash();
@@ -33,7 +33,7 @@ export function bitwa(C) {
       const rEn = () => { eN.setText(this.safe(this.nm(foe).slice(0, 9))); const l = "Lv" + foe.lvl; eL.setText(l); eL.x = 114 - 8 * l.length; bar(eb, 38, 32, 74, eD); tags(); };
       const rMe = () => { tags(); const s = staty(me); mN.setText(this.safe(this.nm(me).slice(0, 9))); const l = "Lv" + me.lvl; mL.setText(l); mL.x = 230 - 8 * l.length; bar(mb2, 154, 91, 74, mD); const tx2 = `${Math.max(0, me.hp)}/${s.kon}`; mT.setText(tx2); mT.x = 230 - 8 * tx2.length; const xg = GAT[me.id].xg, a = me.xp - xpDo(me.lvl, xg), b = xpDo(me.lvl + 1, xg) - xpDo(me.lvl, xg); xb.clear(); xb.fillStyle(0x303848, 1); xb.fillRect(130, 108, 98, 3); xb.fillStyle(0x40B0F8, 1); xb.fillRect(131, 108, Math.round(96 * Math.max(0, Math.min(1, a / b))), 2); };
       const showFoe = () => { if (eS) eS.destroy(); eS = add(this.add.image(178, 41, this.por(foe.id, foe.aw, false)).setScale(0.85).setScrollFactor(0)); eD = foe.hp / maxhp(foe); rEn(); };
-      const showMe = () => { if (mS) mS.destroy(); mS = add(this.add.image(66, 76, this.por(me.id, me.aw, true)).setScale(1.05).setScrollFactor(0)); mD = me.hp / maxhp(me); rMe(); };
+      const showMe = () => { if (mS) mS.destroy(); mS = add(this.add.image(62, 98, this.por(me.id, me.aw, true)).setScale(1.4).setScrollFactor(0)); mD = me.hp / maxhp(me); rMe(); };
       const pan = (x, y, w, h, bgc, brd, brd2) => { const g = this.add.graphics().setScrollFactor(0); g.fillStyle(brd, 1); g.fillRect(x, y, w, h); g.fillStyle(brd2, 1); g.fillRect(x + 2, y + 2, w - 4, h - 4); g.fillStyle(bgc, 1); g.fillRect(x + 4, y + 4, w - 8, h - 8); add(g); return g; };
       const dlg = pan(0, 112, 240, 48, 0x3F6E80, 0x2A4654, 0xF0F0F4), dt = this.tx(12, 122, "", "gbw", true, B);
       const msg = async (t, auto = 700) => { const s = this.wrap(this.safe(t), 26).slice(0, 3).join("\n"); let i = 0, full = false; const h = this.pushUI({ key: (k) => { if (k === "a" || k === "b") full = true; } }); while (i < s.length && !full) { i++; dt.setText(s.slice(0, i)); await this.wait(14); } dt.setText(s); this.popUI(h); if (auto) await this.wait(auto); else { const ar = this.tx(224, 146, "▼", "gbr", true, B); await this.waitKey(); ar.destroy(); } };
@@ -109,7 +109,7 @@ export function bitwa(C) {
       const intro = async () => {
       let trSp = null;
       if (wild) { showFoe(); showMe(); await msg(GAT[foe.id].obcy ? `${this.nm(foe, true)}\nzagradza Ci drogę!` : `${this.nm(foe, true)}\npojawia się!\nMożna go zatrudnić!`); await msg(`Naprzód, ${this.nm(me)}!`, 500); }
-      else { trSp = add(this.add.image(178, 41, duzaPostac(this, "trn_" + (o.trener.look || "x"), this.spec(o.trener.look), false)).setScale(0.85).setScrollFactor(0)); mS = add(this.add.image(66, 76, duzaPostac(this, "hb", HERO, true)).setScale(1.05).setScrollFactor(0)); eN.setText(""); mN.setText(""); await msg(`${o.nazwa}\nchce walczyć!`, 800); trSp.destroy(); await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 500); showFoe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); showMe(); }
+      else { trSp = add(this.add.image(178, 41, duzaPostac(this, "trn_" + (o.trener.look || "x"), this.spec(o.trener.look), false)).setScale(0.85).setScrollFactor(0)); mS = add(this.add.image(62, 98, duzaPostac(this, "hb", HERO, true)).setScale(1.4).setScrollFactor(0)); eN.setText(""); mN.setText(""); await msg(`${o.nazwa}\nchce walczyć!`, 800); trSp.destroy(); await msg(`${o.nazwa} wysyła:\n${this.nm(foe)}!`, 500); showFoe(); await msg(`Naprzód, ${this.nm(me)}!`, 500); showMe(); }
       await wejscie(me, foe); await wejscie(foe, me); };
       await intro();
       let wynik = null;
