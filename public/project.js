@@ -1,9 +1,9 @@
 // Projekty wykonawcze: wczytanie calego PDF, podzial na czesci (project-scan.js), wyszukiwarka i przegladarka rysunkow.
 // Plik i wynik podzialu zostaja w telefonie (IndexedDB "iqProj"). Wspolny dostep wlaczy dopiero docelowy serwer (project-share.js).
-import { scan, CATS, ROLES, fold, short } from "./project-scan.js?v=131";
-import { openView } from "./project-view.js?v=131";
-import { share } from "./project-share.js?v=131";
-import { card, edit, live, catsOf, count } from "./project-edit.js?v=131";
+import { scan, CATS, ROLES, fold, short } from "./project-scan.js?v=132";
+import { openView } from "./project-view.js?v=132";
+import { share } from "./project-share.js?v=132";
+import { card, edit, live, catsOf, count } from "./project-edit.js?v=132";
 const F = "'Plus Jakarta Sans',sans-serif", V = "./vendor/pdfjs/";
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("iqProj", 1); r.onupgradeneeded = () => { r.result.createObjectStore("m"); r.result.createObjectStore("f"); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const tx = async (st, mode, fn) => { const d = await idb(); try { return await new Promise((res, rej) => { const t = d.transaction(st, mode), q = fn(t); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error("idb")); }); } finally { d.close(); } };

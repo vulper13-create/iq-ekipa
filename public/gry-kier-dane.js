@@ -16,7 +16,7 @@ export const ZMIANA = 300, BOSS = 235;
 const BUD = [["w", "Wykopy"], ["b", "Blok w stanie surowym"], ["o", "Remont biura"], ["s", "Remont hali sklepowej"], ["f", "Remont fabryki"]];
 export const level = (n) => {
   const q = BUD[(n - 1) % 5], w = [["rob", 0], ["rob", 0], ["rob", 25], ["mob", 60], ["rob", 95], ["oko", 130], ["mob", n > 1 ? 160 : 999], ["oko", n > 1 ? 185 : 999], ["mat", n > 1 ? 205 : 270]]; for (let i = 1; i < Math.min(5, n); i++) w.push(["rob", i * 45]);
-  return { p: q[0], n: q[1] + (n > 5 ? " " + (1 + Math.floor((n - 1) / 5)) : ""), w: w.filter((e) => e[1] < 900).sort((a, b) => a[1] - b[1]), boss: n % 2 ? "tym" : "daw", kam: n === 1 ? 0 : Math.min(7, 2 + Math.floor(n / 2) + (n % 2 ? 0 : 1)), sp: 1 + Math.min(0.35, (n - 1) * 0.05) };
+  return { p: q[0], n: q[1] + (n > 5 ? " " + (1 + Math.floor((n - 1) / 5)) : ""), w: w.filter((e) => e[1] < 900).sort((a, b) => a[1] - b[1]), boss: Math.random() < 0.5 ? "tym" : "daw", kam: n === 1 ? 0 : Math.min(7, 2 + Math.floor(n / 2) + (n % 2 ? 0 : 1)), sp: 1 + Math.min(0.35, (n - 1) * 0.05) };
 };
 /* ile filmikow trzeba obejrzec do konca */
 export const goal = (n) => Math.min(18, 8 + n);
