@@ -1,6 +1,6 @@
 // Deszcz narzedzi: lap narzedzia do torby i pchaj robote do konca. Torbe wybiera sie przed gra: zolta jest szybka, czerwona wieksza, kazda premiuje swoja serie.
-import { confetti, burst, R, pick } from "./gry-rys.js?v=124";
-import { T, rzecz, rysTorby, TOR, miasto, tlo, ram, serce, ELK, HAK, PX } from "./gry-deszcz-pix.js?v=124";
+import { confetti, burst, R, pick } from "./gry-rys.js?v=125";
+import { T, rzecz, rysTorby, TOR, miasto, tlo, ram, serce, ELK, HAK, PX } from "./gry-deszcz-pix.js?v=125";
 export const styl = { o: "rgba(5,8,34,.62)", k: "background:#EAF2FF;border:4px solid #0B0A1E;border-radius:0;box-shadow:0 0 0 4px #2A3F9E,0 0 0 8px #0B0A1E;color:#14102A;max-width:312px", b: "border:3px solid #0B0A1E;border-radius:0;box-shadow:inset 0 -5px 0 rgba(11,10,30,.22),inset 0 4px 0 rgba(255,255,255,.35)", g: "background:#FFC51F;color:#14102A", z: "background:#FFFFFF;color:#14102A", c: "background:#2A3F9E;color:#fff", w: "background:#DE1F2E;color:#fff" };
 export const full = true;
 /* torba na cala gre */
