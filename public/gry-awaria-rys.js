@@ -1,6 +1,6 @@
 // Awaria w miescie: rysunki. Zimowa Warszawa z gory, bohater z przodu, ikony i spawanie z bliska.
-import { K, F, rr, ci, line, poly, tx, shade, R } from "./gry-rys.js?v=148";
-import { HERO } from "./gry-awaria-dane.js?v=148";
+import { K, F, rr, ci, line, poly, tx, shade, R } from "./gry-rys.js?v=149";
+import { HERO } from "./gry-awaria-dane.js?v=149";
 export const IC = {
   patch: (g) => { g.beginPath(); g.moveTo(-10, 7); g.bezierCurveTo(-14, -14, 14, 14, 10, -7); g.strokeStyle = K; g.lineWidth = 5.4; g.stroke(); g.strokeStyle = "#FFD23A"; g.lineWidth = 2.6; g.stroke(); rr(g, -14, 4, 8, 11, 2, "#2A78F0", 1.8); rr(g, 6, -15, 8, 11, 2, "#15935B", 1.8); },
   osl: (g) => { [-8, 0, 8].forEach((k, i) => { rr(g, k - 3, -12 + i * 2, 6, 22, 3, "#E8F4FA", 1.8); line(g, [[k, -8 + i * 2], [k, 6 + i * 2]], "#8A8F9C", 1.4); }); },
@@ -78,3 +78,19 @@ export const soft = (g) => new Proxy(g, { get(o, k) { const v = o[k]; return typ
 export const GP = { naw: "M12 3l7.5 17.500L12 16.500l-7.500 4z", wifi: "M3 9a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 16.700a3 3 0 0 1 4 0M12 20h.01M4 3l16 18", mouse: "M6 16a6 6 0 0 1 12 0v2H8a2 2 0 0 1-2-2zM8 11a3 3 0 1 1 3-3M18 18c3 0 3-4 1-5M9 15h.01", sig: "M5 20v-4M10 20v-8M15 20V8M20 20V4", pole: "M12 3v18M6 7h12M7 7v3M17 7v3M12 13l5 5", drop: "M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z", home: "M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5", dig: "M4 20h10M5 16h8v-5H7l-2 3zM13 12l4-7 4 4-2 6h-3", plus: "M12 5v14M5 12h14", serv: "M5 4h14v6H5zM5 14h14v6H5zM8 7h.01M8 17h.01", city: "M3 20V9h6v11M9 20V4h7v16M16 20v-9h5v9M12 8h1M12 12h1", tel: "M6 3h4l2 5-2.500 1.500a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z", ok: "M5 12.500l4.500 4.500L19 7.500", lock: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z", dom: "M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5", hurt: "M3 9l9-5 9 5v11H3zM8 20v-7h8v7M8 16.500h8", baza: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4", zab: "M4 9h16l-1.500 11h-13zM8 9a4 4 0 0 1 8 0", map: "M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z", stat: "M5 20v-7M12 20V5M19 20v-10M3 20h18", box: "M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9", bag: "M5 8h14v12H5zM9 8V5h6v3M5 13h14M12 12v2", send: "M4 12l16-8-6 16-3-7z", car: "M4 16v-4l2-5h12l2 5v4zM4 12h16M7.500 16v2M16.500 16v2", food: "M5 3v7a2 2 0 0 0 4 0V3M7 12v9M17 3c-2 1-3 4-3 7h3zM17 10v11", bed: "M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-8v5M6.500 11h.01", x: "M6 6l12 12M18 6L6 18", up: "M12 19V5M6 11l6-6 6 6", snow: "M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9", coin: "M12 8c4.400 0 7-1.300 7-2.800S16.400 2.500 12 2.500 5 3.700 5 5.200 7.600 8 12 8zM5 5.200v13.600c0 1.500 2.600 2.700 7 2.700s7-1.200 7-2.700V5.200M5 12c0 1.500 2.600 2.700 7 2.700s7-1.200 7-2.700", eye: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 5V2M12 22v-3M5 12H2M22 12h-3", help: "M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400M12 18h.01" };
 Object.keys(GP).forEach((k) => { GP[k] = GP[k].replace(/(\.\d)00/g, "$1"); }); const GLC = {}; export const GL = (k) => (GLC[k] = GLC[k] || new Path2D(GP[k] || GP.home));
 GP.back = "M15 5l-7 7 7 7"; GP.next = "M9 5l7 7-7 7"; GP.lista = "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"; GP.cel = "M12 3v4M12 17v4M3 12h4M17 12h4M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"; GP.czas = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2"; GP.menu = "M4 6h16M4 12h16M4 18h16";
+/* ikony sklepow: ta sama rodzina linii co reszta, rozmiar 24 */
+Object.assign(GP, {
+  rower: "M2.500 17a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0 -7 0M14.500 17a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0 -7 0M6 17l4-8h5l3 8M10 9l-1-2H7M15 9l-1-3h2.500",
+  emob: "M2 19a1.800 1.800 0 1 0 3.600 0a1.800 1.800 0 1 0 -3.600 0M17 19a1.800 1.800 0 1 0 3.600 0a1.800 1.800 0 1 0 -3.600 0M5.600 19h11.400M17 19L15 5h4M11 12l-2 3h3l-1 3",
+  skut: "M2 17a3.200 3.200 0 1 0 6.400 0a3.200 3.200 0 1 0 -6.400 0M15.600 17a3.200 3.200 0 1 0 6.400 0a3.200 3.200 0 1 0 -6.400 0M5.200 17L9 10h6l3.800 7M9 10l-1-3h3M15 10l-1-3h3",
+  dacia: "M4 16v-4l2-5h12l2 5v4zM4 12h16M7.500 16v2M16.500 16v2",
+  ford: "M4 16v-4l2-5h12l2 5v4zM4 12h16M7.500 16v2M16.500 16v2",
+  audi: "M4 16v-4l2-5h12l2 5v4zM4 12h16M7.500 16v2M16.500 16v2",
+  bmw: "M4 16v-4l2-5h12l2 5v4zM4 12h16M7.500 16v2M16.500 16v2",
+  odz: "M8 3l-5 3 2.500 4L8 9v12h8V9l2.500 1L21 6l-5-3a4 4 0 0 1-8 0z",
+  butik: "M8 3l-5 3 2.500 4L8 9v12h8V9l2.500 1L21 6l-5-3a4 4 0 0 1-8 0z",
+  outd: "M3 20L12 4l9 16zM12 4v16M9 20l3-6 3 6",
+  dw: "M5 17V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11zM5 11h14M8 17v2M16 17v2M9 14h.01M15 14h.01",
+  lot: "M21 15l-8-4V5a1.500 1.500 0 0 0-3 0v6l-8 4v2l8-2v4l-2.500 1.500V22L12 21l4.500 1V20.500L14 19v-4l7 2z",
+  elek: "M4 9l1.500-5h13L20 9M4 9v11h16V9M4 9a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0M10 20v-6h4v6"
+});
