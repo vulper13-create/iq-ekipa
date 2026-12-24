@@ -1,8 +1,8 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=180";
-import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=180";
-import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=180";
-import { nowy, maxhp } from "./rek-game.js?v=180";
+import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=181";
+import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=181";
+import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=181";
+import { nowy, maxhp } from "./rek-game.js?v=181";
 const SK = Object.fromEntries(TYPY.map((t) => [t[0], t[3]])), KT = { f: "Fizyczny", t: "Techniczny", s: "Wsparcie" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
