@@ -1,5 +1,5 @@
 // Rekruter / IQmon: cala grafika rysowana kodem, w stylu klasycznych gier RPG na GBA (obrysy, cieniowanie, 16x16).
-import { GAT } from "./rek-dane.js?v=174";
+import { GAT } from "./rek-dane.js?v=175";
 export const PAL = { ink: "#1B1F3B", dk: "#2B3350", bg: "#FFFFFF", bg2: "#DCD8BC", mid: "#7E8AA8", hi: "#FFFFFF", red: "#E5493A", grn: "#4FB04A", blu: "#3F7FE0", yel: "#F2C230" };
 export let FR = 0; const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const R = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -79,7 +79,7 @@ export function mapaCanvas(M, ts) {
 /* ---- postacie 16x16: kierunek 0 dol, 1 lewo, 2 prawo, 3 gora; klatka 0 stoi, 1 i 2 chodzi ---- */
 export const TYPE_LOOK = { ele: { shirt: "#2E3548", acc: "#F2C230", pants: "#3A3F55" }, sw: { shirt: "#2FA4B8", acc: "#BFEFF7", pants: "#35507A" }, zie: { shirt: "#B5651D", acc: "#FF9F1C", pants: "#5A4630" }, mon: { shirt: "#3D6FD0", acc: "#F2C230", pants: "#2F5BA8" }, biu: { shirt: "#F2F4F8", acc: "#C0392B", pants: "#3B3B4A" } };
 const hh = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-export const specOf = (id, aw = 0) => { const g = GAT[id], L = TYPE_LOOK[g.t]; return { skin: g.sk, hair: g.hr, shirt: L.shirt, acc: L.acc, pants: L.pants, helmet: g.t === "zie" || g.t === "mon" || aw > 1 ? g.kask : null, vest: aw >= 1 ? "#C8F23A" : null, star: aw >= 2, beard: g.bz, glasses: g.oc, tie: g.t === "biu", t: g.t, hst: hh(id) % 3 }; };
+export const specOf = (id, aw = 0) => { const g = GAT[id], L = TYPE_LOOK[g.t]; return { skin: g.sk, hair: g.hr, shirt: L.shirt, acc: L.acc, pants: L.pants, helmet: g.t === "zie" || g.t === "mon" || aw > 1 ? g.kask : null, vest: aw >= 1 ? "#C8F23A" : null, star: aw >= 2, beard: g.bz, glasses: g.oc, tie: g.t === "biu", t: g.t, hst: hh(id) % 3, a: AIDX[id] }; };
 export const HERO = { skin: "#F1C9A0", hair: "#2B2118", shirt: "#E85A4F", acc: "#2B3350", pants: "#3F5FA8", cap: "#E02F2F", t: "hero", hst: 1 };
 const npc = (o) => ({ skin: "#F1C9A0", hair: "#5E3B1E", shirt: "#8A52C8", acc: "#F4F1E0", pants: "#3B3B4A", t: "npc", hst: 0, ...o });
 export const LOOK = { tym: npc({ hair: "#B8B8C0", shirt: "#27304A", acc: "#C0392B", pants: "#27304A", tie: true, glasses: true }), mama: npc({ hair: "#6B4423", shirt: "#E58AB0", pants: "#7E5CA8", fem: true }), sprz: npc({ hair: "#2B2118", shirt: "#3FA655", acc: "#F4F1E0", pants: "#3B3B4A", cap: "#3FA655" }), stary: npc({ hair: "#C8C8C8", shirt: "#B5651D", pants: "#5A4630", beard: true }), irena: npc({ hair: "#C6A04A", shirt: "#3FA6B8", pants: "#2F5BA8", fem: true }), kasjer: npc({ hair: "#161616", shirt: "#E8833A", acc: "#F4F1E0", pants: "#3B3B4A", cap: "#E8833A" }), straz: npc({ hair: "#2B2118", shirt: "#2F3A5A", pants: "#1E2742", cap: "#2F3A5A" }), dziecko: npc({ hair: "#9A4A2A", shirt: "#F26A8D", pants: "#3F7FE0", fem: true }), turysta: npc({ hair: "#C6A04A", shirt: "#F2C230", pants: "#7E5CA8", cap: "#E5493A" }) };
@@ -95,8 +95,16 @@ function chodz(g, s, dir, f) {
   if (s.cap) { R(g, s.cap, hx - 0, 0, hw, 2); R(g, "rgba(255,255,255,.25)", hx + 1, 0, hw - 3, 1); if (!back) R(g, s.cap, side ? (dir === 1 ? hx - 2 : hx + hw) : hx - 1, 2, side ? 2 : hw + 2, 1); }
   if (s.helmet) { R(g, s.helmet, hx - 1, 0, hw + 2, 2); R(g, s.helmet, hx, -0, hw, 1); R(g, "rgba(255,255,255,.4)", hx + 2, 0, 3, 1); R(g, "rgba(0,0,0,.25)", hx - 1, 2, hw + 2, 1); }
 }
+/* ---- grafika z arkuszy (rek-art.png): postacie i tla walk ---- */
+let ART = null; export const setArt = (img, fr) => { ART = { img, fr }; }; export const artOn = () => !!ART; export const FH = () => (ART ? 24 : 16);
+const AIDX = {}; Object.keys(GAT).forEach((id, i) => { AIDX[id] = (i * 5) % 64; });
+const aIdx = (spec) => (spec.t === "hero" ? "h" : String(spec.a !== undefined ? spec.a : hh(JSON.stringify(spec)) % 64));
+export function artImg(scene, name, key) { if (!ART || !ART.fr[name]) return null; if (scene.textures.exists(key)) return key; const f = ART.fr[name], c = cv(f[2], f[3]); c.getContext("2d").drawImage(ART.img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); scene.textures.addCanvas(key, c); return key; }
+const artSheet = (scene, key, spec) => { const i = aIdx(spec), c = cv(48, 96), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) { const nm = "o" + (d === 3 ? "b" : "f") + i, fr = ART.fr[nm]; if (!fr) continue; const q = cv(16, 24), t = q.getContext("2d"), w = fr[2], h = fr[3], bob = f ? 1 : 0; t.save(); if (f === 2) { t.translate(16, 0); t.scale(-1, 1); } t.drawImage(ART.img, fr[0], fr[1], w, h, Math.round((16 - w) / 2), 24 - h - bob, w, h); t.restore(); g.drawImage(q, f * 16, d * 24); }
+  const t = scene.textures.addCanvas(key, c); for (let k = 0; k < 12; k++) t.add(k, 0, (k % 3) * 16, Math.floor(k / 3) * 24, 16, 24); return key; };
 export const SPR = {};
-export function arkuszPostaci(scene, key, spec) { if (scene.textures.exists(key)) return key; const c = cv(48, 64); for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) { const q = cv(16, 16), g = q.getContext("2d"); chodz(g, spec, d, f); obrys(q, [27, 31, 59]); c.getContext("2d").drawImage(q, f * 16, d * 16); } const t = scene.textures.addCanvas(key, c); for (let i = 0; i < 12; i++) t.add(i, 0, (i % 3) * 16, Math.floor(i / 3) * 16, 16, 16); return key; }
+export function arkuszPostaci(scene, key, spec) { if (scene.textures.exists(key)) return key; if (ART) return artSheet(scene, key, spec); const c = cv(48, 64); for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) { const q = cv(16, 16), g = q.getContext("2d"); chodz(g, spec, d, f); obrys(q, [27, 31, 59]); c.getContext("2d").drawImage(q, f * 16, d * 16); } const t = scene.textures.addCanvas(key, c); for (let i = 0; i < 12; i++) t.add(i, 0, (i % 3) * 16, Math.floor(i / 3) * 16, 16, 16); return key; }
 /* ---- duze postacie 64x64: z przodu (przeciwnik) albo z tylu (gracz) ---- */
 const ell = (g, c, x, y, rx, ry) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
 const shade = (c, k) => { const p = [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)))); return "#" + p.map((v) => v.toString(16).padStart(2, "0")).join(""); };
@@ -121,7 +129,7 @@ function duza(g, s, tyl) {
   if (s.cap) { g.fillStyle = s.cap; g.beginPath(); g.ellipse(32, 9, 12.5, 8, 0, Math.PI, 0); g.fill(); g.fillRect(19.5, 8, 25, 3); if (!tyl) { g.fillStyle = shade(s.cap, 0.8); g.beginPath(); g.moveTo(20, 10); g.lineTo(44, 10); g.lineTo(48, 13); g.lineTo(18, 13); g.closePath(); g.fill(); } g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(24, 3, 7, 2); }
   if (s.helmet) { g.fillStyle = s.helmet; g.beginPath(); g.ellipse(32, 10, 13.5, 10, 0, Math.PI, 0); g.fill(); g.fillRect(17.5, 9, 29, 4); g.fillStyle = shade(s.helmet, 0.78); g.fillRect(17.5, 12, 29, 1.6); g.fillStyle = shade(s.helmet, 1.2); g.fillRect(29, 0.6, 6, 9); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(22, 3, 5, 2); }
 }
-export function duzaPostac(scene, key, spec, tyl) { if (scene.textures.exists(key)) return key; const c0 = cv(64, 64); duza(c0.getContext("2d"), spec, tyl); const c = cv(64, 64), q = c.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(c0, 0, 0, 64, 31, 0, 11, 64, 31); q.drawImage(c0, 0, 31, 64, 33, 4, 42, 56, 22); obrys(c, [27, 31, 59]); scene.textures.addCanvas(key, c); return key; }
+export function duzaPostac(scene, key, spec, tyl) { if (scene.textures.exists(key)) return key; if (ART) { const fr = ART.fr["w" + (tyl ? "b" : "f") + aIdx(spec)]; if (fr) { const c = cv(64, 64), g = c.getContext("2d"); g.imageSmoothingEnabled = false; const sc = Math.min(1, 62 / fr[3]); g.drawImage(ART.img, fr[0], fr[1], fr[2], fr[3], Math.round(32 - fr[2] * sc / 2), Math.round(64 - fr[3] * sc), Math.round(fr[2] * sc), Math.round(fr[3] * sc)); scene.textures.addCanvas(key, c); return key; } } const c0 = cv(64, 64); duza(c0.getContext("2d"), spec, tyl); const c = cv(64, 64), q = c.getContext("2d"); q.imageSmoothingEnabled = false; q.drawImage(c0, 0, 0, 64, 31, 0, 11, 64, 31); q.drawImage(c0, 0, 31, 64, 33, 4, 42, 56, 22); obrys(c, [27, 31, 59]); scene.textures.addCanvas(key, c); return key; }
 /* ---- czcionka: Press Start 2P (licencja OFL) pociete na pojedyncze znaki, tylko ASCII ---- */
 export const CHARS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~▶▼♥★";
 export const CW = 8, CH = 9;

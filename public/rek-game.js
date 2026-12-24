@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=174";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=174";
-import { MAPY, START } from "./rek-maps.js?v=174";
-import { bitwa } from "./rek-bitwa.js?v=174";
-import { menu } from "./rek-menu.js?v=174";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=175";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, LOOK, firmLook, PAL } from "./rek-gfx.js?v=175";
+import { MAPY, START } from "./rek-maps.js?v=175";
+import { bitwa } from "./rek-bitwa.js?v=175";
+import { menu } from "./rek-menu.js?v=175";
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -74,7 +74,7 @@ export function uruchom(parent, hooks) {
       if (!silent) { this.cam.fadeOut(110, 20, 16, 42); await this.wait(130); } this.mapClear(); this.mode = "swiat"; const M = MAPY[id]; this.M = M; this.S.map = id; { const all = M.g.join(""), ind = (all.match(/[FXcCGuIeN]/g) || []).length > all.length * 0.35; this.cam.setBackgroundColor(ind ? PAL.dk : "#4C9E48"); } const data = M.g.map((r) => [...r].map((c) => TX[LEG[c]] - 1));
       const mk = "map_" + id; if (!this.textures.exists(mk)) { this.textures.addCanvas(mk, mapaCanvas(M, this.tsAnim[0])); this.textures.addCanvas(mk + "_1", mapaCanvas(M, this.tsAnim[1])); } this.layer = this.add.image(0, 0, mk).setOrigin(0).setDepth(0); if (/[~f,]/.test(M.g.join(""))) { let fr = 0; this.animEv = this.time.addEvent({ delay: 480, loop: true, callback: () => { fr ^= 1; if (this.layer) this.layer.setTexture(fr ? mk + "_1" : mk); } }); }
       (M.npc || []).forEach((n) => { if (this.hidden(n)) return; this.addEnt(n); });
-      arkuszPostaci(this, "hero", HERO); const sp = this.add.sprite(x * 16, y * 16, "hero", d * 3).setOrigin(0).setDepth(y * 16 + 20); this.hero = { sp, x, y, d, alt: 0 }; this.pt = [x, y]; this.cam.setBounds(-9999, -9999, 20000, 20000); this.kam(); this.S.x = x; this.S.y = y; this.S.d = d;
+      arkuszPostaci(this, "hero", HERO); const sp = this.add.sprite(x * 16, y * 16, "hero", d * 3).setOrigin(0, FH() === 24 ? 1 / 3 : 0).setDepth(y * 16 + 20); this.hero = { sp, x, y, d, alt: 0 }; this.pt = [x, y]; this.cam.setBounds(-9999, -9999, 20000, 20000); this.kam(); this.S.x = x; this.S.y = y; this.S.d = d;
       if (!silent) { this.cam.fadeIn(110, 20, 16, 42); await this.wait(120); } this.zapis(true); this.hooki();
     }
     hidden(n) { const f = this.S.flags; if (n.hid && f[n.hid]) return true; if (n.obj && f[n.id + "_got"]) return true; return false; }
@@ -84,7 +84,7 @@ export function uruchom(parent, hooks) {
       if ((m = /^firm_(\w+?)(_a|_b)?$/.exec(k))) { const F = FIRMY.find((f) => f.id === m[1]) || FIRMY[0]; return m[2] === "_a" ? firmLook(F.c, 1) : m[2] === "_b" ? firmLook(F.c, 3) : { ...firmLook(F.c, 0), glasses: true, star: false, hair: "#C8C8C8" }; } return LOOK.dziecko;
     }
     addEnt(n) {
-      let sp; if (n.obj) sp = this.add.image(n.x * 16, n.y * 16, n.obj).setOrigin(0); else { const key = "sp_" + n.look; arkuszPostaci(this, key, this.spec(n.look)); sp = this.add.sprite(n.x * 16, n.y * 16, key, (n.d || 0) * 3).setOrigin(0); } sp.setDepth(n.y * 16 + 10); const e = { def: n, sp, x: n.x, y: n.y, d: n.d || 0, key: n.look ? "sp_" + n.look : null }; this.ent.push(e); return e;
+      let sp; if (n.obj) sp = this.add.image(n.x * 16, n.y * 16, n.obj).setOrigin(0); else { const key = "sp_" + n.look; arkuszPostaci(this, key, this.spec(n.look)); sp = this.add.sprite(n.x * 16, n.y * 16, key, (n.d || 0) * 3).setOrigin(0, FH() === 24 ? 1 / 3 : 0); } sp.setDepth(n.y * 16 + 10); const e = { def: n, sp, x: n.x, y: n.y, d: n.d || 0, key: n.look ? "sp_" + n.look : null }; this.ent.push(e); return e;
     }
     entAt(x, y) { return this.ent.find((e) => e.x === x && e.y === y); }
     kam() { const h = this.hero, M = this.M, px = h.sp.x + 8, py = h.sp.y + 8; let sx = px - VW / 2, sy = py - VH / 2; sx = M.w * 16 <= VW ? -(VW - M.w * 16) / 2 : Math.max(0, Math.min(M.w * 16 - VW, sx)); sy = M.h * 16 <= VH ? -(VH - M.h * 16) / 2 : Math.max(0, Math.min(M.h * 16 - VH, sy)); this.cam.setScroll(Math.round(sx), Math.round(sy)); }
@@ -217,7 +217,8 @@ export function uruchom(parent, hooks) {
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=174)"); const go = () => { if (!dead && !game) game = mkGame(); }; ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(go, go);
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=175)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=175").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=175"; })).catch(() => {});
+  ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => artL).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
 }
