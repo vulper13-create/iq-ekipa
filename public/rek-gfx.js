@@ -1,5 +1,5 @@
 // Rekruter / IQmon: cala grafika rysowana kodem, w stylu klasycznych gier RPG na GBA (obrysy, cieniowanie, 16x16).
-import { GAT } from "./rek-dane.js?v=177";
+import { GAT } from "./rek-dane.js?v=178";
 export const PAL = { ink: "#1B1F3B", dk: "#2B3350", bg: "#FFFFFF", bg2: "#DCD8BC", mid: "#7E8AA8", hi: "#FFFFFF", red: "#E5493A", grn: "#4FB04A", blu: "#3F7FE0", yel: "#F2C230" };
 export let FR = 0; const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const R = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -108,7 +108,12 @@ const aIdx = (spec) => (spec.t === "hero" ? "h" : String(spec.a !== undefined ? 
 export function artImg(scene, name, key) { if (!ART || !ART.fr[name]) return null; if (scene.textures.exists(key)) return key; const f = ART.fr[name], c = cv(f[2], f[3]); c.getContext("2d").drawImage(ART.img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); scene.textures.addCanvas(key, c); return key; }
 export const artTile = (name) => { if (!ART || !ART.fr[name]) return null; const f = ART.fr[name], c = cv(f[2], f[3]); c.getContext("2d").drawImage(ART.img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); return c; };
 const artSheet = (scene, key, spec) => { const i = aIdx(spec), c = cv(48, 96), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
-  for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) { const nm = "o" + (d === 3 ? "b" : "f") + i, fr = ART.fr[nm]; if (!fr) continue; const q = cv(16, 24), t = q.getContext("2d"), w = fr[2], h = fr[3], bob = f ? 1 : 0; t.save(); if (f === 2) { t.translate(16, 0); t.scale(-1, 1); } t.drawImage(ART.img, fr[0], fr[1], w, h, Math.round((16 - w) / 2), 24 - h - bob, w, h); t.restore(); g.drawImage(q, f * 16, d * 24); }
+  for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) {
+    const si = i === "h" ? 40 : i, side = (d === 1 || d === 2) && ART.fr["sa" + si];
+    const nm = side ? "s" + (f === 1 ? "b" : "a") + si : "o" + (d === 3 ? "b" : "f") + i, fr = ART.fr[nm]; if (!fr) continue;
+    const q = cv(16, 24), t = q.getContext("2d"), w = fr[2], h = fr[3], bob = f ? 1 : 0; t.save();
+    if (side ? d === 2 : f === 2) { t.translate(16, 0); t.scale(-1, 1); }
+    t.drawImage(ART.img, fr[0], fr[1], w, h, Math.round((16 - w) / 2), 24 - h - bob, w, h); t.restore(); g.drawImage(q, f * 16, d * 24); }
   const t = scene.textures.addCanvas(key, c); for (let k = 0; k < 12; k++) t.add(k, 0, (k % 3) * 16, Math.floor(k / 3) * 24, 16, 24); return key; };
 export const SPR = {};
 export function arkuszPostaci(scene, key, spec) { if (scene.textures.exists(key)) return key; if (ART) return artSheet(scene, key, spec); const c = cv(48, 64); for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) { const q = cv(16, 16), g = q.getContext("2d"); chodz(g, spec, d, f); obrys(q, [27, 31, 59]); c.getContext("2d").drawImage(q, f * 16, d * 16); } const t = scene.textures.addCanvas(key, c); for (let i = 0; i < 12; i++) t.add(i, 0, (i % 3) * 16, Math.floor(i / 3) * 16, 16, 16); return key; }
