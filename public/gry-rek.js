@@ -1,10 +1,10 @@
 // IQmon (Rekruter): gra RPG w stylu retro Game Boy Color. Phaser 3, caly obraz rysowany kodem. Powloka konsoli z przyciskami.
-import { uruchom } from "./rek-game.js?v=203";
-import { dzwiekWl } from "./rek-menu.js?v=203";
+import { uruchom } from "./rek-game.js?v=204";
+import { dzwiekWl } from "./rek-menu.js?v=204";
 export const idle = true, full = true, land = true, konsola = true, num = (v) => String(Math.round(v)), brag = (v) => [`Zatrudnieni pracownicy: ${v}`, `zatrudnionych pracowników: ${v}`];
 export const styl = { o: "rgba(27,31,59,.55)", k: "background:#FFF9E0;border:3px solid #2B3350;border-radius:16px;color:#1B1F3B;padding:18px", b: "border:3px solid #2B3350;box-shadow:none;border-radius:12px", g: "background:#E5493A;color:#fff", w: "background:#FFC93C;color:#1B1F3B", c: "background:#2F6FED;color:#fff", z: "background:#fff;color:#1B1F3B" };
 let cur = null; const J = () => { try { return JSON.parse(localStorage.getItem("iqRekruter")); } catch { return null; } };
-const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=203"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
+const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=204"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
 export function make(S, api) {
   const sv = J(); S.score = sv ? Object.keys(sv.hired || {}).length : 0; S.head = `Zatrudnieni ${S.score}/21`;
   return { idle: true, get ma() { return S.score > 0; }, tick() {}, draw(g) { g.fillStyle = "#FFC93C"; g.fillRect(0, 0, S.W, S.H); }, down() {}, move() {}, up() {}, fit() {}, begin() {}, reset() { try { localStorage.removeItem("iqRekruter"); } catch {} S.score = 0; if (cur) cur.reset(); }, stop() { if (cur) { cur.stop(); cur = null; } } };
@@ -12,10 +12,10 @@ export function make(S, api) {
 export function panel(host, game, S, el, F, ui) {
   if (cur) cur.stop(); host.replaceChildren(); const N = "#2B3350", GL = "rgba(255,255,255,.26)", GB = "2px solid rgba(255,255,255,.6)";
   const root = el("div", `position:absolute;inset:0;pointer-events:auto;overflow:hidden;box-sizing:border-box;font-family:${F};touch-action:none;user-select:none;-webkit-user-select:none;--u:140;--q:1px;--pw:123px;background:radial-gradient(ellipse at 50% 50%,#2E3556,#171A2E 85%)`);
-  const scr = el("div", `position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;height:160px;background:#F4F1E0;overflow:hidden;box-shadow:0 8px 30px rgba(10,15,40,.5);image-rendering:pixelated`); const fr = el("div", "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;box-sizing:border-box;border-style:solid;border-color:transparent;border-image:url(pad/frame.png?v=203) 8 stretch;image-rendering:pixelated");
+  const scr = el("div", `position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;height:160px;background:#F4F1E0;overflow:hidden;box-shadow:0 8px 30px rgba(10,15,40,.5);image-rendering:pixelated`); const fr = el("div", "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;box-sizing:border-box;border-style:solid;border-color:transparent;border-image:url(pad/frame.png?v=204) 8 stretch;image-rendering:pixelated");
   let ctl = null; const send = (k, v) => { if (!ctl) return; ctl.hold(k, v); if (v) ctl.press(k); };
   const pill = (css, t, k, fn, up) => { const b = el("div", `position:absolute;display:grid;place-items:center;z-index:5;touch-action:none;cursor:pointer;color:rgba(255,255,255,.95);background:${GL};border:${GB};text-shadow:0 1px 2px rgba(0,0,0,.45);font:900 12px ${F};${css}`, t); const bg0 = b.style.background; const on = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} if (fn) fn(); else send(k, true); b.style.filter = "brightness(1.7)"; }, off = () => { if (!fn) send(k, false); else if (up) up(); b.style.filter = ""; }; b.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => b.addEventListener(n, off)); b.addEventListener("contextmenu", (e) => e.preventDefault()); b.dataset.bg = bg0; return b; };
-  const IMG = (n) => `background:url(pad/${n}.png?v=203) center/100% 100% no-repeat;image-rendering:pixelated`, Q = (w, k) => `calc(var(--q)*${(w * k).toFixed(2)})`;
+  const IMG = (n) => `background:url(pad/${n}.png?v=204) center/100% 100% no-repeat;image-rendering:pixelated`, Q = (w, k) => `calc(var(--q)*${(w * k).toFixed(2)})`;
   const blank = "border:none;text-shadow:none;font-size:0";
   const panel = (side) => el("div", `position:absolute;top:0;${side}:0;width:var(--pw);height:100%;z-index:5;pointer-events:none`);
   const LP = panel("left"), RP = panel("right"), bl = el("div", `position:absolute;left:0;top:0;height:100%;width:var(--pw);${IMG("bodyl")};z-index:1;pointer-events:none`), br = el("div", `position:absolute;right:0;top:0;height:100%;width:var(--pw);${IMG("bodyr")};z-index:1;pointer-events:none`);
@@ -51,4 +51,4 @@ export function panel(host, game, S, el, F, ui) {
   cur = { stop() { dead = true; clearInterval(iv); if (ro) ro.disconnect(); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); cancelAnimationFrame(padRaf); if (ctl) ctl.destroy(); ctl = null; }, reset() { if (ctl) ctl.reset(); } };
   return () => { last = performance.now(); };
 }
-export function cover(g, W, H) { g.fillStyle = "#1B1F3B"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => { g.imageSmoothingEnabled = false; g.drawImage(i, 0, 0, W, H); }; i.src = "casino/iqmon.png?v=203"; }
+export function cover(g, W, H) { g.fillStyle = "#1B1F3B"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => { g.imageSmoothingEnabled = false; g.drawImage(i, 0, 0, W, H); }; i.src = "casino/iqmon.png?v=204"; }
