@@ -1,10 +1,10 @@
 // IQmon (Rekruter): gra RPG w stylu retro Game Boy Color. Phaser 3, caly obraz rysowany kodem. Powloka konsoli z przyciskami.
-import { uruchom } from "./rek-game.js?v=183";
-import { dzwiekWl } from "./rek-menu.js?v=183";
+import { uruchom } from "./rek-game.js?v=184";
+import { dzwiekWl } from "./rek-menu.js?v=184";
 export const idle = true, full = true, land = true, num = (v) => String(Math.round(v)), brag = (v) => [`Zatrudnieni pracownicy: ${v}`, `zatrudnionych pracowników: ${v}`];
 export const styl = { o: "rgba(27,31,59,.55)", k: "background:#FFF9E0;border:3px solid #2B3350;border-radius:16px;color:#1B1F3B;padding:18px", b: "border:3px solid #2B3350;box-shadow:none;border-radius:12px", g: "background:#E5493A;color:#fff", w: "background:#FFC93C;color:#1B1F3B", c: "background:#2F6FED;color:#fff", z: "background:#fff;color:#1B1F3B" };
 let cur = null; const J = () => { try { return JSON.parse(localStorage.getItem("iqRekruter")); } catch { return null; } };
-const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=183"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
+const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=184"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
 export function make(S, api) {
   const sv = J(); S.score = sv ? Object.keys(sv.hired || {}).length : 0; S.head = `Zatrudnieni ${S.score}/20`;
   return { idle: true, get ma() { return S.score > 0; }, tick() {}, draw(g) { g.fillStyle = "#FFC93C"; g.fillRect(0, 0, S.W, S.H); }, down() {}, move() {}, up() {}, fit() {}, begin() {}, reset() { try { localStorage.removeItem("iqRekruter"); } catch {} S.score = 0; if (cur) cur.reset(); }, stop() { if (cur) { cur.stop(); cur = null; } } };
@@ -15,7 +15,7 @@ export function panel(host, game, S, el, F, ui) {
   const scr = el("div", `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:240px;height:160px;background:#F4F1E0;overflow:hidden;box-shadow:0 0 0 3px ${N},0 0 0 6px rgba(255,255,255,.35),0 8px 30px rgba(10,15,40,.5);image-rendering:pixelated`);
   let ctl = null; const send = (k, v) => { if (!ctl) return; ctl.hold(k, v); if (v) ctl.press(k); };
   const pill = (css, t, k, fn, up) => { const b = el("div", `position:absolute;display:grid;place-items:center;z-index:5;touch-action:none;cursor:pointer;color:rgba(255,255,255,.95);background:${GL};border:${GB};text-shadow:0 1px 2px rgba(0,0,0,.45);font:900 12px ${F};${css}`, t); const bg0 = b.style.background; const on = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} if (fn) fn(); else send(k, true); b.style.filter = "brightness(1.7)"; }, off = () => { if (!fn) send(k, false); else if (up) up(); b.style.filter = ""; }; b.addEventListener("pointerdown", on); ["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => b.addEventListener(n, off)); b.addEventListener("contextmenu", (e) => e.preventDefault()); b.dataset.bg = bg0; return b; };
-  const IMG = (n) => `background:url(pad/${n}.png?v=183) center/100% 100% no-repeat;image-rendering:pixelated`, Q = (w, k) => `calc(var(--q)*${(w * k).toFixed(2)})`;
+  const IMG = (n) => `background:url(pad/${n}.png?v=184) center/100% 100% no-repeat;image-rendering:pixelated`, Q = (w, k) => `calc(var(--q)*${(w * k).toFixed(2)})`;
   const blank = "border:none;text-shadow:none;font-size:0";
   const panel = (side) => el("div", `position:absolute;top:0;${side}:0;width:var(--pw);height:100%;z-index:5;pointer-events:none`);
   const LP = panel("left"), RP = panel("right"), bl = el("div", `position:absolute;left:0;top:0;height:100%;width:var(--pw);${IMG("bodyl")};z-index:1;pointer-events:none`), br = el("div", `position:absolute;right:0;top:0;height:100%;width:var(--pw);${IMG("bodyr")};z-index:1;pointer-events:none`);
@@ -31,29 +31,19 @@ export function panel(host, game, S, el, F, ui) {
     const end = () => { if (!dn) return; const c = !dn.mv && performance.now() - dn.t < 280; dn = null; onVec(0, 0, 0); knob.style.transform = "translate(-50%,-50%)"; knob.style.filter = ""; if (c && clickKey) { send(clickKey, true); setTimeout(() => send(clickKey, false), 60); knob.animate([{ transform: "translate(-50%,-50%) scale(.82)" }, { transform: "translate(-50%,-50%) scale(1)" }], 180); } };
     ["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => o.addEventListener(n, end)); o.addEventListener("contextmenu", (e) => e.preventDefault()); return o;
   };
-  /* lewa galka: ruch (analogowy w grze, kierunki w menu) */
-  let dk = null; const setDir = (k) => { if (k === dk) return; if (dk) send(dk, false); dk = k; if (k) send(k, true); };
-  const L3 = stick("left:50%;top:21%;transform:translateX(-50%)", (x, y, m) => { if (ctl && ctl.axis) ctl.axis(x, y); setDir(m > 0.45 ? (Math.abs(x) > Math.abs(y) ? (x > 0 ? "r" : "l") : y > 0 ? "d" : "u") : null); }, "l3");
-  /* prawa galka: rozgladanie sie kamera */
-  const R3 = stick("left:50%;top:53%;transform:translateX(-50%)", (x, y) => { if (ctl && ctl.axis2) ctl.axis2(x, y); }, "r3");
   /* krzyzak: kierunek z polozenia palca */
-  const dp = el("div", `position:absolute;left:50%;top:53%;transform:translateX(-50%);width:${Q(33, 2.2)};height:${Q(33, 2.2)};${IMG("dpad")};touch-action:none;pointer-events:auto`); let pk = null;
-  const dpOf = (e) => { const r = dp.getBoundingClientRect(), rot = !!dp.closest("[data-rot='1']"); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); if (rot) { const t = dx; dx = dy; dy = -t; } if (Math.hypot(dx, dy) < r.width * 0.1) return null; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : dy > 0 ? "d" : "u"; };
-  const setPk = (k) => { if (k === pk) return; if (pk) send(pk, false); pk = k; dp.style.filter = k ? "brightness(1.4)" : ""; if (k) send(k, true); };
+  const dpW = Q(33, 3.4), dpH = Q(33, 3.9); const dp = el("div", `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:calc(${dpH}*1.2);touch-action:none;pointer-events:auto`); const dpi = el("div", `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${dpW};height:${dpW};${IMG("dpad")};pointer-events:none`); dp.append(dpi); let pk = null;
+  const dpOf = (e) => { const r = dp.getBoundingClientRect(), rot = !!dp.closest("[data-rot='1']"); let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); if (rot) { const t = dx; dx = dy; dy = -t; } if (Math.hypot(dx, dy) < r.width * 0.08) return null; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : dy > 0 ? "d" : "u"; };
+  const setPk = (k) => { if (k === pk) return; if (pk) send(pk, false); pk = k; dpi.style.filter = k ? "brightness(1.4)" : ""; if (k) send(k, true); };
   dp.addEventListener("pointerdown", (e) => { e.preventDefault(); try { dp.setPointerCapture(e.pointerId); } catch {} setPk(dpOf(e)); }); dp.addEventListener("pointermove", (e) => { if (e.buttons || e.pressure > 0) setPk(dpOf(e)); }); ["pointerup", "pointercancel", "lostpointercapture"].forEach((n) => dp.addEventListener(n, () => setPk(null))); dp.addEventListener("contextmenu", (e) => e.preventDefault());
   /* przyciski twarzowe jak w Switchu: X u gory, A z prawej, B na dole, Y z lewej */
-  const DB = Q(25, 1.6), DW = `calc(${DB}*3.05)`, dia = el("div", `position:absolute;left:50%;top:13%;transform:translateX(-50%);width:${DW};height:${DW};pointer-events:none`);
-  const face = (n, x, y, k) => { const b = spr(n, 25, 25, 1.6, `left:${x}%;top:${y}%;transform:translate(-50%,-50%)`, k); return b; };
-  dia.append(face("x", 50, 16.4, "x"), face("a", 83.6, 50, "a"), face("b", 50, 83.6, "b"), face("y", 16.4, 50, "y"));
-  const ZL = spr("zl", 34, 18, 1.6, "left:6px;top:7px", null, () => {}), LB = spr("l", 32, 18, 1.6, "right:4px;top:7px", "l1"), RB = spr("r", 33, 18, 1.6, "left:4px;top:7px", "r1"), ZR = spr("zr", 32, 18, 1.6, "right:6px;top:7px", "zr");
-  const MIN = spr("minus", 19, 18, 1.4, "right:8px;top:17%", "minus"), PLU = spr("plus", 19, 18, 1.4, "left:8px;top:17%", "plus");
-  const snd = () => { const v = !dzwiekWl(); dzwiekWl(v); try { localStorage.setItem("iqRekDzw", v ? "1" : "0"); } catch {} ZL.style.opacity = v ? 1 : 0.5; };
-  ZL.addEventListener("pointerdown", snd);
-  try { if (localStorage.getItem("iqRekDzw") === "0") { dzwiekWl(false); ZL.style.opacity = 0.5; } } catch {}
+  const face = (n, x, y, k) => spr(n, 25, 25, 2.1, `left:${x}%;top:${y}%;transform:translate(-50%,-50%)`, k);
+  const dia = el("div", "position:absolute;inset:0;pointer-events:none"); dia.append(face("a", 66, 40, "a"), face("b", 34, 58, "b"));
+  const LB = spr("l", 32, 18, 2, "right:6px;top:8px", "l1"), RB = spr("r", 33, 18, 2, "left:6px;top:8px", "r1");
+  const MIN = spr("minus", 19, 18, 2, "right:12px;top:86%", "minus"), PLU = spr("plus", 19, 18, 2, "left:12px;top:86%", "plus");
+  try { if (localStorage.getItem("iqRekDzw") === "0") dzwiekWl(false); } catch {}
   const toast = (t) => { const d = el("div", `position:absolute;left:50%;top:8%;transform:translateX(-50%);z-index:9;background:rgba(27,31,59,.85);color:#fff;padding:5px 12px;border-radius:14px;font:800 12px ${F};pointer-events:none`, t); root.append(d); setTimeout(() => d.remove(), 1600); };
-  const shot = () => { const c = scr.querySelector("canvas"); if (!c) return; try { c.toBlob((bl) => { if (!bl) return; const f = new File([bl], "IQmon-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".png", { type: "image/png" }); const fl = el("div", "position:absolute;inset:0;z-index:8;background:#fff;pointer-events:none"); root.append(fl); fl.animate([{ opacity: 0.9 }, { opacity: 0 }], 350).onfinish = () => fl.remove(); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "IQmon" }).catch(() => {}); else { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = f.name; document.body.append(a); a.click(); a.remove(); } toast("Zrzut ekranu zapisany"); }, "image/png"); } catch {} };
-  const CAP = spr("capture", 19, 19, 1.4, "right:10px;top:84%", null, shot), HOME = spr("home", 22, 22, 1.4, "left:10px;top:84%", null, () => { if (ctl && ctl.save) ctl.save(); ui.exit(); });
-  const st = el("style", "", ".iqrek canvas{width:100%!important;height:100%!important;display:block;margin:0!important;image-rendering:pixelated;image-rendering:crisp-edges}"); scr.className = "iqrek"; LP.append(L3, dp, CAP, ZL, LB, MIN); RP.append(dia, R3, HOME, RB, ZR, PLU); root.append(st, bl, br, scr, LP, RP); host.append(root);
+  const st = el("style", "", ".iqrek canvas{width:100%!important;height:100%!important;display:block;margin:0!important;image-rendering:pixelated;image-rendering:crisp-edges}"); scr.className = "iqrek"; LP.append(dp, LB, MIN); RP.append(dia, RB, PLU); root.append(st, bl, br, scr, LP, RP); host.append(root);
   /* klawiatura i pad: ten sam uklad co w konsoli */
   const kk = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r", z: "a", " ": "a", Enter: "plus", x: "b", Escape: "b", Backspace: "b", c: "x", v: "y", q: "l1", e: "r1", Shift: "zr", Tab: "minus", g: "l3", h: "r3" }, kd = (e) => { const k = kk[e.key]; if (!k || e.repeat) return; if (!document.body.contains(root)) return; e.preventDefault(); send(k, true); }, ku = (e) => { const k = kk[e.key]; if (k) send(k, false); };
   window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
