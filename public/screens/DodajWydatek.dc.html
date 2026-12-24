@@ -17,7 +17,7 @@ o.desc=desc;o.amt=amt;o.site=site;o.photoTxt=s.ph?'✓ Zdjęcie dodane':'';
 const pick=(x)=>{const a={};['seller','nip','bnip','date','docNo','amt','rate'].forEach(k=>{if(x[k]!==undefined)a[k]=x[k];});return a;};
 const rateOf=(r)=>{const q=r.vat/(r.total-r.vat);return Math.abs(q-.23)<.02?0:Math.abs(q-.08)<.02?1:Math.abs(q-.05)<.02?2:(r.vat===0?3:undefined);};
 o.photo=(e)=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;const tk=Date.now();self.setState({ph:true,file:fl,tk,last:null,auto:{},re:false,reMsg:'',ocr:'run',ocrP:-1,ocrMsg:'',err:''});
- import('./ocr.js?v=178').then(m=>m.readReceipt(fl,p=>{if(self.state.tk===tk)self.setState({ocrP:p});})).then(r=>{if(self.state.tk!==tk)return;
+ import('./ocr.js?v=179').then(m=>m.readReceipt(fl,p=>{if(self.state.tk===tk)self.setState({ocrP:p});})).then(r=>{if(self.state.tk!==tk)return;
   const st={ocr:'done',ocrP:100,invOpen:true},msg=[];
   if(r.total>0){st.amt=String(r.total.toFixed(2)).replace('.',',');msg.push('kwota '+st.amt+' zł'+(r.sure?'':' (sprawdź cyfry!)'));}
   const cur=self.state||{};
@@ -32,7 +32,7 @@ o.photo=(e)=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;const tk=
 o.reOp=s.file&&!s.re&&s.ocr!=='run'?'1':'.55';o.reIdle=!s.re;o.reT=s.re?(s.reP>0?s.reP+'%':'…'):'';o.hasRe=!!s.reMsg;o.reMsg=s.reMsg||'';
 o.reGo=()=>{if(s.re||s.ocr==='run')return;if(!s.file){self.setState({reMsg:'Najpierw zrób zdjęcie paragonu albo wybierz je z galerii.'});return;}
  const tk=s.tk;self.setState({re:true,reP:0,reMsg:'',ocrMsg:''});
- import('./ocr.js?v=178').then(m=>m.recheckReceipt(s.file,s.last,p=>{if(self.state.tk===tk)self.setState({reP:p});}).then(r=>{if(self.state.tk!==tk)return;
+ import('./ocr.js?v=179').then(m=>m.recheckReceipt(s.file,s.last,p=>{if(self.state.tk===tk)self.setState({reP:p});}).then(r=>{if(self.state.tk!==tk)return;
   const c=self.state,au=Object.assign({},c.auto),st={},ch=[],nt=[],N={seller:'sprzedawca',nip:'NIP',bnip:'NIP nabywcy',date:'data',docNo:'numer dokumentu',amt:'kwota',rate:'stawka VAT'};
   const nw={seller:r.seller,nip:r.nip,bnip:r.bnip,date:r.date,docNo:r.no,amt:r.total>0?r.total.toFixed(2).replace('.',','):''};
   if(r.total>0&&r.vat!=null)nw.rate=rateOf(r);
