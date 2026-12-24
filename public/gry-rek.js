@@ -1,10 +1,10 @@
 // IQmon (Rekruter): gra RPG w stylu retro Game Boy Color. Phaser 3, caly obraz rysowany kodem. Powloka konsoli z przyciskami.
-import { uruchom } from "./rek-game.js?v=170";
-import { dzwiekWl } from "./rek-menu.js?v=170";
+import { uruchom } from "./rek-game.js?v=171";
+import { dzwiekWl } from "./rek-menu.js?v=171";
 export const idle = true, full = true, land = true, num = (v) => String(Math.round(v)), brag = (v) => [`Zatrudnieni pracownicy: ${v}`, `zatrudnionych pracowników: ${v}`];
 export const styl = { o: "rgba(27,31,59,.55)", k: "background:#FFF9E0;border:3px solid #2B3350;border-radius:16px;color:#1B1F3B;padding:18px", b: "border:3px solid #2B3350;box-shadow:none;border-radius:12px", g: "background:#E5493A;color:#fff", w: "background:#FFC93C;color:#1B1F3B", c: "background:#2F6FED;color:#fff", z: "background:#fff;color:#1B1F3B" };
 let cur = null; const J = () => { try { return JSON.parse(localStorage.getItem("iqRekruter")); } catch { return null; } };
-const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=170"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
+const lad = () => new Promise((res, rej) => { if (window.Phaser) return res(); const s = document.createElement("script"); s.src = "vendor/phaser/phaser.min.js?v=171"; s.onload = res; s.onerror = () => rej(new Error("Phaser")); document.head.append(s); });
 export function make(S, api) {
   const sv = J(); S.score = sv ? Object.keys(sv.hired || {}).length : 0; S.head = `Zatrudnieni ${S.score}/20`;
   return { idle: true, get ma() { return S.score > 0; }, tick() {}, draw(g) { g.fillStyle = "#FFC93C"; g.fillRect(0, 0, S.W, S.H); }, down() {}, move() {}, up() {}, fit() {}, begin() {}, reset() { try { localStorage.removeItem("iqRekruter"); } catch {} S.score = 0; if (cur) cur.reset(); }, stop() { if (cur) { cur.stop(); cur = null; } } };
@@ -28,7 +28,7 @@ export function panel(host, game, S, el, F, ui) {
   const menu = pill("left:10px;top:8px;width:42px;height:34px;border-radius:11px;font-size:15px", "☰", null, () => ui.exit()), snb = pill("right:10px;top:8px;width:42px;height:34px;border-radius:11px;font-size:15px", "♪", null, () => { const v = !dzwiekWl(); dzwiekWl(v); snb.style.opacity = v ? 1 : 0.45; try { localStorage.setItem("iqRekDzw", v ? "1" : "0"); } catch {} });
   try { if (localStorage.getItem("iqRekDzw") === "0") { dzwiekWl(false); snb.style.opacity = 0.45; } } catch {}
   const sel = pill("left:62px;top:8px;width:64px;height:34px;border-radius:11px;font-size:10px", "SELECT", "select"), sta = pill("right:62px;top:8px;width:64px;height:34px;border-radius:11px;font-size:10px", "START", "start");
-  root.append(scr, dp, A, Bt, menu, snb, sel, sta); host.append(root);
+  const st = el("style", "", ".iqrek canvas{width:100%!important;height:100%!important;display:block;margin:0!important;image-rendering:pixelated;image-rendering:crisp-edges}"); scr.className = "iqrek"; root.append(st, scr, dp, A, Bt, menu, snb, sel, sta); host.append(root);
   const kk = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r", z: "a", " ": "a", Enter: "start", x: "b", Escape: "b", Backspace: "b", Shift: "select" }, kd = (e) => { const k = kk[e.key]; if (!k || e.repeat) return; if (!document.body.contains(root)) return; e.preventDefault(); send(k, true); }, ku = (e) => { const k = kk[e.key]; if (k && "udlr".includes(k)) send(k, false); };
   window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
   /* ekran: pelna wysokosc, proporcje 3:2, nie rozciagamy; sterowanie rosnie z wysokoscia */

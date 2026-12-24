@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=170";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=170";
-import { MAPY, START } from "./rek-maps.js?v=170";
-import { bitwa } from "./rek-bitwa.js?v=170";
-import { menu } from "./rek-menu.js?v=170";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=171";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=171";
+import { MAPY, START } from "./rek-maps.js?v=171";
+import { bitwa } from "./rek-bitwa.js?v=171";
+import { menu } from "./rek-menu.js?v=171";
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -14,7 +14,7 @@ export function uruchom(parent, hooks) {
   const sceneCls = class Main extends Phaser.Scene {
     constructor() { super("Main"); }
     create() {
-      czcionka(this); const ts = tileset(); this.tsObj = ts; this.textures.addCanvas("ts", ts.c);
+      czcionka(this); const ts = tileset(0); this.tsObj = ts; this.tsAnim = [ts, tileset(1)]; this.textures.addCanvas("ts", ts.c);
       this.ikony(); this.q = []; this.held = {}; this.heldT = {}; this.uis = []; this.busy = false; this.S = null; this.ent = []; this.cam = this.cameras.main; this.cam.setBackgroundColor(PAL.dk); this.mode = "title"; this.tAcc = 0; this.mapSp = [];
       this.hud = this.add.container(0, 0).setDepth(1000).setScrollFactor(0); this.tytul();
     }
@@ -29,7 +29,7 @@ export function uruchom(parent, hooks) {
     /* ---------- tekst i okienka ---------- */
     tx(x, y, s, f = "gb", fixed = true, parent = null) { const t = this.add.bitmapText(x, y, f, bezPL(s)); const st = t.setText.bind(t); t.setText = (q) => st(bezPL(q)); if (fixed) t.setScrollFactor(0); (parent || this.hud).add(t); return t; }
     box(x, y, w, h, fill = PAL.bg, parent = null) { const g = this.add.graphics().setScrollFactor(0); g.fillStyle(0x303848, 1); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); g.fillStyle(0x5A4B9A, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle(0xFFFFFF, 1); g.fillRect(x + 2, y + 2, w - 4, h - 4); g.fillStyle(0xD8D0F0, 1); g.fillRect(x + 3, y + 3, w - 6, 1); (parent || this.hud).add(g); return g; }
-    dbox(parent) { const g = this.add.graphics().setScrollFactor(0); g.fillStyle(0x1B2540, 1); g.fillRect(0, 112, 240, 48); g.fillStyle(0xC8A850, 1); g.fillRect(2, 114, 236, 44); g.fillStyle(0x2B4066, 1); g.fillRect(4, 116, 232, 40); g.fillStyle(0x3C5686, 1); g.fillRect(4, 116, 232, 2); parent.add(g); return g; }
+    dbox(parent) { const g = this.add.graphics().setScrollFactor(0); g.fillStyle(0x303848, 1); g.fillRoundedRect(2, 112, 236, 46, 5); g.fillStyle(0xD7352B, 1); g.fillRoundedRect(3, 113, 234, 44, 4); g.fillStyle(0xFFFFFF, 1); g.fillRoundedRect(5, 115, 230, 40, 3); g.fillStyle(0xC9D2E6, 1); g.fillRect(8, 152, 224, 1); parent.add(g); return g; }
     wait(ms) { return new Promise((r) => this.time.delayedCall(ms, r)); }
     pushUI(h) { this.uis.push(h); return h; }
     popUI(h) { const i = this.uis.indexOf(h); if (i >= 0) this.uis.splice(i, 1); }
@@ -38,7 +38,7 @@ export function uruchom(parent, hooks) {
     safe(s) { return bezPL(s); }
     /* dialog na dole ekranu; bez klawisza gdy auto = czas w ms */
     async say(lines, auto = 0) {
-      lines = [].concat(lines); const cont = this.add.container(0, 0).setDepth(1100).setScrollFactor(0); this.dbox(cont); const t = this.tx(12, 121, "", "gbw", true, cont), ar = this.tx(224, 146, "▼", "gby", true, cont).setVisible(false); this.dlg = cont;
+      lines = [].concat(lines); const cont = this.add.container(0, 0).setDepth(1100).setScrollFactor(0); this.dbox(cont); const t = this.tx(12, 121, "", "gb", true, cont), ar = this.tx(224, 144, "▼", "gbr", true, cont).setVisible(false); this.dlg = cont;
       for (const raw of lines) { const L = this.wrap(this.safe(raw)); for (let p = 0; p < L.length; p += 3) { const s = L.slice(p, p + 3).join("\n"); let i = 0, full = false; const h = this.pushUI({ key: (k) => { if (k === "a" || k === "b") full = true; } }); while (i < s.length && !full) { i++; t.setText(s.slice(0, i)); await this.wait(18); } t.setText(s); this.popUI(h); if (auto) await this.wait(auto); else { ar.setVisible(true); await this.waitKey(); ar.setVisible(false); } } }
       cont.destroy(); this.dlg = null;
     }
@@ -68,11 +68,11 @@ export function uruchom(parent, hooks) {
       await this.wejdz(START.m, START.x, START.y, START.d, true); await this.wait(300); await this.intro();
     }
     /* ---------- swiat ---------- */
-    mapClear() { if (this.layer) { this.layer.destroy(); this.layer = null; } this.ent.forEach((e) => e.sp.destroy()); this.ent = []; if (this.hero) { this.hero.sp.destroy(); this.hero = null; } }
+    mapClear() { if (this.animEv) { this.animEv.remove(); this.animEv = null; } if (this.layer) { this.layer.destroy(); this.layer = null; } this.ent.forEach((e) => e.sp.destroy()); this.ent = []; if (this.hero) { this.hero.sp.destroy(); this.hero = null; } }
     ch(x, y) { const m = this.M; return y < 0 || x < 0 || y >= m.h || x >= m.w ? "T" : m.g[y][x]; }
     async wejdz(id, x, y, d, silent) {
       if (!silent) { this.cam.fadeOut(110, 20, 16, 42); await this.wait(130); } this.mapClear(); this.mode = "swiat"; const M = MAPY[id]; this.M = M; this.S.map = id; { const all = M.g.join(""), ind = (all.match(/[FXcCGuIeN]/g) || []).length > all.length * 0.35; this.cam.setBackgroundColor(ind ? PAL.dk : "#4C9E48"); } const data = M.g.map((r) => [...r].map((c) => TX[LEG[c]] - 1));
-      const mk = "map_" + id; if (!this.textures.exists(mk)) this.textures.addCanvas(mk, mapaCanvas(M, this.tsObj)); this.layer = this.add.image(0, 0, mk).setOrigin(0).setDepth(0);
+      const mk = "map_" + id; if (!this.textures.exists(mk)) { this.textures.addCanvas(mk, mapaCanvas(M, this.tsAnim[0])); this.textures.addCanvas(mk + "_1", mapaCanvas(M, this.tsAnim[1])); } this.layer = this.add.image(0, 0, mk).setOrigin(0).setDepth(0); if (/[~f,]/.test(M.g.join(""))) { let fr = 0; this.animEv = this.time.addEvent({ delay: 480, loop: true, callback: () => { fr ^= 1; if (this.layer) this.layer.setTexture(fr ? mk + "_1" : mk); } }); }
       (M.npc || []).forEach((n) => { if (this.hidden(n)) return; this.addEnt(n); });
       arkuszPostaci(this, "hero", HERO); const sp = this.add.sprite(x * 16, y * 16, "hero", d * 3).setOrigin(0).setDepth(y * 16 + 20); this.hero = { sp, x, y, d, alt: 0 }; this.cam.setBounds(-9999, -9999, 20000, 20000); this.kam(); this.S.x = x; this.S.y = y; this.S.d = d;
       if (!silent) { this.cam.fadeIn(110, 20, 16, 42); await this.wait(120); } this.zapis(true); this.hooki();
@@ -188,9 +188,9 @@ export function uruchom(parent, hooks) {
     press(k) { this.q.push(k); if ("udlr".includes(k)) { this.rep = false; this.heldT[k] = performance.now(); } }
   };
   bitwa(sceneCls); menu(sceneCls);
-  const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
+  const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=170)"); const go = () => { if (!dead && !game) game = mkGame(); }; ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(go, go);
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=171)"); const go = () => { if (!dead && !game) game = mkGame(); }; ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
 }
