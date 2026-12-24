@@ -1,5 +1,5 @@
 // Prowadzace w grach: gotowe obrazki poruszane na plotnie. Glowa i tulow sa sztywne, uginaja sie tylko nogi, a reka lapie kolo, wajche albo ruletke i ciagnie w dol.
-const V = "?v=175", K = "#0a080c", SKIN = "#F2A56B";
+const V = "?v=176", K = "#0a080c", SKIN = "#F2A56B";
 /* h: wysokosc na ekranie, e: oczy, s: bark (u nurkaczki lokiec), hip/ank: biodra i kostki, hx: os ciala, o: gdzie na obrazku lezy ruchoma czesc */
 const C = [
   { p: "p1", a: "a5", h: 288, e: [[127, 97], [161, 99]], lid: "#DE8455", s: [186, 216], hip: 400, ank: 800, hx: 150, arm: "hand", c: SKIN, w: 9.5 },

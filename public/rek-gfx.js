@@ -1,5 +1,5 @@
 // Rekruter / IQmon: cala grafika rysowana kodem, w stylu klasycznych gier RPG na GBA (obrysy, cieniowanie, 16x16).
-import { GAT } from "./rek-dane.js?v=175";
+import { GAT } from "./rek-dane.js?v=176";
 export const PAL = { ink: "#1B1F3B", dk: "#2B3350", bg: "#FFFFFF", bg2: "#DCD8BC", mid: "#7E8AA8", hi: "#FFFFFF", red: "#E5493A", grn: "#4FB04A", blu: "#3F7FE0", yel: "#F2C230" };
 export let FR = 0; const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const R = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -44,24 +44,27 @@ export const TILES = [
   ["bed", (g) => { R(g, "#E0AE6C", 0, 0, 16, 16); const c = cv(16, 16), t = c.getContext("2d"); R(t, "#F4F1E0", 1, 1, 14, 5); R(t, "#C8433A", 1, 6, 14, 9); R(t, "#E58A7E", 1, 6, 14, 1); obrys(c, [70, 40, 30]); g.drawImage(c, 0, 0); }, 1],
   ["cmouth", (g) => { R(g, "#5A4A6E", 0, 0, 16, 16); R(g, "#14102A", 2, 3, 12, 13); R(g, "#2B2338", 3, 4, 10, 12); R(g, "#7B6A92", 0, 0, 16, 2); }, 0],
   ["sand", (g) => { R(g, "#EFDFA8", 0, 0, 16, 16); spk(g, "#D8C487", 10, 61); }, 0],
+  ["pave", (g) => { R(g, "#BCC0CC", 0, 0, 16, 16); R(g, "#A8ADBB", 0, 7, 16, 1); R(g, "#A8ADBB", 7, 0, 1, 16); }, 0],
+  ["inv", (g) => { R(g, "#BCC0CC", 0, 0, 16, 16); }, 1],
   ["lamp", (g) => { gr(g); const c = cv(16, 16), t = c.getContext("2d"); R(t, "#4C566E", 7, 5, 2, 10); R(t, "#F7E27A", 5, 1, 6, 5); R(t, "#C9B44A", 5, 5, 6, 1); obrys(c, [30, 36, 52]); g.drawImage(c, 0, 0); }, 1]
 ];
 export const TX = Object.fromEntries(TILES.map((t, i) => [t[0], i + 1]));
 export const BLOK = new Set(TILES.map((t, i) => (t[2] ? i + 1 : 0)).filter(Boolean));
-export const LEG = { ".": "grass", ",": "tall", _: "path", "~": "water", T: "tree", f: "flower", "#": "fence", S: "sign", h: "bush", k: "rock", r: "roofr", b: "roofb", y: "roofy", g: "roofg", p: "roofp", o: "roofo", m: "wall", n: "window", D: "door", C: "cwall", c: "cfloor", K: "cboulder", F: "wood", X: "iwall", u: "rug", t: "table", s: "shelf", P: "plant", M: "counter", Q: "pc", E: "mat", G: "gym", I: "pillar", e: "cenc", V: "void", B: "bed", N: "cmouth", a: "sand", l: "lamp" };
-export function tileset(fr = 0) { FR = fr; const cols = 8, rows = Math.ceil(TILES.length / cols), c = cv(cols * 16, rows * 16); TILES.forEach((t, i) => { const q = cv(16, 16), g = q.getContext("2d"); t[1](g); c.getContext("2d").drawImage(q, (i % cols) * 16, Math.floor(i / cols) * 16); }); FR = 0; return { c, cols }; }
+export const LEG = { ".": "grass", ",": "tall", _: "path", "~": "water", T: "tree", f: "flower", "#": "fence", S: "sign", h: "bush", k: "rock", r: "roofr", b: "roofb", y: "roofy", g: "roofg", p: "roofp", o: "roofo", m: "wall", n: "window", D: "door", C: "cwall", c: "cfloor", K: "cboulder", F: "wood", X: "iwall", u: "rug", t: "table", s: "shelf", P: "plant", M: "counter", Q: "pc", E: "mat", G: "gym", I: "pillar", e: "cenc", V: "void", B: "bed", N: "cmouth", a: "sand", l: "lamp", v: "pave", z: "inv" };
+export function tileset(fr = 0) { FR = fr; const cols = 8, rows = Math.ceil(TILES.length / cols), c = cv(cols * 16, rows * 16); TILES.forEach((t, i) => { const q = cv(16, 16), g = q.getContext("2d"); t[1](g); if (ART) { const nm = { grass: "g0", tall: "tg", path: "pa", water: "wa" + fr, pave: "pv", inv: "pv", cwall: "sw", cfloor: "sf", cenc: "se" }[t[0]], a = nm && artTile(nm); if (a) g.drawImage(a, 0, 0); } c.getContext("2d").drawImage(q, (i % cols) * 16, Math.floor(i / cols) * 16); }); FR = 0; return { c, cols }; }
 /* cala mapa do jednego plotna z gladkimi krawedziami sciezek i wody */
 export function mapaCanvas(M, ts) {
   const gcache = {};
   const w = M.w, h = M.h, c = cv(w * 16, h * 16), g = c.getContext("2d"), ch = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? "T" : M.g[y][x]);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = TX[LEG[M.g[y][x]]] - 1; if (M.g[y][x] === ".") { const v = (x * 7 + y * 13) % 7; t = [0, 0, 0, 0, 0, 0, 0][0]; if (v < 3) { const q = cv(16, 16); gr(q.getContext("2d"), v); g.drawImage(q, x * 16, y * 16); continue; } } g.drawImage(ts.c, (t % ts.cols) * 16, Math.floor(t / ts.cols) * 16, 16, 16, x * 16, y * 16, 16, 16); }
+  const A = !!ART, GRL = "TfhkS#lrbygpomnD"; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = TX[LEG[M.g[y][x]]] - 1; if (A && (M.g[y][x] === "." || GRL.includes(M.g[y][x]))) { const a = artTile(["g0", "g0", "g1", "g2", "g0"][(x * 7 + y * 13) % 5]); g.drawImage(a, x * 16, y * 16); continue; } if (M.g[y][x] === ".") { const v = (x * 7 + y * 13) % 7; t = [0, 0, 0, 0, 0, 0, 0][0]; if (v < 3) { const q = cv(16, 16); gr(q.getContext("2d"), v); g.drawImage(q, x * 16, y * 16); continue; } } g.drawImage(ts.c, (t % ts.cols) * 16, Math.floor(t / ts.cols) * 16, 16, 16, x * 16, y * 16, 16, 16); }
   const land = (q) => ".,fhkTS#lN".includes(q) || q === "E";
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = M.g[y][x], X = x * 16, Y = y * 16;
-    if (q === "_") { const side = [[0, -1, X, Y, 16, 1], [0, 1, X, Y + 15, 16, 1], [-1, 0, X, Y, 1, 16], [1, 0, X + 15, Y, 1, 16]]; side.forEach(([dx, dy, a, b, cw, chh]) => { if (land(ch(x + dx, y + dy))) { R(g, "#CFBA7C", a, b, cw, chh); const s = dx || dy ? 1 : 0; R(g, "#F4E8B8", a + (dx === 0 ? 0 : dx > 0 ? -1 : 1), b + (dy === 0 ? 0 : dy > 0 ? -1 : 1), cw, chh); R(g, "#CFBA7C", a, b, cw, chh); } }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => { if (land(ch(x + dx, y + dy)) && !land(ch(x + dx, y)) && !land(ch(x, y + dy))) { R(g, "#79C96B", X + (dx < 0 ? 0 : 15), Y + (dy < 0 ? 0 : 15), 1, 1); } }); }
-    if (q === "~") { [[0, -1, X, Y, 16, 2], [0, 1, X, Y + 14, 16, 2], [-1, 0, X, Y, 2, 16], [1, 0, X + 14, Y, 2, 16]].forEach(([dx, dy, a, b, cw, chh]) => { if (ch(x + dx, y + dy) !== "~") { R(g, "#E6F6FF", a, b, cw, chh); R(g, "#2F7DC8", dx === 0 ? a : dx < 0 ? a + 2 : a - 1, dy === 0 ? b : dy < 0 ? b + 2 : b - 1, dx === 0 ? cw : 1, dy === 0 ? chh : 1); } }); }
-    if ("mnD".includes(q) && ch(x, y - 1) !== q && "rbygpo".includes(ch(x, y - 1))) { R(g, "rgba(40,30,20,.28)", X, Y, 16, 2); }
-    if ("rbygpo".includes(q) && !"rbygpo".includes(ch(x, y + 1))) { R(g, "rgba(0,0,0,.3)", X, Y + 14, 16, 2); } }
+    if (q === "_" && !A) { const side = [[0, -1, X, Y, 16, 1], [0, 1, X, Y + 15, 16, 1], [-1, 0, X, Y, 1, 16], [1, 0, X + 15, Y, 1, 16]]; side.forEach(([dx, dy, a, b, cw, chh]) => { if (land(ch(x + dx, y + dy))) { R(g, "#CFBA7C", a, b, cw, chh); const s = dx || dy ? 1 : 0; R(g, "#F4E8B8", a + (dx === 0 ? 0 : dx > 0 ? -1 : 1), b + (dy === 0 ? 0 : dy > 0 ? -1 : 1), cw, chh); R(g, "#CFBA7C", a, b, cw, chh); } }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => { if (land(ch(x + dx, y + dy)) && !land(ch(x + dx, y)) && !land(ch(x, y + dy))) { R(g, "#79C96B", X + (dx < 0 ? 0 : 15), Y + (dy < 0 ? 0 : 15), 1, 1); } }); }
+    if (q === "~" && !A) { [[0, -1, X, Y, 16, 2], [0, 1, X, Y + 14, 16, 2], [-1, 0, X, Y, 2, 16], [1, 0, X + 14, Y, 2, 16]].forEach(([dx, dy, a, b, cw, chh]) => { if (ch(x + dx, y + dy) !== "~") { R(g, "#E6F6FF", a, b, cw, chh); R(g, "#2F7DC8", dx === 0 ? a : dx < 0 ? a + 2 : a - 1, dy === 0 ? b : dy < 0 ? b + 2 : b - 1, dx === 0 ? cw : 1, dy === 0 ? chh : 1); } }); }
+    if (!A && "mnD".includes(q) && ch(x, y - 1) !== q && "rbygpo".includes(ch(x, y - 1))) { R(g, "rgba(40,30,20,.28)", X, Y, 16, 2); }
+    if (!A && "rbygpo".includes(q) && !"rbygpo".includes(ch(x, y + 1))) { R(g, "rgba(0,0,0,.3)", X, Y + 14, 16, 2); } }
   /* budynki: ciemny obrys, kalenica, cien na ziemi (jak w FireRed) */
+  if (A) return c;
   const BU = "rbygpomnD", RO = "rbygpo", OUT = "#2A2236";
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = M.g[y][x]; if (!BU.includes(q)) continue; const X = x * 16, Y = y * 16, up = ch(x, y - 1), dn = ch(x, y + 1), lf = ch(x - 1, y), rt = ch(x + 1, y);
     if (RO.includes(q) && !RO.includes(up)) { R(g, "rgba(255,255,255,.45)", X + 1, Y + 1, 14, 1); R(g, OUT, X, Y, 16, 1); }
@@ -100,6 +103,7 @@ let ART = null; export const setArt = (img, fr) => { ART = { img, fr }; }; expor
 const AIDX = {}; Object.keys(GAT).forEach((id, i) => { AIDX[id] = (i * 5) % 64; });
 const aIdx = (spec) => (spec.t === "hero" ? "h" : String(spec.a !== undefined ? spec.a : hh(JSON.stringify(spec)) % 64));
 export function artImg(scene, name, key) { if (!ART || !ART.fr[name]) return null; if (scene.textures.exists(key)) return key; const f = ART.fr[name], c = cv(f[2], f[3]); c.getContext("2d").drawImage(ART.img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); scene.textures.addCanvas(key, c); return key; }
+export const artTile = (name) => { if (!ART || !ART.fr[name]) return null; const f = ART.fr[name], c = cv(f[2], f[3]); c.getContext("2d").drawImage(ART.img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]); return c; };
 const artSheet = (scene, key, spec) => { const i = aIdx(spec), c = cv(48, 96), g = c.getContext("2d"); g.imageSmoothingEnabled = false;
   for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) { const nm = "o" + (d === 3 ? "b" : "f") + i, fr = ART.fr[nm]; if (!fr) continue; const q = cv(16, 24), t = q.getContext("2d"), w = fr[2], h = fr[3], bob = f ? 1 : 0; t.save(); if (f === 2) { t.translate(16, 0); t.scale(-1, 1); } t.drawImage(ART.img, fr[0], fr[1], w, h, Math.round((16 - w) / 2), 24 - h - bob, w, h); t.restore(); g.drawImage(q, f * 16, d * 24); }
   const t = scene.textures.addCanvas(key, c); for (let k = 0; k < 12; k++) t.add(k, 0, (k % 3) * 16, Math.floor(k / 3) * 24, 16, 24); return key; };

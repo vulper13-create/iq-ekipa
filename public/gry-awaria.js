@@ -1,14 +1,14 @@
 // Awaria w miescie: zima, minus 20 i Warszawa bez internetu. W telefonie sa zlecenia: przyjmujesz albo odrzucasz, zamawiasz material, a jezdzisz dotykajac mapy.
-import { ustaw } from "./gry-ust.js?v=175";
-import { ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=175";
-import { clShop, VM, SK, CLN, HERO, MAT, JOB, CAR, CLO, GEAR, TEL, KOL, STOS, WARE, FOOD, DIS, PN, ODB, TUT, GW, REL, PKT, PULA, ILE, SKL, TRUD, cennik, TEMPO, OGR, UBER, KOLEJNA, KIESZ, SWIEZ } from "./gry-awaria-dane.js?v=175";
-import { IC, mini, widac, soft, GL } from "./gry-awaria-rys.js?v=175";
-import { centrum, tylkoA, WIEZE, WW, WH, E, J, M, POI, BASE, EXIT, pos, dis, isNode, route, taken, proj, wolny } from "./gry-awaria-mapa.js?v=175";
-import { TAB } from "./gry-awaria-siec.js?v=175";
-import { city3d, POIC } from "./gry-awaria-3d.js?v=175";
-import { start as postac, koniec as bezPostaci } from "./gry-awaria-postac.js?v=175";
-import { intro, budz, final } from "./gry-awaria-sceny.js?v=175";
-export { panel } from "./gry-awaria-panel.js?v=175";
+import { ustaw } from "./gry-ust.js?v=176";
+import { ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=176";
+import { clShop, VM, SK, CLN, HERO, MAT, JOB, CAR, CLO, GEAR, TEL, KOL, STOS, WARE, FOOD, DIS, PN, ODB, TUT, GW, REL, PKT, PULA, ILE, SKL, TRUD, cennik, TEMPO, OGR, UBER, KOLEJNA, KIESZ, SWIEZ } from "./gry-awaria-dane.js?v=176";
+import { IC, mini, widac, soft, GL } from "./gry-awaria-rys.js?v=176";
+import { centrum, tylkoA, WIEZE, WW, WH, E, J, M, POI, BASE, EXIT, pos, dis, isNode, route, taken, proj, wolny } from "./gry-awaria-mapa.js?v=176";
+import { TAB } from "./gry-awaria-siec.js?v=176";
+import { city3d, POIC } from "./gry-awaria-3d.js?v=176";
+import { start as postac, koniec as bezPostaci } from "./gry-awaria-postac.js?v=176";
+import { intro, budz, final } from "./gry-awaria-sceny.js?v=176";
+export { panel } from "./gry-awaria-panel.js?v=176";
 export const styl = { o: "rgba(47,59,77,.42)", k: "background:rgba(249,251,253,.98);border:0;border-radius:18px;box-shadow:0 12px 36px rgba(40,55,80,.35);color:#2F3B4D", b: "border:0;box-shadow:none;border-radius:12px;min-height:48px", g: "background:#23804A;color:#fff", z: "background:#E6EBF2;color:#2F3B4D", c: "background:#3E4A5C;color:#fff", w: "background:#FBE4E5;color:#B3141B" };
 export const idle = true, full = true, land = true, ownIntro = true; const KEY = "iqMiasto", SLOTY = 3, sk = (i) => KEY + "Zapis" + i, ST = ["Krótka", "Długa", "Lipowa", "Szkolna", "Polna", "Miodowa", "Kwiatowa", "Leśna", "Ogrodowa", "Słoneczna", "Mroźna", "Śnieżna"];
 export const num = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2).replace(".", ",") + " mln" : (v < 0 ? "−" : "") + String(Math.floor(Math.abs(v))).replace(/\B(?=(\d{3})+$)/g, " ")), brag = (v) => [`Naprawione awarie: ${v}`, `naprawione awarie: ${v}`];
@@ -175,4 +175,4 @@ const chip = (g, x, y, n, c, k) => { g.font = "800 11.5px 'Plus Jakarta Sans',sa
 /* znacznik jak na mapie: kropla z ikona */
 const drop = (g, x, y, r, c) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 0.35, y - r * 0.75, x - r, y - r * 1.05, x - r, y - r * 1.75); g.arc(x, y - r * 1.75, r, Math.PI, 0); g.bezierCurveTo(x + r, y - r * 1.05, x + r * 0.35, y - r * 0.75, x, y); g.closePath(); g.fillStyle = c; g.fill(); }, mark = (g, x, y, c, k, on) => { const r = on ? 14 : 11.5; shadow(g, () => { ci(g, x, y - r, r + 2.5, "#fff", 0); }); ci(g, x, y - r, r, c, 0); glyph(g, k, x, y - r, r / 17, "#fff"); };
 const pin = (g, a, q, on, less, t, calm) => { const f = Math.max(0, a.acc ? a.t / a.T : a.of / a.O), c = a.acc ? (less ? "#FFB81C" : "#45B864") : "#F03A3E", r = on ? 18 : 14, y = q[1] - 2 + (calm ? 0 : Math.sin(t * 3 + a.id) * 1.4), x = q[0]; g.globalAlpha = 0.3; ci(g, q[0], q[1], 13, c, 0, 0.5); g.globalAlpha = 1; shadow(g, () => drop(g, x, y + 2, r + 2, "#fff")); drop(g, x, y, r, c); glyph(g, a.acc && !less ? "ok" : a.ic, x, y - r * 1.75, r / 15, "#fff"); g.beginPath(); g.arc(x, y - r * 1.75, r + 1, -1.571, -1.571 + 6.283 * f); g.lineWidth = 2.4; g.strokeStyle = f < 0.3 ? "#B3141B" : "#3E4A5C"; g.lineCap = "round"; g.stroke(); };
-export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=175"; }
+export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=176"; }

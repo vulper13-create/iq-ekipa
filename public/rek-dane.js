@@ -56,12 +56,12 @@ export const FIRMY = [
 export const PRZ = {
   umowa: ["Umowa", 200, "Do zatrudniania wolnych pracowników.", { ball: 1 }], premium: ["Umowa Premium", 600, "Lepsza umowa: łatwiej przekonać kandydata.", { ball: 1.7 }],
   kawa: ["Kawa", 100, "Leczy 25 kondycji.", { heal: 25 }], obiad: ["Obiad", 300, "Leczy 70 kondycji.", { heal: 70 }], urlop: ["Urlop", 800, "Pełna regeneracja kondycji.", { heal: 9999 }], l4: ["Zwolnienie L4", 600, "Przywraca nieprzytomnego pracownika.", { revive: 0.5 }],
-  wiertarka_q: ["Zgubiona wiertarka", 0, "Wiertarka Heńka z magazynu.", { klucz: 1 }], kask_q: ["Kask Ireny", 0, "Kask z jaskini, Irena go szuka.", { klucz: 1 }]
+  wiertarka_q: ["Zgubiona wiertarka", 0, "Wiertarka Heńka z magazynu.", { klucz: 1 }], kask_q: ["Kask Ireny", 0, "Kask z kanałów, Irena go szuka.", { klucz: 1 }]
 };
 export const SKLEP1 = ["umowa", "kawa", "obiad"], SKLEP2 = ["umowa", "premium", "kawa", "obiad", "urlop", "l4"];
 export const ZADANIA = {
   start: ["Zatrudnij ich wszystkich", "Zatrudnij wszystkich 20 pracowników. Tymoteusz D. czeka w biurze."],
   wiertarka: ["Zgubiona wiertarka", "Heniek z hurtowni zgubił wiertarkę gdzieś na Drodze 1."],
-  kask: ["Kask dla Ireny", "Irena z lasu zgubiła kask w jaskini."],
+  kask: ["Kask dla Ireny", "Irena z lasu zgubiła kask w kanałach."],
   firmy: ["Pokonaj sześć firm", "Wygraj walkę z szefami: Loadme, GTA, Hawe, MAXTO, IT Partners i Elektroteam."]
 };

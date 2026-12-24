@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=175";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, LOOK, firmLook, PAL } from "./rek-gfx.js?v=175";
-import { MAPY, START } from "./rek-maps.js?v=175";
-import { bitwa } from "./rek-bitwa.js?v=175";
-import { menu } from "./rek-menu.js?v=175";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=176";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=176";
+import { MAPY, START } from "./rek-maps.js?v=176";
+import { bitwa } from "./rek-bitwa.js?v=176";
+import { menu } from "./rek-menu.js?v=176";
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -68,11 +68,24 @@ export function uruchom(parent, hooks) {
       await this.wejdz(START.m, START.x, START.y, START.d, true); await this.wait(300); await this.intro();
     }
     /* ---------- swiat ---------- */
-    mapClear() { if (this.animEv) { this.animEv.remove(); this.animEv = null; } if (this.layer) { this.layer.destroy(); this.layer = null; } this.ent.forEach((e) => e.sp.destroy()); this.ent = []; if (this.hero) { this.hero.sp.destroy(); this.hero = null; } }
+    mapClear() { if (this.dec) { this.dec.forEach((d) => d.destroy()); this.dec = null; } if (this.animEv) { this.animEv.remove(); this.animEv = null; } if (this.layer) { this.layer.destroy(); this.layer = null; } this.ent.forEach((e) => e.sp.destroy()); this.ent = []; if (this.hero) { this.hero.sp.destroy(); this.hero = null; } }
+    /* obiekty mapy z arkuszy: drzewa, krzaki, domy... jako osobne sprajty z glebia wg. Y */
+    decor(M) {
+      this.dec = []; if (!artOn()) return;
+      const mk = (n, x, y, ox = 0.5, oy = 1, dep) => { const k = artImg(this, n, "a_" + n); if (!k) return null; const im = this.add.image(x, y, k).setOrigin(ox, oy).setDepth(dep === undefined ? y : dep); this.dec.push(im); return im; };
+      for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { const c = M.g[y][x], hs = (x * 7 + y * 13 + x * y) % 5, cx = x * 16 + 8, by = y * 16 + 16;
+        if (c === "T") mk(hs % 3 === 0 ? "pine" : "tree_big", cx, by);
+        else if (c === "h") mk("bush", cx, by - 1); else if (c === "k") mk(hs % 2 ? "rock" : "rock2", cx, by - 1);
+        else if (c === "f") mk("fl" + (hs % 4), cx, by - 4, 0.5, 1, y * 16);
+        else if (c === "N") mk("culv", cx, by, 0.5, 1, y * 16); else if (c === "S") mk("sign", cx, by); else if (c === "l") mk("lamp", cx, by);
+        else if (c === "#") { if (M.g[y][x - 1] !== "#") { let n = 0; while (M.g[y][x + n] === "#") n++; for (let i = 0; i < n; i += 4) { const im = mk("fence", (x + i) * 16, by, 0, 1); if (im) im.setCrop(0, 0, Math.min(66, (n - i) * 16), 20); } } } }
+      (M.deco || []).forEach((d) => mk(d.s, (d.x + d.w / 2) * 16, (d.y + d.h) * 16, 0.5, 1, (d.y + d.h) * 16 - 1));
+      (M.obj || []).forEach((o) => mk(o.s, o.x * 16 + 8, o.y * 16 + 16, 0.5, 1, o.f ? 1 : undefined));
+    }
     ch(x, y) { const m = this.M; return y < 0 || x < 0 || y >= m.h || x >= m.w ? "T" : m.g[y][x]; }
     async wejdz(id, x, y, d, silent) {
       if (!silent) { this.cam.fadeOut(110, 20, 16, 42); await this.wait(130); } this.mapClear(); this.mode = "swiat"; const M = MAPY[id]; this.M = M; this.S.map = id; { const all = M.g.join(""), ind = (all.match(/[FXcCGuIeN]/g) || []).length > all.length * 0.35; this.cam.setBackgroundColor(ind ? PAL.dk : "#4C9E48"); } const data = M.g.map((r) => [...r].map((c) => TX[LEG[c]] - 1));
-      const mk = "map_" + id; if (!this.textures.exists(mk)) { this.textures.addCanvas(mk, mapaCanvas(M, this.tsAnim[0])); this.textures.addCanvas(mk + "_1", mapaCanvas(M, this.tsAnim[1])); } this.layer = this.add.image(0, 0, mk).setOrigin(0).setDepth(0); if (/[~f,]/.test(M.g.join(""))) { let fr = 0; this.animEv = this.time.addEvent({ delay: 480, loop: true, callback: () => { fr ^= 1; if (this.layer) this.layer.setTexture(fr ? mk + "_1" : mk); } }); }
+      const mk = "map_" + id; if (!this.textures.exists(mk)) { this.textures.addCanvas(mk, mapaCanvas(M, this.tsAnim[0])); this.textures.addCanvas(mk + "_1", mapaCanvas(M, this.tsAnim[1])); } this.layer = this.add.image(0, 0, mk).setOrigin(0).setDepth(0); this.decor(M); if (/[~f,]/.test(M.g.join(""))) { let fr = 0; this.animEv = this.time.addEvent({ delay: 480, loop: true, callback: () => { fr ^= 1; if (this.layer) this.layer.setTexture(fr ? mk + "_1" : mk); } }); }
       (M.npc || []).forEach((n) => { if (this.hidden(n)) return; this.addEnt(n); });
       arkuszPostaci(this, "hero", HERO); const sp = this.add.sprite(x * 16, y * 16, "hero", d * 3).setOrigin(0, FH() === 24 ? 1 / 3 : 0).setDepth(y * 16 + 20); this.hero = { sp, x, y, d, alt: 0 }; this.pt = [x, y]; this.cam.setBounds(-9999, -9999, 20000, 20000); this.kam(); this.S.x = x; this.S.y = y; this.S.d = d;
       if (!silent) { this.cam.fadeIn(110, 20, 16, 42); await this.wait(120); } this.zapis(true); this.hooki();
@@ -196,10 +209,10 @@ export function uruchom(parent, hooks) {
     }
     async irena() {
       const S = this.S, f = S.flags;
-      if (!f.q2) { f.q2 = 1; return this.say(["Irena: Och, Karol! Zgubiłam żółty kask w jaskini. Boję się tam iść.", "Irena: Jak go znajdziesz, odwdzięczę się!", "Irena: Jaskinia jest na północnym wschodzie."]); }
+      if (!f.q2) { f.q2 = 1; return this.say(["Irena: Och, Karol! Zgubiłam żółty kask w kanałach. Boję się tam iść.", "Irena: Jak go znajdziesz, odwdzięczę się!", "Irena: Jaskinia jest na północnym wschodzie."]); }
       if (f.q2 === 1 && S.items.kask_q) { f.q2 = 2; delete S.items.kask_q; S.money += 800; S.items.premium = (S.items.premium || 0) + 2; return this.say(["Irena: Mój kask! Dziękuję, Karol!", "Karol dostaje: 800 zł i 2 x Umowa Premium."]); }
       if (f.q2 === 2) return this.say("Irena: Dzięki Tobie mogę znowu bezpiecznie pracować!");
-      return this.say("Irena: Kask... zgubiłam go w jaskini. Błagam, znajdź go.");
+      return this.say("Irena: Kask... zgubiłam go w kanałach. Błagam, znajdź go.");
     }
     lecz() { this.S.party.forEach((m) => { m.hp = maxhp(m); m.mv = m.mv.map(([k]) => [k, RUCH[k][4]]); }); }
     hooki() { try { hooks.score(this.hiredN()); hooks.head(`Zatrudnieni ${this.hiredN()}/20  Kontrakty ${this.S.badges.length}/6`); } catch {} }
@@ -217,7 +230,7 @@ export function uruchom(parent, hooks) {
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=175)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=175").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=175"; })).catch(() => {});
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=176)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=176").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=176"; })).catch(() => {});
   ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => artL).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
