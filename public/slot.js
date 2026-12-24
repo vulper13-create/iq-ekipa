@@ -1,4 +1,4 @@
-import { proof, sendWin, pic as load1 } from "./proof.js?v=159";
+import { proof, sendWin, pic as load1 } from "./proof.js?v=160";
 // Jednoreki bandyta: druga gra obok kola fortuny. Kazdy beben losuje osobno (crypto), kazdy obrazek ma te sama szanse.
 const Q = () => window.IQ, PATH = "game_slot";
 /* obrazki i nagrody sa wspolne dla ekipy: ostatni wpis w sites/game_slot */
@@ -7,7 +7,7 @@ const known = (k) => k === "777" || Q().STK.some((q) => q.id === k), clean = (v)
 let cfg = null, live = false; const load = () => { try { return clean(JSON.parse(localStorage.getItem("iqSlot"))); } catch { return null; } }, keep = (c) => { cfg = c; try { localStorage.setItem("iqSlot", JSON.stringify(c)); } catch {} };
 const nameOf = (k) => (k === "777" ? "777" : (Q().STK.find((q) => q.id === k) || { name: "?" }).name);
 /* automat to rysunek z modelu 3D; te same liczby kamery (PM) ukladaja na bebnach naklejki */
-const PM = [[774.03327,556.57521,-52.88562,563.03672],[-70.0098,161.2348,-1008.9609,2033.18355],[-0.38533,0.88742,-0.25299,2.81608]], RZ = 1.17, RR = 0.205, RY = -0.055, HW = 0.148, ROW = 0.62, LV = [246.0, 214.0, 365.0, 533.0], KO = "#140a1c", BTN = [211.1, 478.9], V = "?v=159", px = (x, y, z) => { const q = PM.map((r) => r[0] * x + r[1] * y + r[2] * z + r[3]); return [q[0] / q[2], q[1] / q[2]]; }, drum = (x, a) => px(x, RY - (RR + 0.001) * Math.cos(a), RZ + RR * Math.sin(a));
+const PM = [[774.03327,556.57521,-52.88562,563.03672],[-70.0098,161.2348,-1008.9609,2033.18355],[-0.38533,0.88742,-0.25299,2.81608]], RZ = 1.17, RR = 0.205, RY = -0.055, HW = 0.148, ROW = 0.62, LV = [246.0, 214.0, 365.0, 533.0], KO = "#140a1c", BTN = [211.1, 478.9], V = "?v=160", px = (x, y, z) => { const q = PM.map((r) => r[0] * x + r[1] * y + r[2] * z + r[3]); return [q[0] / q[2], q[1] / q[2]]; }, drum = (x, a) => px(x, RY - (RR + 0.001) * Math.cos(a), RZ + RR * Math.sin(a));
 const ez = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 export function slot({ el, sv, btn, F, DG, rnd }) {
   cfg = load() || { s: DEF.s.slice(), p: { ...DEF.p } }; let strip = [], N = 0, off = [0, 0, 0];

@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 160x144, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=159";
-import { LEG, TX, BLOK, tileset, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=159";
-import { MAPY, START } from "./rek-maps.js?v=159";
-import { bitwa } from "./rek-bitwa.js?v=159";
-import { menu } from "./rek-menu.js?v=159";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=160";
+import { LEG, TX, BLOK, tileset, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=160";
+import { MAPY, START } from "./rek-maps.js?v=160";
+import { bitwa } from "./rek-bitwa.js?v=160";
+import { menu } from "./rek-menu.js?v=160";
 export const VW = 160, VH = 144, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };

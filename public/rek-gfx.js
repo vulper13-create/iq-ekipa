@@ -1,5 +1,5 @@
 // Rekruter: cala grafika rysowana kodem (pixel art w palecie Game Boy Color): kafelki 16x16, postacie, czcionka.
-import { GAT } from "./rek-dane.js?v=159";
+import { GAT } from "./rek-dane.js?v=160";
 export const PAL = { ink: "#1B1F3B", dk: "#2B3350", bg: "#F4F1E0", bg2: "#DCD8BC", mid: "#7E8AA8", hi: "#FFFFFF", red: "#E5493A", grn: "#4FB04A", blu: "#3F7FE0", yel: "#F2C230" };
 const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const R = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };

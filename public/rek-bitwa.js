@@ -1,7 +1,7 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, UCZY, PRZ, FIRMY, TYPY, TI, mnoz, staty, tytul, xpDo, POZ_AWANS } from "./rek-dane.js?v=159";
-import { duzaPostac, specOf, HERO, PAL } from "./rek-gfx.js?v=159";
-import { nowy, maxhp } from "./rek-game.js?v=159";
+import { GAT, KADRA, OBCY, RUCH, UCZY, PRZ, FIRMY, TYPY, TI, mnoz, staty, tytul, xpDo, POZ_AWANS } from "./rek-dane.js?v=160";
+import { duzaPostac, specOf, HERO, PAL } from "./rek-gfx.js?v=160";
+import { nowy, maxhp } from "./rek-game.js?v=160";
 const SK = { ele: "Prąd", sw: "Światł.", zie: "Ziemia", mon: "Montaż", biu: "Biuro" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
