@@ -1,9 +1,9 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=172";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=172";
-import { MAPY, START } from "./rek-maps.js?v=172";
-import { bitwa } from "./rek-bitwa.js?v=172";
-import { menu } from "./rek-menu.js?v=172";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=173";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=173";
+import { MAPY, START } from "./rek-maps.js?v=173";
+import { bitwa } from "./rek-bitwa.js?v=173";
+import { menu } from "./rek-menu.js?v=173";
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -74,7 +74,7 @@ export function uruchom(parent, hooks) {
       if (!silent) { this.cam.fadeOut(110, 20, 16, 42); await this.wait(130); } this.mapClear(); this.mode = "swiat"; const M = MAPY[id]; this.M = M; this.S.map = id; { const all = M.g.join(""), ind = (all.match(/[FXcCGuIeN]/g) || []).length > all.length * 0.35; this.cam.setBackgroundColor(ind ? PAL.dk : "#4C9E48"); } const data = M.g.map((r) => [...r].map((c) => TX[LEG[c]] - 1));
       const mk = "map_" + id; if (!this.textures.exists(mk)) { this.textures.addCanvas(mk, mapaCanvas(M, this.tsAnim[0])); this.textures.addCanvas(mk + "_1", mapaCanvas(M, this.tsAnim[1])); } this.layer = this.add.image(0, 0, mk).setOrigin(0).setDepth(0); if (/[~f,]/.test(M.g.join(""))) { let fr = 0; this.animEv = this.time.addEvent({ delay: 480, loop: true, callback: () => { fr ^= 1; if (this.layer) this.layer.setTexture(fr ? mk + "_1" : mk); } }); }
       (M.npc || []).forEach((n) => { if (this.hidden(n)) return; this.addEnt(n); });
-      arkuszPostaci(this, "hero", HERO); const sp = this.add.sprite(x * 16, y * 16, "hero", d * 3).setOrigin(0).setDepth(y * 16 + 20); this.hero = { sp, x, y, d, alt: 0 }; this.cam.setBounds(-9999, -9999, 20000, 20000); this.kam(); this.S.x = x; this.S.y = y; this.S.d = d;
+      arkuszPostaci(this, "hero", HERO); const sp = this.add.sprite(x * 16, y * 16, "hero", d * 3).setOrigin(0).setDepth(y * 16 + 20); this.hero = { sp, x, y, d, alt: 0 }; this.pt = [x, y]; this.cam.setBounds(-9999, -9999, 20000, 20000); this.kam(); this.S.x = x; this.S.y = y; this.S.d = d;
       if (!silent) { this.cam.fadeIn(110, 20, 16, 42); await this.wait(120); } this.zapis(true); this.hooki();
     }
     hidden(n) { const f = this.S.flags; if (n.hid && f[n.hid]) return true; if (n.obj && f[n.id + "_got"]) return true; return false; }
@@ -99,12 +99,38 @@ export function uruchom(parent, hooks) {
       const h = this.hero; if (h.d !== d) { h.d = d; h.sp.setFrame(d * 3); if (performance.now() - (this.lastStep || 0) > 180) { await this.wait(60); if (!this.held["udlr"[d]]) return; } }
       const ok = await this.krok(d); if (ok) await this.przyszedl();
     }
+    /* ruch swobodny: pozycja w pikselach, kolizja kwadratem stop, kafel liczony z pozycji stop */
+    solid(tx, ty) { const M = this.M; if (tx < 0 || ty < 0 || tx >= M.w || ty >= M.h) return true; return BLOK.has(TX[LEG[M.g[ty][tx]]]); }
+    zderz(sx, sy) {
+      const x0 = sx + 3, x1 = sx + 12.9, y0 = sy + 9, y1 = sy + 15.9;
+      for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) if (this.solid(Math.floor(x / 16), Math.floor(y / 16))) return true;
+      for (const e of this.ent) { const ex = e.x * 16, ey = e.y * 16; if (x1 > ex + 1 && x0 < ex + 15 && y1 > ey + 3 && y0 < ey + 16) { if (this.zde && this.zde.has(e)) continue; return true; } }
+      return false;
+    }
+    mover(dt) {
+      const h = this.hero, A = this.axis; let ax = 0, ay = 0;
+      if (A && (A.x || A.y)) { ax = A.x; ay = A.y; } else { ax = (this.held.r ? 1 : 0) - (this.held.l ? 1 : 0); ay = (this.held.d ? 1 : 0) - (this.held.u ? 1 : 0); }
+      const L = Math.hypot(ax, ay);
+      if (!L) { if (h.mv) { h.mv = false; h.sp.setFrame(h.d * 3); } return; }
+      if (L > 1) { ax /= L; ay /= L; }
+      const sp = 72 * Math.min(1, Math.max(0.45, L)) * dt / 1000; let x = h.sp.x, y = h.sp.y;
+      this.zde = new Set(this.ent.filter((e) => this.zderzE(e, x, y)));
+      const nx = x + ax * sp; if (!this.zderz(nx, y)) x = nx; const ny = y + ay * sp; if (!this.zderz(x, ny)) y = ny;
+      this.zde = null; const moved = Math.abs(x - h.sp.x) + Math.abs(y - h.sp.y) > 0.01;
+      const d = Math.abs(ax) > Math.abs(ay) * 1.1 ? (ax > 0 ? 2 : 1) : Math.abs(ay) > Math.abs(ax) * 1.1 ? (ay > 0 ? 0 : 3) : h.d; h.d = d;
+      h.sp.x = x; h.sp.y = y; h.sp.setDepth(y + 20); this.kam();
+      if (moved) { h.mv = true; h.an = (h.an || 0) + dt; h.sp.setFrame(d * 3 + 1 + (Math.floor(h.an / 150) % 2)); } else { h.mv = false; h.sp.setFrame(d * 3); }
+      const tx = Math.floor((x + 8) / 16), ty = Math.floor((y + 13) / 16);
+      if (tx !== h.x || ty !== h.y) { this.pt = [h.x, h.y]; h.x = tx; h.y = ty; this.S.x = tx; this.S.y = ty; this.S.d = d; this.busy = true; this.przyszedl().catch((e) => console.error(e)).then(() => { this.busy = false; }); }
+    }
+    zderzE(e, sx, sy) { const x0 = sx + 3, x1 = sx + 12.9, y0 = sy + 9, y1 = sy + 15.9, ex = e.x * 16, ey = e.y * 16; return x1 > ex + 1 && x0 < ex + 15 && y1 > ey + 3 && y0 < ey + 16; }
+    async cofnij() { const h = this.hero, [x, y] = this.pt || [h.x, h.y]; await new Promise((res) => this.tweens.add({ targets: h.sp, x: x * 16, y: y * 16, duration: 120, onUpdate: () => this.kam(), onComplete: res })); h.x = x; h.y = y; this.S.x = x; this.S.y = y; h.mv = false; h.sp.setFrame(h.d * 3); }
     async przyszedl() {
       const h = this.hero, M = this.M, k = h.x + "," + h.y, w = M.warp && M.warp[k]; this.S.steps = (this.S.steps || 0) + 1;
-      if (w) { if (w.need && !this.S.flags[w.need]) { await this.say(w.msg || "Nie teraz."); await this.krok(OPP[h.d], true); return; } if (w.gym !== undefined && this.S.badges.length < w.gym) { await this.say(["Drzwi zamknięte. Wisi kartka: „Wstęp tylko dla rekruterów z Kontraktem poprzedniej firmy”."]); await this.krok(OPP[h.d], true); return; }
+      if (w) { if (w.need && !this.S.flags[w.need]) { await this.say(w.msg || "Nie teraz."); await this.cofnij(); return; } if (w.gym !== undefined && this.S.badges.length < w.gym) { await this.say(["Drzwi zamknięte. Wisi kartka: „Wstęp tylko dla rekruterów z Kontraktem poprzedniej firmy”."]); await this.cofnij(); return; }
         let { m, x, y, d } = w; if (w.firmaWyj !== undefined) { const p = MAPY.miasto.firmaD[w.firmaWyj].split(",").map(Number); x = p[0]; y = p[1] + 1; d = 0; } this.busy = true; await this.wejdz(m, x, y, d); return; }
       if (await this.szukaTrenera()) return;
-      const c = this.ch(h.x, h.y); if (M.enc && (c === "," || c === "e") && Math.random() < 0.13) { this.busy = true; await this.wait(100); await this.dziki(); }
+      const c = this.ch(h.x, h.y); if (M.enc && (c === "," || c === "e") && Math.random() < 0.11) { this.busy = true; await this.wait(100); await this.dziki(); }
     }
     /* pole widzenia rekruterow */
     async szukaTrenera() {
@@ -116,7 +142,8 @@ export function uruchom(parent, hooks) {
     imie(d) { const T = d.tr.boss ? FIRMY.find((f) => f.id === d.tr.boss).szef : (d.tr.pre.split(":")[0] || "Rekruter"); return T.replace(/^Pracownik /, "Pracownik "); }
     /* ---------- interakcje ---------- */
     async akcja() {
-      const h = this.hero, [dx, dy] = DIR[h.d]; let x = h.x + dx, y = h.y + dy, e = this.entAt(x, y); const M = this.M;
+      const h = this.hero, [dx, dy] = DIR[h.d], M = this.M; let x = h.x + dx, y = h.y + dy, e = null;
+      for (const r of [12, 20]) { const px = h.sp.x + 8 + dx * r, py = h.sp.y + 13 + dy * r, tx = Math.floor(px / 16), ty = Math.floor(py / 16); x = tx; y = ty; e = this.entAt(tx, ty); if (e || (M.sign && M.sign[tx + "," + ty]) || "M".includes(this.ch(tx, ty))) break; }
       if (!e && "M".includes(this.ch(x, y))) { e = this.entAt(x + dx, y + dy); }
       if (e) { this.busy = true; if (e.key && !e.def.obj) this.obrocE(e, OPP[h.d]); await this.rozmowa(e); if (e.key) this.obrocE(e, e.def.d || 0); this.busy = false; return; }
       const s = M.sign && M.sign[x + "," + y]; if (s) { this.busy = true; await this.say(s); this.busy = false; }
@@ -183,14 +210,14 @@ export function uruchom(parent, hooks) {
       if (this.S && this.mode !== "title") this.tAcc += dt; if (this.tAcc > 1000) { this.S.t = (this.S.t || 0) + Math.floor(this.tAcc / 1000); this.tAcc %= 1000; }
       while (this.q.length) { const k = this.q.shift(); const top = this.uis[this.uis.length - 1]; if (top) top.key(k); else if (this.mode === "swiat" && !this.busy && this.hero) { if (k === "a") this.akcja(); else if (k === "start") this.menuGlowne(); } }
       const now = t; for (const k of Object.keys(this.held)) { if (!this.held[k]) continue; if (this.uis.length) { if (now - (this.heldT[k] || 0) > (this.rep ? 90 : 320)) { this.heldT[k] = now; this.rep = true; const top = this.uis[this.uis.length - 1]; if (top && "udlr".includes(k)) top.key(k); } } }
-      if (this.mode === "swiat" && !this.busy && !this.uis.length && this.hero) { const k = ["u", "d", "l", "r"].find((c) => this.held[c]); if (k) { this.busy = true; this.idzWorld({ d: 0, l: 1, r: 2, u: 3 }[k]).then(() => { this.busy = false; }).catch((e) => { console.error(e); this.busy = false; }); } }
+      if (this.mode === "swiat" && !this.busy && !this.uis.length && this.hero) this.mover(Math.min(dt, 50)); else if (this.hero && this.hero.mv) { this.hero.mv = false; this.hero.sp.setFrame(this.hero.d * 3); }
     }
     press(k) { this.q.push(k); if ("udlr".includes(k)) { this.rep = false; this.heldT[k] = performance.now(); } }
   };
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=172)"); const go = () => { if (!dead && !game) game = mkGame(); }; ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(go, go);
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=173)"); const go = () => { if (!dead && !game) game = mkGame(); }; ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
-  return { get game() { return game; }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
+  return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
 }
