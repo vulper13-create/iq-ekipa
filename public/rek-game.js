@@ -1,9 +1,10 @@
 // Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=182";
-import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=182";
-import { MAPY, START } from "./rek-maps.js?v=182";
-import { bitwa } from "./rek-bitwa.js?v=182";
-import { menu } from "./rek-menu.js?v=182";
+import { KADRA, GAT, FIRMY, OBCY, PRZ, SKLEP1, SKLEP2, RUCH, uczy, staty, tytul, TYPY, TI, SC, xpDo, typNaz } from "./rek-dane.js?v=183";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, setArt, FH, artOn, artImg, LOOK, firmLook, PAL } from "./rek-gfx.js?v=183";
+import { MAPY, START } from "./rek-maps.js?v=183";
+import { bitwa } from "./rek-bitwa.js?v=183";
+import { menu } from "./rek-menu.js?v=183";
+export const IK = { img: null, names: [] };
 export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
@@ -48,10 +49,11 @@ export function uruchom(parent, hooks) {
     }
     /* menu pionowe: zwraca indeks albo -1 */
     async menu(o) {
-      const it = o.items.map((x) => [].concat(x)), n = it.length, vis = Math.min(n, o.vis || 8), w = o.w || Math.max(56, Math.max(...it.map((q) => String(q[0]).length * 8 + (q[1] ? String(q[1]).length * 8 + 8 : 0))) + 28), x = o.x ?? 8, y = o.y ?? 8, h = vis * 12 + 10; let cur = o.cur || 0, off = 0;
+      const it = o.items.map((x) => [].concat(x)), n = it.length, vis = Math.min(n, o.vis || 8), ic = it.some((q) => q[2]), w = o.w || Math.max(56, Math.max(...it.map((q) => String(q[0]).length * 8 + (q[1] ? String(q[1]).length * 8 + 8 : 0))) + 28 + (ic ? 14 : 0)), x = o.x ?? 8, y = o.y ?? 8, h = vis * 12 + 10; let cur = o.cur || 0, off = 0;
       const cont = this.add.container(0, 0).setDepth(1200).setScrollFactor(0); this.box(x, y, w, h, PAL.bg, cont); const rows = [], cu = this.tx(x + 5, y + 5, "▶", "gbr", true, cont), up = this.tx(x + w - 11, y + 1, "▼", "gbm", true, cont), dn = this.tx(x + w - 11, y + h - 10, "▼", "gbm", true, cont);
-      for (let i = 0; i < vis; i++) rows.push([this.tx(x + 15, y + 5 + i * 12, "", "gb", true, cont), this.tx(x + w - 6, y + 5 + i * 12, "", "gbm", true, cont)]);
-      const paint = () => { if (cur < off) off = cur; if (cur >= off + vis) off = cur - vis + 1; for (let i = 0; i < vis; i++) { const q = it[off + i]; rows[i][0].setText(this.safe(q[0])).setFont ? 0 : 0; rows[i][0].setText(this.safe(q[0])); rows[i][1].setText(q[1] ? this.safe(String(q[1])) : ""); rows[i][1].x = x + w - 6 - 8 * (q[1] ? String(q[1]).length : 0); } cu.y = y + 5 + (cur - off) * 12; up.setVisible(off > 0).setScale(1, -1).y = y + 10; dn.setVisible(off + vis < n); if (o.onMove) o.onMove(cur); }; paint();
+      if (ic && IK.img && !this.textures.exists("ikony")) this.textures.addSpriteSheet("ikony", IK.img, { frameWidth: 12, frameHeight: 12 });
+      for (let i = 0; i < vis; i++) { const im = ic && this.textures.exists("ikony") ? this.add.image(x + 15, y + 4 + i * 12, "ikony", 0).setOrigin(0, 0).setScrollFactor(0).setVisible(false) : null; if (im) cont.add(im); rows.push([this.tx(x + (ic ? 29 : 15), y + 5 + i * 12, "", "gb", true, cont), this.tx(x + w - 6, y + 5 + i * 12, "", "gbm", true, cont), im]); }
+      const paint = () => { if (cur < off) off = cur; if (cur >= off + vis) off = cur - vis + 1; for (let i = 0; i < vis; i++) { const q = it[off + i]; rows[i][0].setText(this.safe(q[0])).setFont ? 0 : 0; rows[i][0].setText(this.safe(q[0])); rows[i][1].setText(q[1] ? this.safe(String(q[1])) : ""); rows[i][1].x = x + w - 6 - 8 * (q[1] ? String(q[1]).length : 0); if (rows[i][2]) { const fi = q[2] ? IK.names.indexOf(q[2]) : -1; rows[i][2].setVisible(fi >= 0); if (fi >= 0) rows[i][2].setFrame(fi); } } cu.y = y + 5 + (cur - off) * 12; up.setVisible(off > 0).setScale(1, -1).y = y + 10; dn.setVisible(off + vis < n); if (o.onMove) o.onMove(cur); }; paint();
       const r = await new Promise((res) => { const hd = { key: (k) => { if (k === "u") { cur = (cur + n - 1) % n; this.snd("klik"); paint(); } else if (k === "d") { cur = (cur + 1) % n; this.snd("klik"); paint(); } else if (k === "l1") { cur = Math.max(0, cur - vis); this.snd("klik"); paint(); } else if (k === "r1") { cur = Math.min(n - 1, cur + vis); this.snd("klik"); paint(); } else if (k === "a") { this.popUI(hd); res(cur); } else if (k === "b" && o.cancel !== false) { this.popUI(hd); res(-1); } } }; this.pushUI(hd); }); cont.destroy(); return r;
     }
     async tak() { return (await this.menu({ items: ["TAK", "NIE"], x: 176, y: 70, vis: 2 })) === 0; }
@@ -261,8 +263,8 @@ export function uruchom(parent, hooks) {
   bitwa(sceneCls); menu(sceneCls);
   const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.NONE }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
   let game = null, dead = false;
-  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=182)"); const go = () => { if (!dead && !game) game = mkGame(); }; const artL = fetch("rek-art.json?v=182").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=182"; })).catch(() => {});
-  ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => artL).then(go, go);
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=183)"); const go = () => { if (!dead && !game) game = mkGame(); }; const ikL = fetch("rek-ikony.json?v=183").then((r) => r.json()).then((nm) => new Promise((res) => { const im = new Image(); im.onload = () => { IK.img = im; IK.names = nm; res(); }; im.onerror = res; im.src = "rek-ikony.png?v=183"; })).catch(() => {}); const artL = fetch("rek-art.json?v=183").then((r) => r.json()).then((fr) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { setArt(im, fr); res(); }; im.onerror = rej; im.src = "rek-art.png?v=183"; })).catch(() => {});
+  ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(() => Promise.all([artL, ikL])).then(go, go);
   const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
   return { get game() { return game; }, axis: (x, y) => { const s = sc(); if (s) s.axis = { x, y }; }, axis2: (x, y) => { const s = sc(); if (s) s.axis2 = { x, y }; }, save: () => { const s = sc(); if (s && s.zapis) s.zapis(true); }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
 }

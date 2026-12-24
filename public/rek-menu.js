@@ -1,8 +1,8 @@
 // Rekruter: menu glowne, kadry, torba, katalog, karta, zadania, sklep, dzwieki (wlasne, generowane).
-import { UM } from "./rek-dane.js?v=182";
-import { GAT, KADRA, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=182";
-import { PAL } from "./rek-gfx.js?v=182";
-import { maxhp } from "./rek-game.js?v=182";
+import { UM } from "./rek-dane.js?v=183";
+import { GAT, KADRA, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=183";
+import { PAL } from "./rek-gfx.js?v=183";
+import { maxhp } from "./rek-game.js?v=183";
 let ac = null, wl = true;
 export const dzwiekWl = (v) => { if (v !== undefined) wl = v; return wl; };
 const NUT = { klik: [[880, 0.04]], ok: [[660, 0.05], [990, 0.07]], zle: [[200, 0.12]], krok: [[140, 0.025]], cios: [[220, 0.05], [120, 0.09]], awans: [[523, 0.1], [659, 0.1], [784, 0.1], [1046, 0.2]], hura: [[523, 0.1], [659, 0.1], [784, 0.1], [659, 0.08], [784, 0.08], [1046, 0.3]], wal: [[392, 0.12], [330, 0.12], [392, 0.12], [494, 0.2]] };
@@ -24,7 +24,7 @@ export function menu(C) {
       const need = maxhp(m) - m.hp, k = F.find((q) => PRZ[q][3].heal >= need) || F[F.length - 1];
       const was = m.hp; S.items[k]--; m.hp = Math.min(maxhp(m), m.hp + PRZ[k][3].heal); snd("ok"); await this.say(`${GAT[m.id].n}: ${PRZ[k][0]}!\n(+${m.hp - was} kondycji)`, 800);
     },
-    lista(P) { return P.map((m) => [`${GAT[m.id].n.slice(0, 11)} ${m.lvl}`, m.hp > 0 ? (m.st ? STSK[m.st] + " " : "") + `${m.hp}/${maxhp(m)}` : "KO"]); },
+    lista(P) { return P.map((m) => [`${GAT[m.id].n.slice(0, 10)} ${m.lvl}`, m.hp > 0 ? (m.st ? STSK[m.st] + " " : "") + `${m.hp}/${maxhp(m)}` : "KO", "t_" + GAT[m.id].t]); },
     async kadry() {
       const S = this.S; for (;;) {
         const it = this.lista(S.party); it.push([`REZERWA (${S.res.length})`]); const i = await this.menu({ items: it, x: 16, y: 6, vis: Math.min(8, it.length) }); if (i < 0) return; if (i === S.party.length) { await this.rezerwa(); continue; }
@@ -46,7 +46,7 @@ export function menu(C) {
     },
     async torba() {
       const S = this.S; for (;;) {
-        const ks = Object.keys(PRZ).filter((k) => (S.items[k] || 0) > 0); if (!ks.length) { await this.say("Torba jest pusta.", 700); return; } const j = await this.menu({ items: ks.map((k) => [PRZ[k][0], "x" + S.items[k]]), x: 24, y: 6, vis: Math.min(8, ks.length) }); if (j < 0) return; const k = ks[j], P = PRZ[k][3];
+        const ks = Object.keys(PRZ).filter((k) => (S.items[k] || 0) > 0); if (!ks.length) { await this.say("Torba jest pusta.", 700); return; } const j = await this.menu({ items: ks.map((k) => [PRZ[k][0], "x" + S.items[k], k]), x: 16, y: 6, vis: Math.min(8, ks.length) }); if (j < 0) return; const k = ks[j], P = PRZ[k][3];
         if (P.hold) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const mm = S.party[i]; const old = mm.item; if (old) S.items[old] = (S.items[old] || 0) + 1; mm.item = k; S.items[k]--; snd("ok"); await this.say(old ? `${GAT[mm.id].n} odkłada: ${PRZ[old][0]}\ni bierze: ${PRZ[k][0]}.` : `${GAT[mm.id].n} bierze:\n${PRZ[k][0]}.`, 800); }
         else if (P.evo) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const mm = S.party[i], need = [8, 20][mm.aw || 0]; if ((mm.aw || 0) >= 2) { await this.say("Ten pracownik jest już na szczycie.", 700); continue; } if (mm.lvl < need) { await this.say(`Za wcześnie: potrzeba poziomu ${need}.`, 900); continue; } const old = tytul(mm), b2 = staty(mm); mm.aw = (mm.aw || 0) + 1; const a2 = staty(mm); mm.hp += a2.kon - b2.kon; S.items[k]--; snd("hura"); await this.say([`Co?! ${GAT[mm.id].n} (${old}) zdaje egzamin!`, `Teraz to: ${tytul(mm)}!`], 800); }
         else if (P.buff) await this.say("Tego używa się w walce.", 700);
@@ -66,7 +66,7 @@ export function menu(C) {
     },
     async sklep(lista) {
       const S = this.S; for (;;) {
-        const it = lista.map((k) => [PRZ[k][0].slice(0, 14), PRZ[k][1] + " zł"]); it.push(["WYJŚCIE"]); this.txM = this.tx(8, 3, `Masz: ${S.money} zl`, "gbr", true); const i = await this.menu({ items: it, x: 40, y: 14, vis: it.length }); this.txM.destroy(); if (i < 0 || i === lista.length) { await this.say("Do zobaczenia! Zatrudnij ich wszystkich!", 700); return; }
+        const it = lista.map((k) => [PRZ[k][0].slice(0, 14), PRZ[k][1] + " zł", k]); it.push(["WYJŚCIE"]); this.txM = this.tx(8, 3, `Masz: ${S.money} zl`, "gbr", true); const i = await this.menu({ items: it, x: 40, y: 14, vis: it.length }); this.txM.destroy(); if (i < 0 || i === lista.length) { await this.say("Do zobaczenia! Zatrudnij ich wszystkich!", 700); return; }
         const k = lista[i], P = PRZ[k]; await this.say(`${P[0]}: ${P[2]} Cena: ${P[1]} zł.`, 0); let q = 1; const max = Math.floor(S.money / P[1]); if (max < 1) { snd("zle"); await this.say("Za mało pieniędzy!", 700); continue; }
         const ct = this.tx(70, 70, "", "gb", true), bx = this.box(90, 72, 100, 30); ct.setDepth(1500); const pt = () => ct.setText(`x${String(q).padStart(2, " ")}  ${q * P[1]} zł`); pt(); ct.x = 98; ct.y = 82; const ok = await new Promise((res) => { const h = { key: (kk) => { if (kk === "u") q = Math.min(max, q + 1); else if (kk === "d") q = Math.max(1, q - 1); else if (kk === "r") q = Math.min(max, q + 10); else if (kk === "l") q = Math.max(1, q - 10); else if (kk === "a") { this.popUI(h); res(true); } else if (kk === "b") { this.popUI(h); res(false); } pt(); } }; this.pushUI(h); }); ct.destroy(); bx.destroy();
         if (ok) { S.money -= q * P[1]; S.items[k] = (S.items[k] || 0) + q; snd("ok"); await this.say(`Kupiono: ${q} x ${P[0]}. Dziękujemy!`, 700); }
