@@ -1,13 +1,13 @@
 // Deszcz narzedzi: lap narzedzia do torby i pchaj robote do konca. Torbe wybiera sie przed gra: zolta jest szybka, czerwona wieksza, kazda premiuje swoja serie.
-import { confetti, burst, R, pick } from "./gry-rys.js?v=147";
-import { T, rzecz, rysTorby, TOR, miasto, tlo, ram, serce, ELK, HAK, PX } from "./gry-deszcz-pix.js?v=147";
+import { confetti, burst, R, pick } from "./gry-rys.js?v=148";
+import { T, rzecz, rysTorby, TOR, miasto, tlo, ram, serce, ELK, HAK, PX } from "./gry-deszcz-pix.js?v=148";
 export const styl = { o: "rgba(5,8,34,.62)", k: "background:#EAF2FF;border:4px solid #0B0A1E;border-radius:0;box-shadow:0 0 0 4px #2A3F9E,0 0 0 8px #0B0A1E;color:#14102A;max-width:312px", b: "border:3px solid #0B0A1E;border-radius:0;box-shadow:inset 0 -5px 0 rgba(11,10,30,.22),inset 0 4px 0 rgba(255,255,255,.35)", g: "background:#FFC51F;color:#14102A", z: "background:#FFFFFF;color:#14102A", c: "background:#2A3F9E;color:#fff", w: "background:#DE1F2E;color:#fff" };
 export const full = true;
 /* torba na cala gre */
 export const wybor = { n: "Wybierz torbę", o: "Zostaje z Tobą do końca gry.", list: [{ v: "dew", n: "Żółta", d: "Szybka, ale mniejsza. DeWalt daje 100 punktów, Milwaukee 40." }, { v: "milw", n: "Czerwona", d: "Większa, ale wolniejsza. Milwaukee daje 100 punktów, DeWalt 40." }], rys(g, v, W, H) { tlo(g, miasto(W, H, 1), W, H); rysTorby(g, v, W / 2, H - 52, 0, v === "dew" ? 0.8 : 0.66); rysZ(g, v, W / 2, 6, Math.min(W * 0.5, 110)); } };
 /* punkty i postep prac w procentach: [w swojej torbie], [w innej torbie] */
 /* prawdziwe znaczki marek (pliki w znaczki/); gdy plik sie nie wczyta, zostaje sam napis */
-const ZN = {}, ZP = { dew: "dewalt", milw: "milwaukee", erb: "erbauer", park: "parkside" }, znak = (k) => { if (!ZP[k]) return null; if (!ZN[k]) { ZN[k] = new Image(); ZN[k].src = "znaczki/" + ZP[k] + ".png?v=147"; } const i = ZN[k]; return i.complete && i.naturalWidth ? i : null; }, rysZ = (g, k, cx, y, w) => { const i = znak(k); if (!i) return false; const h = (i.naturalHeight * w) / i.naturalWidth; g.drawImage(i, Math.round(cx - w / 2), Math.round(y), w, Math.round(h)); return true; };
+const ZN = {}, ZP = { dew: "dewalt", milw: "milwaukee", erb: "erbauer", park: "parkside" }, znak = (k) => { if (!ZP[k]) return null; if (!ZN[k]) { ZN[k] = new Image(); ZN[k].src = "znaczki/" + ZP[k] + ".png?v=148"; } const i = ZN[k]; return i.complete && i.naturalWidth ? i : null; }, rysZ = (g, k, cx, y, w) => { const i = znak(k); if (!i) return false; const h = (i.naturalHeight * w) / i.naturalWidth; g.drawImage(i, Math.round(cx - w / 2), Math.round(y), w, Math.round(h)); return true; };
 Object.keys(ZP).forEach(znak);
 const S1 = { dew: { n: "DeWalt", t: "dew", a: [100, 6], b: [40, 3] }, milw: { n: "Milwaukee", t: "milw", a: [100, 6], b: [40, 3] }, park: { n: "Parkside", b: [10, 1] }, h: { n: "Ręczne", b: [5, 0.3] }, erb: { n: "Erbauer", b: [-50, -7] }, hog: { n: "Högert", b: [-50, -7] } };
 const ROB = ["Montaż korytek", "Skręcanie szafy", "Przewierty w bloku", "Gniazda w biurze", "Kamery na hali", "Szachty i piony", "Rozdzielnica", "Światłowód na osiedlu", "Serwerownia", "Cały biurowiec"], GR = "#5BF26A", RE = "#FF5A5A", YE = "#FFD23A";
