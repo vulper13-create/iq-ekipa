@@ -1,5 +1,5 @@
 // ARM: okno robot w stylu Tiny Rails. Trzy bardzo szerokie paski (kopanie, kabel, zasypywanie): ludzie i maszyny stoja, a tlo przesuwa sie wraz z postepem.
-import { T, TYPY } from "./gry-row-mapa.js?v=201";
+import { T, TYPY } from "./gry-row-mapa.js?v=202";
 const CELL = 56, DH = 80, Y0 = 36;
 const hs = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 1000 / 1000;
 function koparka(g, x, t, ruch) {
