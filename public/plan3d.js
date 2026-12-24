@@ -1,8 +1,8 @@
 // Model 3D z rzutu: sciany, okna, drzwi i osprzet odczytane z linii PDF (CAD). Tu tylko odczyt, rysowanie jest w view3d.js.
-import * as G from "./plan-geo.js?v=162";
-import * as Y from "./symbols.js?v=162";
-import { furniture } from "./furn3d.js?v=162";
-import { walls, buildings } from "./plan-walls.js?v=162";
+import * as G from "./plan-geo.js?v=163";
+import * as Y from "./symbols.js?v=163";
+import { furniture } from "./furn3d.js?v=163";
+import { walls, buildings } from "./plan-walls.js?v=163";
 const fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const mul = (m, t) => [m[0] * t[0] + m[2] * t[1], m[1] * t[0] + m[3] * t[1], m[0] * t[2] + m[2] * t[3], m[1] * t[2] + m[3] * t[3], m[0] * t[4] + m[2] * t[5] + m[4], m[1] * t[4] + m[3] * t[5] + m[5]];
 /* sciezki z gruboscia, barwa i nazwa warstwy CAD: { S: [x1, y1, x2, y2, luk?], w, c, l } */
