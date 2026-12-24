@@ -1,10 +1,10 @@
-// Rekruter: silnik gry na Phaser 3 (CANVAS, 160x144, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
-import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=160";
-import { LEG, TX, BLOK, tileset, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=160";
-import { MAPY, START } from "./rek-maps.js?v=160";
-import { bitwa } from "./rek-bitwa.js?v=160";
-import { menu } from "./rek-menu.js?v=160";
-export const VW = 160, VH = 144, SAVE = "iqRekruter";
+// Rekruter: silnik gry na Phaser 3 (CANVAS, 240x160 jak GBA, pikselowy). Swiat, ruch po kratkach, dialogi, zapis.
+import { KADRA, GAT, FIRMY, OBCY, PRZ, RUCH, UCZY, staty, tytul, TYPY, TI } from "./rek-dane.js?v=161";
+import { LEG, TX, BLOK, tileset, mapaCanvas, bezPL, czcionka, arkuszPostaci, duzaPostac, specOf, HERO, LOOK, firmLook, PAL } from "./rek-gfx.js?v=161";
+import { MAPY, START } from "./rek-maps.js?v=161";
+import { bitwa } from "./rek-bitwa.js?v=161";
+import { menu } from "./rek-menu.js?v=161";
+export const VW = 240, VH = 160, SAVE = "iqRekruter";
 const DIR = [[0, 1], [-1, 0], [1, 0], [0, -1]], OPP = [3, 2, 1, 0];
 const cvs = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const rc = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -14,7 +14,7 @@ export function uruchom(parent, hooks) {
   const sceneCls = class Main extends Phaser.Scene {
     constructor() { super("Main"); }
     create() {
-      czcionka(this); const ts = tileset(); this.textures.addCanvas("ts", ts.c);
+      czcionka(this); const ts = tileset(); this.tsObj = ts; this.textures.addCanvas("ts", ts.c);
       this.ikony(); this.q = []; this.held = {}; this.heldT = {}; this.uis = []; this.busy = false; this.S = null; this.ent = []; this.cam = this.cameras.main; this.cam.setBackgroundColor(PAL.dk); this.mode = "title"; this.tAcc = 0; this.mapSp = [];
       this.hud = this.add.container(0, 0).setDepth(1000).setScrollFactor(0); this.tytul();
     }
@@ -27,36 +27,37 @@ export function uruchom(parent, hooks) {
       const t = cvs(16, 16), g = t.getContext("2d"); rc(g, "#1B1F3B", 5, 1, 6, 9); rc(g, "#1B1F3B", 5, 12, 6, 3); rc(g, "#E5493A", 6, 2, 4, 7); rc(g, "#E5493A", 6, 13, 4, 1); this.textures.addCanvas("bang", t);
     }
     /* ---------- tekst i okienka ---------- */
-    tx(x, y, s, f = "gb", fixed = true, parent = null) { const t = this.add.bitmapText(x, y, f, s); if (fixed) t.setScrollFactor(0); (parent || this.hud).add(t); return t; }
-    box(x, y, w, h, fill = PAL.bg, parent = null) { const g = this.add.graphics().setScrollFactor(0); g.fillStyle(PAL.ink === "#1B1F3B" ? 0x1B1F3B : 0, 1); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); g.fillStyle(0xF4F1E0, 1); g.fillRect(x + 2, y + 1, w - 4, h - 2); g.fillRect(x + 1, y + 2, w - 2, h - 4); g.fillStyle(0x7E8AA8, 1); g.fillRect(x + 3, y + 2, w - 6, 1); (parent || this.hud).add(g); return g; }
+    tx(x, y, s, f = "gb", fixed = true, parent = null) { const t = this.add.bitmapText(x, y, f, bezPL(s)); const st = t.setText.bind(t); t.setText = (q) => st(bezPL(q)); if (fixed) t.setScrollFactor(0); (parent || this.hud).add(t); return t; }
+    box(x, y, w, h, fill = PAL.bg, parent = null) { const g = this.add.graphics().setScrollFactor(0); g.fillStyle(0x303848, 1); g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2); g.fillStyle(0x5A4B9A, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle(0xFFFFFF, 1); g.fillRect(x + 2, y + 2, w - 4, h - 4); g.fillStyle(0xD8D0F0, 1); g.fillRect(x + 3, y + 3, w - 6, 1); (parent || this.hud).add(g); return g; }
+    dbox(parent) { const g = this.add.graphics().setScrollFactor(0); g.fillStyle(0x1B2540, 1); g.fillRect(0, 112, 240, 48); g.fillStyle(0xC8A850, 1); g.fillRect(2, 114, 236, 44); g.fillStyle(0x2B4066, 1); g.fillRect(4, 116, 232, 40); g.fillStyle(0x3C5686, 1); g.fillRect(4, 116, 232, 2); parent.add(g); return g; }
     wait(ms) { return new Promise((r) => this.time.delayedCall(ms, r)); }
     pushUI(h) { this.uis.push(h); return h; }
     popUI(h) { const i = this.uis.indexOf(h); if (i >= 0) this.uis.splice(i, 1); }
     waitKey(ks = ["a", "b"]) { return new Promise((res) => { const h = { key: (k) => { if (ks.includes(k)) { this.popUI(h); res(k); } } }; this.pushUI(h); }); }
-    wrap(t, n = 24) { const out = []; t.split("\n").forEach((par) => { let l = ""; par.split(" ").forEach((w) => { if (!l) l = w; else if ((l + " " + w).length <= n) l += " " + w; else { out.push(l); l = w; } }); out.push(l); }); return out; }
-    safe(s) { return [...s].map((c) => ("▶▼♥★…").includes(c) || c.charCodeAt(0) < 0x2c0 ? c : "?").join(""); }
+    wrap(t, n = 26) { const out = []; t.split("\n").forEach((par) => { let l = ""; par.split(" ").forEach((w) => { if (!l) l = w; else if ((l + " " + w).length <= n) l += " " + w; else { out.push(l); l = w; } }); out.push(l); }); return out; }
+    safe(s) { return bezPL(s); }
     /* dialog na dole ekranu; bez klawisza gdy auto = czas w ms */
     async say(lines, auto = 0) {
-      lines = [].concat(lines); const cont = this.add.container(0, 0).setDepth(1100).setScrollFactor(0); this.box(1, 103, 158, 40, PAL.bg, cont); const t = this.tx(8, 108, "", "gb", true, cont), ar = this.tx(148, 132, "▼", "gbr", true, cont).setVisible(false); this.dlg = cont;
+      lines = [].concat(lines); const cont = this.add.container(0, 0).setDepth(1100).setScrollFactor(0); this.dbox(cont); const t = this.tx(12, 121, "", "gbw", true, cont), ar = this.tx(224, 146, "▼", "gby", true, cont).setVisible(false); this.dlg = cont;
       for (const raw of lines) { const L = this.wrap(this.safe(raw)); for (let p = 0; p < L.length; p += 3) { const s = L.slice(p, p + 3).join("\n"); let i = 0, full = false; const h = this.pushUI({ key: (k) => { if (k === "a" || k === "b") full = true; } }); while (i < s.length && !full) { i++; t.setText(s.slice(0, i)); await this.wait(18); } t.setText(s); this.popUI(h); if (auto) await this.wait(auto); else { ar.setVisible(true); await this.waitKey(); ar.setVisible(false); } } }
       cont.destroy(); this.dlg = null;
     }
     /* menu pionowe: zwraca indeks albo -1 */
     async menu(o) {
-      const it = o.items.map((x) => [].concat(x)), n = it.length, vis = Math.min(n, o.vis || 8), w = o.w || 70, x = o.x ?? 8, y = o.y ?? 8, h = vis * 10 + 8; let cur = o.cur || 0, off = 0;
-      const cont = this.add.container(0, 0).setDepth(1200).setScrollFactor(0); this.box(x, y, w, h, PAL.bg, cont); const rows = [], cu = this.tx(x + 4, y + 4, "▶", "gbr", true, cont), up = this.tx(x + w - 9, y + 1, "▼", "gbm", true, cont), dn = this.tx(x + w - 9, y + h - 9, "▼", "gbm", true, cont);
-      for (let i = 0; i < vis; i++) rows.push([this.tx(x + 12, y + 4 + i * 10, "", "gb", true, cont), this.tx(x + w - 4, y + 4 + i * 10, "", "gbm", true, cont)]);
-      const paint = () => { if (cur < off) off = cur; if (cur >= off + vis) off = cur - vis + 1; for (let i = 0; i < vis; i++) { const q = it[off + i]; rows[i][0].setText(this.safe(q[0])).setFont ? 0 : 0; rows[i][0].setText(this.safe(q[0])); rows[i][1].setText(q[1] ? this.safe(String(q[1])) : ""); rows[i][1].x = x + w - 4 - 6 * (q[1] ? String(q[1]).length : 0); } cu.y = y + 4 + (cur - off) * 10; up.setVisible(off > 0).setScale(1, -1).y = y + 10; dn.setVisible(off + vis < n); if (o.onMove) o.onMove(cur); }; paint();
+      const it = o.items.map((x) => [].concat(x)), n = it.length, vis = Math.min(n, o.vis || 8), w = o.w || Math.max(56, Math.max(...it.map((q) => String(q[0]).length * 8 + (q[1] ? String(q[1]).length * 8 + 8 : 0))) + 28), x = o.x ?? 8, y = o.y ?? 8, h = vis * 12 + 10; let cur = o.cur || 0, off = 0;
+      const cont = this.add.container(0, 0).setDepth(1200).setScrollFactor(0); this.box(x, y, w, h, PAL.bg, cont); const rows = [], cu = this.tx(x + 5, y + 5, "▶", "gbr", true, cont), up = this.tx(x + w - 11, y + 1, "▼", "gbm", true, cont), dn = this.tx(x + w - 11, y + h - 10, "▼", "gbm", true, cont);
+      for (let i = 0; i < vis; i++) rows.push([this.tx(x + 15, y + 5 + i * 12, "", "gb", true, cont), this.tx(x + w - 6, y + 5 + i * 12, "", "gbm", true, cont)]);
+      const paint = () => { if (cur < off) off = cur; if (cur >= off + vis) off = cur - vis + 1; for (let i = 0; i < vis; i++) { const q = it[off + i]; rows[i][0].setText(this.safe(q[0])).setFont ? 0 : 0; rows[i][0].setText(this.safe(q[0])); rows[i][1].setText(q[1] ? this.safe(String(q[1])) : ""); rows[i][1].x = x + w - 6 - 8 * (q[1] ? String(q[1]).length : 0); } cu.y = y + 5 + (cur - off) * 12; up.setVisible(off > 0).setScale(1, -1).y = y + 10; dn.setVisible(off + vis < n); if (o.onMove) o.onMove(cur); }; paint();
       const r = await new Promise((res) => { const hd = { key: (k) => { if (k === "u") { cur = (cur + n - 1) % n; this.snd("klik"); paint(); } else if (k === "d") { cur = (cur + 1) % n; this.snd("klik"); paint(); } else if (k === "a") { this.popUI(hd); res(cur); } else if (k === "b" && o.cancel !== false) { this.popUI(hd); res(-1); } } }; this.pushUI(hd); }); cont.destroy(); return r;
     }
-    async tak() { return (await this.menu({ items: ["TAK", "NIE"], x: 112, y: 70, w: 44, vis: 2 })) === 0; }
+    async tak() { return (await this.menu({ items: ["TAK", "NIE"], x: 176, y: 70, vis: 2 })) === 0; }
     /* ---------- tytul ---------- */
     async tytul() {
-      this.mode = "title"; this.mapClear(); if (!this.splashed) { this.splashed = 1; const sp = this.add.container(0, 0).setDepth(950).setScrollFactor(0); this.hud.add(sp); const bg = this.add.graphics(); bg.fillStyle(0x2F6FED, 1); bg.fillRect(0, 0, VW, VH); bg.fillStyle(0xFFC93C, 1); bg.fillRect(0, 40, VW, 64); sp.add(bg); const L = [["ZATRUDNIJ", 46, "gb"], ["ICH", 64, "gbr"], ["WSZYSTKICH!", 82, "gb"]]; for (const [t, y, f] of L) { const q = this.tx(80, y, t, f, true, sp).setOrigin(0.5, 0).setScale(2); await this.wait(550); } this.tx(80, 124, "IQmon  ·  kadry w terenie", "gbw", true, sp).setOrigin(0.5, 0); await Promise.race([this.waitKey(), this.wait(2200)]); this.uis.length = 0; sp.destroy(); } const c = this.add.container(0, 0).setDepth(900).setScrollFactor(0); this.hud.add(c); const g = this.add.graphics(); g.fillStyle(0xF4F1E0, 1); g.fillRect(0, 0, VW, VH); g.fillStyle(0xFFC93C, 1); g.fillRect(0, 26, VW, 44); g.fillStyle(0x2F6FED, 1); g.fillRect(0, 24, VW, 2); g.fillRect(0, 70, VW, 2); g.fillStyle(0x4FB04A, 1); g.fillRect(0, 118, VW, 26); g.fillStyle(0x3B8A36, 1); g.fillRect(0, 118, VW, 2); c.add(g);
-      const a = this.tx(80, 32, "IQmon", "gb", true, c).setOrigin(0.5, 0).setScale(3); const b = this.tx(80, 58, "Zatrudnij ich wszystkich!", "gbr", true, c).setOrigin(0.5, 0), d = this.tx(80, 8, "IQ  KADRY  EDYCJA  ŻÓŁTA", "gbm", true, c).setOrigin(0.5, 0);
-      arkuszPostaci(this, "hero", HERO); const hs = this.add.image(80, 100, "hero", 0).setScale(2).setScrollFactor(0); c.add(hs); [["teczka", 34], ["kask", 120]].forEach(([k, x]) => c.add(this.add.image(x, 102, k).setScale(2).setScrollFactor(0)));
-      let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {} const items = sv ? ["KONTYNUUJ", "NOWA GRA"] : ["NOWA GRA"]; const info = sv ? this.tx(80, 74, `Zatrudnieni: ${Object.keys(sv.hired || {}).length}/20`, "gb", true, c).setOrigin(0.5, 0) : null;
-      const i = await this.menu({ items, x: 46, y: 84, w: 68, vis: items.length, cancel: false }); if (info) info.destroy(); c.destroy();
+      this.mode = "title"; this.mapClear(); if (!this.splashed) { this.splashed = 1; const sp = this.add.container(0, 0).setDepth(950).setScrollFactor(0); this.hud.add(sp); const bg = this.add.graphics(); bg.fillStyle(0x2F6FED, 1); bg.fillRect(0, 0, VW, VH); bg.fillStyle(0xFFC93C, 1); bg.fillRect(0, 44, VW, 64); sp.add(bg); const L = [["ZATRUDNIJ", 50, "gb"], ["ICH", 70, "gbr"], ["WSZYSTKICH!", 90, "gb"]]; for (const [t, y, f] of L) { const q = this.tx(120, y, t, f, true, sp).setOrigin(0.5, 0).setScale(2); await this.wait(550); } this.tx(120, 128, "IQmon - kadry w terenie", "gbw", true, sp).setOrigin(0.5, 0); await Promise.race([this.waitKey(), this.wait(2200)]); this.uis.length = 0; sp.destroy(); } const c = this.add.container(0, 0).setDepth(900).setScrollFactor(0); this.hud.add(c); const g = this.add.graphics(); g.fillStyle(0xF4F1E0, 1); g.fillRect(0, 0, VW, VH); g.fillStyle(0xFFC93C, 1); g.fillRect(0, 26, VW, 50); g.fillStyle(0x2F6FED, 1); g.fillRect(0, 24, VW, 2); g.fillRect(0, 76, VW, 2); g.fillStyle(0x4FB04A, 1); g.fillRect(0, 122, VW, 38); g.fillStyle(0x3B8A36, 1); g.fillRect(0, 122, VW, 2); c.add(g);
+      const a = this.tx(120, 32, "IQmon", "gb", true, c).setOrigin(0.5, 0).setScale(3); const b = this.tx(120, 60, "Zatrudnij ich wszystkich!", "gbr", true, c).setOrigin(0.5, 0), d = this.tx(120, 8, "IQ KADRY - EDYCJA ZOLTA", "gbm", true, c).setOrigin(0.5, 0);
+      arkuszPostaci(this, "hero", HERO); const hs = this.add.image(120, 134, "hero", 0).setScale(2).setScrollFactor(0); c.add(hs); [["teczka", 60], ["kask", 180]].forEach(([k, x]) => c.add(this.add.image(x, 136, k).setScale(2).setScrollFactor(0)));
+      let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {} const items = sv ? ["KONTYNUUJ", "NOWA GRA"] : ["NOWA GRA"]; const info = sv ? this.tx(120, 82, `Zatrudnieni: ${Object.keys(sv.hired || {}).length}/20`, "gb", true, c).setOrigin(0.5, 0) : null;
+      const i = await this.menu({ items, x: 80, y: 90, vis: items.length, cancel: false }); if (info) info.destroy(); c.destroy();
       if (sv && i === 0) { this.S = sv; this.S.party.forEach((m) => { m.mv = m.mv || []; }); return this.wejdz(sv.map, sv.x, sv.y, sv.d, true); }
       if (sv) { this.dlg0 = 1; await this.say(["Skasować zapis i zacząć od nowa?"], 0); if (!(await this.tak())) return this.tytul(); }
       this.nowaGra();
@@ -67,11 +68,11 @@ export function uruchom(parent, hooks) {
       await this.wejdz(START.m, START.x, START.y, START.d, true); await this.wait(300); await this.intro();
     }
     /* ---------- swiat ---------- */
-    mapClear() { if (this.layer) { this.layer.destroy(); this.layer = null; } if (this.tmap) { this.tmap.destroy(); this.tmap = null; } this.ent.forEach((e) => e.sp.destroy()); this.ent = []; if (this.hero) { this.hero.sp.destroy(); this.hero = null; } }
+    mapClear() { if (this.layer) { this.layer.destroy(); this.layer = null; } this.ent.forEach((e) => e.sp.destroy()); this.ent = []; if (this.hero) { this.hero.sp.destroy(); this.hero = null; } }
     ch(x, y) { const m = this.M; return y < 0 || x < 0 || y >= m.h || x >= m.w ? "T" : m.g[y][x]; }
     async wejdz(id, x, y, d, silent) {
       if (!silent) { this.cam.fadeOut(110, 20, 16, 42); await this.wait(130); } this.mapClear(); this.mode = "swiat"; const M = MAPY[id]; this.M = M; this.S.map = id; const data = M.g.map((r) => [...r].map((c) => TX[LEG[c]] - 1));
-      this.tmap = this.make.tilemap({ data, tileWidth: 16, tileHeight: 16 }); const tsx = this.tmap.addTilesetImage("ts", "ts", 16, 16, 0, 0); this.layer = this.tmap.createLayer(0, tsx, 0, 0).setDepth(0);
+      const mk = "map_" + id; if (!this.textures.exists(mk)) this.textures.addCanvas(mk, mapaCanvas(M, this.tsObj)); this.layer = this.add.image(0, 0, mk).setOrigin(0).setDepth(0);
       (M.npc || []).forEach((n) => { if (this.hidden(n)) return; this.addEnt(n); });
       arkuszPostaci(this, "hero", HERO); const sp = this.add.sprite(x * 16, y * 16, "hero", d * 3).setOrigin(0).setDepth(y * 16 + 20); this.hero = { sp, x, y, d, alt: 0 }; this.cam.setBounds(-9999, -9999, 20000, 20000); this.kam(); this.S.x = x; this.S.y = y; this.S.d = d;
       if (!silent) { this.cam.fadeIn(110, 20, 16, 42); await this.wait(120); } this.zapis(true); this.hooki();
@@ -111,7 +112,7 @@ export function uruchom(parent, hooks) {
       return false;
     }
     async zaczepia(e) { const b = this.add.image(e.sp.x, e.sp.y - 14, "bang").setOrigin(0).setDepth(9999); await this.wait(600); b.destroy(); const h = this.hero; while (Math.abs(e.x - h.x) + Math.abs(e.y - h.y) > 1) { const dx = h.x - e.x, dy = h.y - e.y, d = e.d; const mv = Math.abs(dx) > Math.abs(dy) || (dy === 0) ? (dx > 0 ? 2 : 1) : dy > 0 ? 0 : 3; if (this.entAt(e.x + DIR[mv][0], e.y + DIR[mv][1]) || (e.x + DIR[mv][0] === h.x && e.y + DIR[mv][1] === h.y)) break; await this.krokE(e, mv); } const f = e.x < h.x ? 2 : e.x > h.x ? 1 : e.y < h.y ? 0 : 3; this.obrocE(e, f); h.d = OPP[f]; h.sp.setFrame(h.d * 3); await this.wyzwanie(e); this.busy = false; }
-    async wyzwanie(e) { const t = e.def.tr; await this.say(t.pre); const w = await this.walka({ trener: e.def, foe: t.team.map(([id, l]) => nowy(id, l + (t.boss ? 0 : 0))), nazwa: this.imie(e.def) }); if (w === "wygrana") { this.S.flags["t_" + e.def.id] = 1; this.zapis(true); } }
+    async wyzwanie(e) { const t = e.def.tr; await this.say(t.pre); const w = await this.walka({ trener: e.def, foe: t.team.map(([id, l]) => nowy(id, Math.max(3, l - (t.boss ? 1 : 2)))), nazwa: this.imie(e.def) }); if (w === "wygrana") { this.S.flags["t_" + e.def.id] = 1; this.zapis(true); } }
     imie(d) { const T = d.tr.boss ? FIRMY.find((f) => f.id === d.tr.boss).szef : (d.tr.pre.split(":")[0] || "Rekruter"); return T.replace(/^Pracownik /, "Pracownik "); }
     /* ---------- interakcje ---------- */
     async akcja() {
@@ -142,7 +143,7 @@ export function uruchom(parent, hooks) {
     }
     async teczka(i) {
       const S = this.S, id = S.start3[i], G = GAT[id]; await this.say([`Teczka personalna: ${G.n}. Fach: ${TYPY[TI[G.t]][1]}. Poziom 5.`]); await this.say("Zatrudnić tego pracownika?", 1); if (!(await this.tak())) return this.say("Dobrze, przemyśl to jeszcze.");
-      S.flags.start = 1; S.items.umowa = 5; S.money = 1000; S.party = [nowy(id, 5)]; S.hired[id] = 1; S.seen[id] = 1; this.ent.filter((e) => /^t[012]$/.test(e.def.id)).forEach((e) => e.sp.destroy()); this.ent = this.ent.filter((e) => !/^t[012]$/.test(e.def.id)); this.hooki();
+      S.flags.start = 1; S.items.umowa = 8; S.items.kawa = (S.items.kawa || 0) + 3; S.money = 1500; S.party = [nowy(id, 8)]; S.hired[id] = 1; S.seen[id] = 1; this.ent.filter((e) => /^t[012]$/.test(e.def.id)).forEach((e) => e.sp.destroy()); this.ent = this.ent.filter((e) => !/^t[012]$/.test(e.def.id)); this.hooki();
       await this.say([`Karol zatrudnia: ${G.n}! Hurra!`, `Tymoteusz D.: Świetny wybór! ${G.n} będzie z Tobą na dobre i na złe.`, "Tymoteusz D.: Weź jeszcze 5 Umów i 1000 zł na początek. Zatrudniaj każdego, kogo spotkasz w terenie.", "Karol dostaje: 5 x Umowa i 1000 zł.", "Tymoteusz D.: Wolni fachowcy kręcą się po wysokiej trawie. Osłab ich i podsuń umowę. Potem pokonaj szefów sześciu firm!", "Tymoteusz D.: Zatrudnij ich wszystkich, Karol. Firma na Ciebie liczy!"]); this.zapis(true);
     }
     async intro() {
@@ -187,7 +188,9 @@ export function uruchom(parent, hooks) {
     press(k) { this.q.push(k); if ("udlr".includes(k)) { this.rep = false; this.heldT[k] = performance.now(); } }
   };
   bitwa(sceneCls); menu(sceneCls);
-  const game = new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
-  const sc = () => game.scene.getScene("Main");
-  return { game, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { try { game.destroy(true); } catch {} }, scene: sc };
+  const mkGame = () => new Phaser.Game({ type: Phaser.CANVAS, parent, width: VW, height: VH, pixelArt: true, antialias: false, roundPixels: true, backgroundColor: "#2B3350", banner: false, audio: { noAudio: true }, scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, scene: [sceneCls], input: { keyboard: false, mouse: false, touch: false } });
+  let game = null, dead = false;
+  const ff = new FontFace("PS2P", "url(vendor/fonts/press-start-2p.woff2?v=161)"); const go = () => { if (!dead && !game) game = mkGame(); }; ff.load().then((f) => { document.fonts.add(f); return document.fonts.load("8px PS2P"); }).then(go, go);
+  const sc = () => (game ? game.scene.getScene("Main") : null); window.__rekSc = sc;
+  return { get game() { return game; }, press: (k) => { const s = sc(); if (s && s.q) s.press(k); }, hold: (k, v) => { const s = sc(); if (s && s.held) { s.held[k] = v; if (v) { s.rep = false; s.heldT[k] = performance.now(); } } }, pauza: (p) => { try { if (game) p ? game.loop.sleep() : game.loop.wake(); } catch {} }, reset: () => { try { localStorage.removeItem(SAVE); } catch {} const s = sc(); if (s && s.tytul) { s.S = null; s.uis.length = 0; s.busy = false; s.tytul(); } }, destroy: () => { dead = true; try { if (game) game.destroy(true); } catch {} }, scene: sc };
 }
