@@ -1,6 +1,6 @@
 // Magazynier: male ikony materialow, odpadow i ulepszen. Pole 40 na 40, srodek w 0,0.
-import { K, rr, ci, line, poly } from "./gry-rys.js?v=254";
-import { IC } from "./gry-awaria-rys.js?v=254";
+import { K, rr, ci, line, poly } from "./gry-rys.js?v=255";
+import { IC } from "./gry-awaria-rys.js?v=255";
 const IK = {
   gruz: (g) => { [[-6, 5, 8, "#A9A29A"], [7, 6, 7, "#8E8780"], [1, -4, 7, "#BDB6AE"]].forEach(([x, y, r, c]) => poly(g, [[x - r, y + r * 0.6], [x - r * 0.7, y - r * 0.6], [x + r * 0.3, y - r], [x + r, y], [x + r * 0.6, y + r * 0.7]], c, 2)); },
   deska: (g) => { [[-14, -8, 12, -11], [-13, 1, 4, 0], [-14, 10, 13, 8]].forEach(([a, b, c, d]) => { line(g, [[a, b], [c, d]], K, 8); line(g, [[a, b], [c, d]], "#D9A060", 4.6); }); line(g, [[-8, -12], [-7, 14]], K, 6.4); line(g, [[-8, -12], [-7, 14]], "#A9743C", 3.4); },

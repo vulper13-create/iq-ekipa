@@ -1,5 +1,5 @@
 // Deszcz narzedzi: rysunki w stylu pixel art. Kazdy obrazek powstaje w malej siatce, bez wygladzania, i dopiero potem jest powiekszany.
-import { rr, ci, line, poly } from "./gry-rys.js?v=254";
+import { rr, ci, line, poly } from "./gry-rys.js?v=255";
 export const PX = 5 / 3; const OUT = "#0B0A1E", FN = "'Plus Jakarta Sans',system-ui,sans-serif";
 const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 /* rysuje w malej siatce, usuwa polprzezroczyste brzegi, sprowadza kolory do palety i dodaje ciemny kontur oraz poswiate */
