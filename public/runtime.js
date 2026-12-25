@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=206";
+import { S } from "./sites.js?v=207";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=206");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=207");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -849,6 +849,7 @@ function chIncoming(key, m, live) {
   const mine = m.name === L.me;
   if (m.cid && L.sent.has(m.cid)) return 0;
   const item = { text: m.st ? "" : ((m.img && m.text === "📷 Zdjęcie") || (m.sts && m.text === "[naklejki]") ? "" : String(m.text || "")), photo: m.img ? "#E3E8F2" : undefined, img: m.img || undefined, sticker: m.st || undefined, stickers: Array.isArray(m.sts) ? m.sts : undefined, reply: m.rp ? { who: m.rp.w === L.me ? "Ty" : m.rp.w, text: m.rp.t } : undefined, me: mine, who: mine ? "" : m.name, col: mine ? "#14213D" : colFor(m.name), time: hhmm(ts), ts, rid: m.__id, cid: m.cid };
+  if (m.pl && m.img) { try { window.IQ.pchat && window.IQ.pchat.reg(m.img, m.pl, mine); } catch {} }
   if (!chAdd(key, item)) return 0;
   return mine ? 0 : 1;
 }
@@ -900,18 +901,19 @@ function chTarget(key) { return key.startsWith("G:") ? { id: chGroupsAll().find(
 const cid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 window.IQ.chat = {
   list(key) { const a = chJ("iqChat", {})[key] || []; return a.map((m, i) => [m, i]).sort((x, y) => (x[0].ts || 0) - (y[0].ts || 0) || x[1] - y[1]).map((x) => x[0]); },
-  remote(key, text, st, img, rp, sts) {
+  remote(key, text, st, img, rp, sts, pl) {
     const t = chTarget(key); if (!t.id || key === "AI") return;
     const c = cid(); L.sent.add(c); chS("iqSentCids", [...L.sent].slice(-400));
     const d = { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || (img ? "📷 Zdjęcie" : (sts && sts.length ? "[naklejki]" : "…")), st: st || null, cid: c, to: t.to || null };
     if (sts && sts.length > 1) d.sts = sts.slice(0, 12).map(String);
     if (img && String(img).startsWith("data:") && img.length < 700000) d.img = img;
+    if (pl && d.img && String(pl).length < 260000) d.pl = String(pl); /* plan z rysunkami i miarami: otwiera sie w Planach */
     if (rp && rp.text) d.rp = { w: rp.who === "Ty" ? L.me : String(rp.who || "").slice(0, 40), t: String(rp.text).slice(0, 120) };
     chPost(t.id, d);
     return c;
   },
   send(key, m) {
-    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker, m.img, m.reply, m.stickers);
+    const ts = Date.now(), c = this.remote(key, m.text || "", m.sticker, m.img, m.reply, m.stickers, m.pl);
     chAdd(key, Object.assign({ text: m.text || "", time: hhmm(ts), ts, cid: c, me: true }, m.sticker ? { sticker: m.sticker } : {}, m.stickers && m.stickers.length > 1 ? { stickers: m.stickers } : {}, m.reply ? { reply: m.reply } : {}, m.img ? { photo: "#E3E8F2", img: m.img } : {}));
     try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch {}
   },

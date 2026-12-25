@@ -345,7 +345,31 @@ function form() {
   o.tgs = [tg("rep", !!p, "Zastąp poprzednią wersję", W.rep ? "Pinezki i rysunki przejdą na nowy plan. Rev. " + (p ? last(p).id : "") + " zostanie w historii." : "Będzie osobnym arkuszem, bez pinezek.", none), tg("cmp", !!p && W.rep, "Pokaż zmiany między wersjami", "Zielone: doszło. Czerwone: zniknęło.", p ? "Działa razem z „Zastąp poprzednią wersję”." : none), tg("ntf", canNtf(), "Powiadom ekipę", "Wiadomość na czacie budowy. Sam plan zostaje na Twoim telefonie.", "Ta budowa nie ma jeszcze swojego czatu.")];
   o.save = save; o.saveOp = W.blob && !W.busy ? "1" : ".6"; return o;
 }
-window.IQ.plan = { vh, shp, sweeper, arrow, tell, shot, check, SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, lastOf, units, num, reset() { if (selfNow) { fresh(selfNow); selfNow._first = 0; } redraw(); },
+/* plan do wyslania czatem: obraz bez rysunkow + pinezki, dymki, rysunki i miary (do otwarcia i edycji u odbiorcy) */
+const jpg = async (blob, max, q) => { const b = await createImageBitmap(blob), k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height); const u = c.toDataURL("image/jpeg", q), o = { u, w: c.width, h: c.height }; c.width = c.height = 0; return o; };
+async function snap(max = 1000, q = 0.62) {
+  const self = selfNow, PL = self && self._pl, s = self && self.state; if (!PL || !PL.p || !s) return null;
+  const p = PL.p, r = PL.r, sh = PL.sheet, W = p.w || {};
+  const pins = (s.pins ? s.pins.filter((x) => x.sh === sh) : W.pins || []).map((x) => { const y = { ...x }; delete y.sh; delete y.photos; delete y.mph; return y; });
+  const notes = (s.notes ? s.notes.filter((x) => x.sh === sh) : W.notes || []).map((x) => { const y = { ...x }; delete y.sh; return y; });
+  const strokes = s.strokes && s.strokes[sh] !== undefined ? s.strokes[sh] : W.strokes || [], meas = s.meas && s.meas[sh] !== undefined ? s.meas[sh] : W.meas || [];
+  let b = await tx("f", "readonly", (t) => t.objectStore("f").get(p.id + ":" + r.k)); if (!b && p.px) b = await pagePng(p); if (!b) return null;
+  const im = await jpg(b, max, q);
+  return { v: 1, site: PL.site, name: r.name || p.floor, floor: p.floor, by: localStorage.getItem("iqName") || "", rw: im.w, rh: im.h, mpu: r.mpu || 0, cal: r.cal || "", src: p.id, w: { pins, notes, strokes, meas }, base: im.u };
+}
+/* plan z czatu: zapisuje kopie w telefonie i otwiera ja w Planach, z mozliwoscia edycji i usuwania wszystkiego */
+async function adopt(R) {
+  if (tm) await flush(); if (!list) await load(); const id = "c" + R.key; let p = list.find((x) => x.id === id);
+  if (!p) {
+    if (!R.base) return toast("Ten plan nie ma obrazu. Poproś o ponowne wysłanie.");
+    const b = await (await fetch(R.base)).blob(), d = new Date(), r = { k: "r", id: "z czatu", d: d.getDate() + " " + MON[d.getMonth()], by: R.by || "", name: R.name || "Plan z czatu", w: R.rw, h: R.rh, mpu: R.mpu || 0, cal: R.cal || "" };
+    p = { id, site: R.site, floor: "Plan z czatu", ts: Date.now(), revs: [r], w: { pins: R.w.pins || [], notes: R.w.notes || [], strokes: R.w.strokes || [], meas: R.w.meas || [] } };
+    try { await tx(["m", "f"], "readwrite", (t) => { t.objectStore("f").put(b, id + ":r"); return t.objectStore("m").put(p, id); }); } catch (e) { return toast("Brak miejsca w telefonie. Planu nie otworzę."); }
+    list.push(p);
+  }
+  const h = R.site === DEMO ? "Projekt.dc.html" : "PlanMoj.dc.html"; if (selfNow && location.hash.replace(/^#/, "") === h) { go(R.site, id); window.IQ.plan.reset(); } else go(R.site, id);
+}
+window.IQ.plan = { snap, adopt, vh, shp, sweeper, arrow, tell, shot, check, SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, lastOf, units, num, reset() { if (selfNow) { fresh(selfNow); selfNow._first = 0; } redraw(); },
   /* po edycji projektu: budowa i nazwy w zapisanych stronach, a ukryta strona przestaje byc "ostatnio otwarta" */
   async syncProj(m) { if (tm) await flush(); const D = (list || []).filter((p) => p.px && p.px.m === m.id); for (const p of D) { const g = m.pages[p.px.n - 1]; if (lastOf(p.site) === p.id && (g.hid || p.site !== m.site)) setLast(p.site, ""); p.site = m.site; p.floor = g.title; p.revs[0].name = g.title; p.revs[0].by = m.name; await put(p); } },
   askDel, remember, undo, wipe, async dropProj(id) { if (tm) await flush(); if (!list) await load(); try { const A = JSON.parse(localStorage.getItem("iqPlanLast") || "{}"); Object.keys(A).forEach((s) => { if (String(A[s]).startsWith("x" + id + "-")) setLast(s, ""); }); } catch {} const D = list.filter((p) => p.px && p.px.m === id); list = list.filter((p) => !D.includes(p)); await tx(["m", "f"], "readwrite", (t) => { D.forEach((p) => { t.objectStore("m").delete(p.id); t.objectStore("f").delete(p.id + ":r"); }); return t.objectStore("m").count(); }).catch(() => {}); }, join, keep, mount, calib, form, forSite, go, drop, today: iso, ago: (n) => iso(new Date(Date.now() - n * 864e5)),

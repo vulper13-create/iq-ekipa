@@ -1,8 +1,8 @@
 // Zakladka Szkolenie: krotkie gry o robocie. Tu jest lista, wspolna rama (punkty, zycia, wynik) i ranking ekipy; kazda gra ma wlasny plik.
-import { proof, sendWin } from "./proof.js?v=206";
-import { lok } from "./gry-rys.js?v=206";
-import { ikona } from "./gry-ikony.js?v=206";
-const Q = () => window.IQ, F = "'Plus Jakarta Sans',system-ui,sans-serif", K = "#140a1c", PATH = "train_best", V = "?v=206";
+import { proof, sendWin } from "./proof.js?v=207";
+import { lok } from "./gry-rys.js?v=207";
+import { ikona } from "./gry-ikony.js?v=207";
+const Q = () => window.IQ, F = "'Plus Jakarta Sans',system-ui,sans-serif", K = "#140a1c", PATH = "train_best", V = "?v=207";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const btn0 = (t, bg, fg, go) => { const b = el("button", `border:3px solid ${K};border-radius:15px;min-height:50px;padding:0 14px;background:${bg};color:${fg};font:800 16px ${F};cursor:pointer;box-shadow:0 3px 0 ${K}`, t); b.type = "button"; b.addEventListener("click", go); return b; };
 const btn = btn0;
