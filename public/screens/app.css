@@ -119,7 +119,7 @@ details.dd.top h1{font-size:23px;line-height:30px;white-space:nowrap;overflow:hi
 .seg:has(a[href^="Zdjecia"],a[href^="Historia"]){gap:5px;padding-left:16px;padding-right:16px}.seg:has(a[href^="Zdjecia"],a[href^="Historia"]) .sg{flex:1 1 auto;padding:0 7px}
 .ph.wall{background-size:cover;background-position:center;background-repeat:no-repeat}.ph.wall .pstr a>span:last-child,.ph.wall .pstr button>span:last-child{background:rgba(255,255,255,.9);color:#14213D!important;border-radius:99px;padding:0 6px}
 /* gry: komiksowe kasyno w tle i gruby czarny kontur */
-.ph.casino{background:#1d1052}.ph.casino .body{background:url(../casino/scena.webp?v=120) center bottom/cover no-repeat local}
+.ph.casino{background:#1d1052}.ph.casino .body{background:url(../casino/scena.webp?v=254) center bottom/cover no-repeat local}
 .ph.casino[data-g="1"],.ph.casino[data-g="2"],.ph.casino[data-g="3"]{background:#6a4bd0}.ph.casino[data-g="1"] .body,.ph.casino[data-g="2"] .body,.ph.casino[data-g="3"] .body{background:#6a4bd0}
-.ph.casino[data-g="3"]{background:#3A7034}.ph.casino[data-g="3"] .body{background:url(../casino/trawa.webp?v=120) center top/256px 256px local}
+.ph.casino[data-g="3"]{background:#3A7034}.ph.casino[data-g="3"] .body{background:url(../casino/trawa.webp?v=254) center top/256px 256px local}
 .ph.casino [data-wheel] svg[role=img]{filter:drop-shadow(0 7px 8px rgba(10,4,20,.5))}.ph.casino [data-wheel] svg[role=img] [stroke="#14213D"]:not([r="4"]):not([r="6"]){stroke:#140a1c;stroke-width:4.4}

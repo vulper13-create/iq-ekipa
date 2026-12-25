@@ -1,8 +1,8 @@
 // Zakladka Szkolenie: krotkie gry o robocie. Tu jest lista, wspolna rama (punkty, zycia, wynik) i ranking ekipy; kazda gra ma wlasny plik.
-import { proof, sendWin } from "./proof.js?v=253";
-import { lok } from "./gry-rys.js?v=253";
-import { ikona } from "./gry-ikony.js?v=253";
-const Q = () => window.IQ, F = "'Plus Jakarta Sans',system-ui,sans-serif", K = "#140a1c", PATH = "train_best", V = "?v=253";
+import { proof, sendWin } from "./proof.js?v=254";
+import { lok } from "./gry-rys.js?v=254";
+import { ikona } from "./gry-ikony.js?v=254";
+const Q = () => window.IQ, F = "'Plus Jakarta Sans',system-ui,sans-serif", K = "#140a1c", PATH = "train_best", V = "?v=254";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const btn0 = (t, bg, fg, go) => { const b = el("button", `border:3px solid ${K};border-radius:15px;min-height:50px;padding:0 14px;background:${bg};color:${fg};font:800 16px ${F};cursor:pointer;box-shadow:0 3px 0 ${K}`, t); b.type = "button"; b.addEventListener("click", go); return b; };
 const btn = btn0;
@@ -110,4 +110,4 @@ async function open(id) {
 }
 /* gry w testach otwiera tryb edycji; profil na probe widzi gry tak samo jak ta osoba, czyli z klodka */
 const open2 = () => { try { return !!(window.IQ.L && window.IQ.L.on()) && !localStorage.getItem("iqTest"); } catch { return false; } };
-window.IQ.gry = { get cur() { return cur; }, open: (id) => open(id), karta, boards, mount(f, name) { if (name !== "Szkolenie.dc.html") { if (cur) cur.stop(); cur = null; zamknij(); root = null; return; } frame = f; const d = f.querySelector("[data-gry]"); if (!d) return; if (root && root.parentNode === d) return hd && head(...hd); root = el("div", ""); d.replaceChildren(root); menu(); sluchaj(() => { if (!cur && !okno && root && root.isConnected) menu(); }); const go = () => sync(() => { if (!cur && !okno && root && root.isConnected) menu(); }); go(); if (!asked++) [2500, 8000].forEach((t) => setTimeout(go, t)); } };
+window.IQ.gry = { get cur() { return cur; }, open: (id) => open(id), karta, boards, mount(f, name) { if (name !== "Szkolenie.dc.html") { if (cur) cur.stop(); cur = null; zamknij(); root = null; return; } frame = f; const d = f.querySelector("[data-gry]"); if (!d) return; /* ciezka gre A Little Hero wczytujemy w tle, gdy tylko ktos wejdzie w Szkolenia, zeby po kliknieciu startowala od razu */ if (!window.__awPre) { window.__awPre = 1; const pre = () => load("awaria").catch(() => {}); if (window.requestIdleCallback) requestIdleCallback(pre, { timeout: 4000 }); else setTimeout(pre, 2500); } if (root && root.parentNode === d) return hd && head(...hd); root = el("div", ""); d.replaceChildren(root); menu(); sluchaj(() => { if (!cur && !okno && root && root.isConnected) menu(); }); const go = () => sync(() => { if (!cur && !okno && root && root.isConnected) menu(); }); go(); if (!asked++) [2500, 8000].forEach((t) => setTimeout(go, t)); } };
