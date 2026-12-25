@@ -15,10 +15,24 @@ export const IKP = [];
   ODC.push([4,n,2,...cv([550,575],[34,50],7,45)],[13,n+14,2,1320,190],[n+14,n+2,2,...cv([1420,130],[1650,14],5,22)],[20,n+3,2,...cv([1624,1206],[1688,1180],3,6)],[22,n+4,2,...cv([1670,1340],[1625,1730],6,28)],[601,n+6,2,...cv([230,1188],[95,1730],7,35)],
     [n,n+7,0],[n+2,n+9,0],[n+3,n+10,0],[n+4,n+11,0],[n+6,n+13,0],[n+14,n+15,0],[n+15,n+16,0],
     /* Wawer: Wal Miedzeszynski przy rzece i rownolegla do niej ulica Patriotow */
-    [323,n+18,1,1061,1105,1100,1143,1138,1193],[n+18,n+19,1,1211,1303,1247,1359,1283,1411],[n+19,n+20,1,1363,1525,1404,1594,1433,1645,1456,1690],
-    [n+21,n+22,1,1236,1123],[n+22,n+23,1,1312,1238,1346,1292,1380,1340],[n+23,n+24,1,1465,1462,1508,1534,1538,1587,1563,1636,1590,1690],
-    [48,n+21,1,1160,980],[n+18,n+22,0],[n+19,n+23,0],[n+20,644,0],[n+24,644,0],
+    [n+18,n+22,0],[n+19,n+23,0],[n+20,644,0],[n+24,644,0],
     [598,n+25,2,...cv([95,1043],[3,1036],3,5)],[n+25,n+26,0]);
+  /* Wawer: Wal Miedzeszynski i Patriotow jako nieregularne drogi (falujace), a miedzy nimi ulice poprzeczne, prostopadle do obu */
+  { const ED = [[323, "n+18", [1061, 1105, 1100, 1143, 1138, 1193], 1], ["n+18", "n+19", [1211, 1303, 1247, 1359, 1283, 1411], 1], ["n+19", "n+20", [1363, 1525, 1404, 1594, 1433, 1645, 1456, 1690], 1],
+      ["n+21", "n+22", [1236, 1123], 2], ["n+22", "n+23", [1312, 1238, 1346, 1292, 1380, 1340], 2], ["n+23", "n+24", [1465, 1462, 1508, 1534, 1538, 1587, 1563, 1636, 1590, 1690], 2], [48, "n+21", [1160, 980], 2]];
+    const id = (v) => (typeof v === "string" ? n + +v.slice(2) : v), sd = (a, b) => ((a * 9301 + b * 49297) % 233280) / 233280;
+    const chain = (a, b, via, side, k) => { const A = WEZ[id(a)], B = WEZ[id(b)], P0 = [A]; for (let i = 0; i < via.length; i += 2) P0.push([via[i], via[i + 1]]); P0.push(B);
+      const P = [A]; for (let i = 1; i < P0.length; i++) { const [x0, y0] = P0[i - 1], [x1, y1] = P0[i], L = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.round(L / 30)); for (let j = 1; j <= m; j++) P.push([x0 + ((x1 - x0) * j) / m, y0 + ((y1 - y0) * j) / m]); }
+      let tot = 0; const S = [0]; for (let i = 1; i < P.length; i++) { tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); S.push(tot); }
+      const Q = P.map((p, i) => { const a0 = P[Math.max(0, i - 1)], a1 = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, nx = -(a1[1] - a0[1]) / l, ny = (a1[0] - a0[0]) / l, t = Math.min(1, S[i] / 40, (tot - S[i]) / 40), ph = k * 3.1 + S[i] * 0.011, w = (Math.sin(ph) * 15 + Math.sin(S[i] * 0.037 + k) * 8 + Math.sin(S[i] * 0.09 + k * 2) * 3) * (side === 1 ? 1.15 : 1) * t; return [p[0] + nx * w, p[1] + ny * w]; });
+      const cuts = [0]; const nn = Math.max(1, Math.round(tot / 105)); for (let j = 1; j < nn; j++) { const T = (tot * j) / nn; let q = 1; while (q < S.length - 1 && S[q] < T) q++; cuts.push(q); } cuts.push(Q.length - 1);
+      const ids = [id(a)]; for (let j = 1; j < cuts.length - 1; j++) { WEZ.push([Math.round(Q[cuts[j]][0]), Math.round(Q[cuts[j]][1])]); ids.push(WEZ.length - 1); } ids.push(id(b));
+      for (let j = 0; j + 1 < ids.length; j++) { const via = []; for (let q = cuts[j] + 1; q < cuts[j + 1]; q++) via.push(Math.round(Q[q][0]), Math.round(Q[q][1])); ODC.push([ids[j], ids[j + 1], 1, ...via]); }
+      return ids; };
+    const W1 = [], W2 = []; ED.forEach(([a, b, v, sd2], k) => { const ids = chain(a, b, v, sd2, k + 1); (sd2 === 1 ? W1 : W2).push(...ids.slice(0, -1)); });
+    W1.push(n + 20); W2.push(n + 24);
+    /* ulice poprzeczne: kazdy wezel Wału laczy sie z najblizszym wezlem Patriotow (proste, prostopadle) */
+    const used2 = new Set(); W1.forEach((u) => { if (u === 323) return; let best = -1, bd = 250; W2.forEach((v) => { if (used2.has(v) || v === 48) return; const d = Math.hypot(WEZ[u][0] - WEZ[v][0], WEZ[u][1] - WEZ[v][1]); if (d < bd) { bd = d; best = v; } }); if (best >= 0 && !ODC.some((e) => (e[0] === u && e[1] === best) || (e[1] === u && e[0] === best))) { used2.add(best); ODC.push([u, best, 0]); } }); }
   /* usuniety rownolegly zjazd przy S8 (Targowek): zamiast niego krotki lacznik z krzyzowki do S8 */
   { [[365, 637], [637, 638], [638, 639], [639, 12]].forEach(([x, y]) => { const i = ODC.findIndex((e) => e[0] === x && e[1] === y); if (i >= 0) ODC.splice(i, 1); }); ODC.push([365, 576, 1, 1012, 470, 1034, 430]); }
   /* IKEA: Marki przy S8 na polnocnym wschodzie, Janki przy trasie na poludniowy zachod; krotkie zjazdy z drog szybkiego ruchu */
