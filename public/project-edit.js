@@ -1,5 +1,5 @@
 /* Karta projektu (Otworz / Edytuj / usun) i edycja podzialu: nazwy, czesci, strony. PDF zostaje bez zmian, usuniete strony sa tylko ukryte (hid), wiec mozna je przywrocic. */
-import { CATS } from "./project-scan.js?v=231";
+import { CATS } from "./project-scan.js?v=232";
 const F = "'Plus Jakarta Sans',sans-serif", Q = () => window.IQ, el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const cl = (x) => JSON.parse(JSON.stringify(x)), PILL = `border:0;border-radius:99px;min-height:44px;padding:0 20px;font:800 14px ${F};cursor:pointer;color:#14213D;background:#E3E8F2`;
 const pl = (n) => n + (n === 1 ? " strona" : n % 10 > 1 && n % 10 < 5 && !(n % 100 > 11 && n % 100 < 15) ? " strony" : " stron");

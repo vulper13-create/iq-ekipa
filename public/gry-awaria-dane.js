@@ -50,6 +50,8 @@ export const WYJ = {
   NW: [["Płock", "Polska", 0.75, "k"], ["Włocławek", "Polska", 1, "k"], ["Toruń", "Polska", 1.5, "k"], ["Bydgoszcz", "Polska", 1.75, "k"], ["Szczecin", "Polska", 3, "k"], ["Rostock", "Niemcy", 4.5, "d"], ["Kopenhaga", "Dania", 5, "d"], ["Malmö", "Szwecja", 5.5, "d"], ["Sztokholm", "Szwecja", 6, "d"], ["Oslo", "Norwegia", 6, "d"]]
 };
 export const LOTC = [["Nowy Jork", "USA", 10], ["Los Angeles", "USA", 12], ["Toronto", "Kanada", 10], ["Tokio", "Japonia", 12], ["Sydney", "Australia", 12], ["Pekin", "Chiny", 9], ["Dubaj", "Zjednoczone Emiraty Arabskie", 6], ["Kair", "Egipt", 6], ["Johannesburg", "RPA", 11], ["São Paulo", "Brazylia", 12], ["Singapur", "Singapur", 12], ["Bangkok", "Tajlandia", 10]];
+/* drogi: N laczy sie z NW, S z SW */
+WYJ.NW = WYJ.NW.concat(WYJ.N); WYJ.SW = WYJ.SW.concat(WYJ.S);
 export const WYJT = { k: 900, d: 1800, l: 2400, lotCena: 90000 };
 /* telefon: ile zlecen naraz przyjmie */
 export const TEL = [["Nokia 3310", 0, 2], ["Telefon z Androidem", 700, 3], ["iPhone 14", 12000, 4], ["iPhone 17", 90000, 6], ["iPhone 17+ Pro", 460000, 8]];
