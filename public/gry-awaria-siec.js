@@ -6,6 +6,7 @@ export const ODC = [[1,2,2],[2,3,2],[3,4,2],[4,5,2],[5,6,2],[6,7,2],[7,8,2],[8,9
 { const n0 = WEZ.length; WEZ.push([1500,1430],[1500,1510],[1500,1590],[1500,1670],[1500,1728],[1600,1480],[1600,1560],[1600,1640],[1600,1720],[1345,1440],[1390,1515],[1430,1590],[1670,1560],[1670,1650]);
   const A1 = n0, A2 = n0 + 1, A3 = n0 + 2, A4 = n0 + 3, A5 = n0 + 4, B1 = n0 + 5, B2 = n0 + 6, B3 = n0 + 7, B4 = n0 + 8, C1 = n0 + 9, C2 = n0 + 10, C3 = n0 + 11, E1 = n0 + 12, E2 = n0 + 13;
   ODC.push([253, A1, 1, 1503, 1395], [A1, A2, 1], [A2, A3, 1], [A3, A4, 1], [A4, A5, 1], [210, B1, 0, 1590, 1440], [B1, B2, 0], [B2, B3, 0], [B3, B4, 0], [A1, B1, 0], [A2, B2, 0], [A3, B3, 0], [A4, B4, 0], [63, C1, 1, 1335, 1395], [C1, C2, 1], [C2, C3, 1], [C3, A3, 0], [C1, A1, 0, 1420, 1445], [C2, A2, 0], [B2, E1, -1], [B3, E2, -1]); }
+export const IKP = [];
 /* drogi wylotowe jak prawdziwe trasy z Warszawy, wszystkie konczy krawedz mapy: N (S7 Gdansk, Olsztyn), NW (S10 Plock, Torun), NE (S8 Bialystok), E (A2 Siedlce, Brzesc), SE (S17 Lublin), S (S7 Radom, Krakow), SW (S8 Lodz, Wroclaw), W (A2 Poznan) */
 { const n = WEZ.length;
   const cv = (a, b, n, amp) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, o = []; for (let i = 1; i < n; i++) { const t = i / n, w = Math.sin(t * Math.PI * 2.2) * amp; o.push(Math.round(a[0] + (b[0] - a[0]) * t + nx * w), Math.round(a[1] + (b[1] - a[1]) * t + ny * w)); } return o; };
@@ -18,6 +19,12 @@ export const ODC = [[1,2,2],[2,3,2],[3,4,2],[4,5,2],[5,6,2],[6,7,2],[7,8,2],[8,9
     [n+21,n+22,1,1236,1123],[n+22,n+23,1,1312,1238,1346,1292,1380,1340],[n+23,n+24,1,1465,1462,1508,1534,1538,1587,1563,1636,1590,1690],
     [48,n+21,1,1160,980],[n+18,n+22,0],[n+19,n+23,0],[n+20,644,0],[n+24,644,0],
     [598,n+25,2,...cv([95,1043],[3,1036],3,5)],[n+25,n+26,0]);
+  /* usuniety rownolegly zjazd przy S8 (Targowek): zamiast niego krotki lacznik z krzyzowki do S8 */
+  { [[365, 637], [637, 638], [638, 639], [639, 12]].forEach(([x, y]) => { const i = ODC.findIndex((e) => e[0] === x && e[1] === y); if (i >= 0) ODC.splice(i, 1); }); ODC.push([365, 576, 1, 1012, 470, 1034, 430]); }
+  /* IKEA: Marki przy S8 na polnocnym wschodzie, Janki przy trasie na poludniowy zachod; krotkie zjazdy z drog szybkiego ruchu */
+  { const rm = (x, y) => { const i = ODC.findIndex((e) => e[0] === x && e[1] === y); if (i >= 0) ODC.splice(i, 1); };
+    rm(13, n + 14); WEZ.push([1320, 190], [1292, 156]); const MK = WEZ.length - 2; ODC.push([13, MK, 2], [MK, n + 14, 2, 1372, 160], [MK, MK + 1, 0]); IKP.push([1292, 156]);
+    const pj = cv([230, 1188], [95, 1730], 7, 35); rm(601, n + 6); WEZ.push([pj[4], pj[5]], [pj[4] + 58, pj[5] + 6]); const JK = WEZ.length - 2; ODC.push([601, JK, 2, ...pj.slice(0, 4)], [JK, n + 6, 2, ...pj.slice(6)], [JK, JK + 1, 0]); IKP.push([pj[4] + 58, pj[5] + 6]); }
   /* stare, nierownolegle drogi w Wawrze staja sie zwyklymi ulicami */
   [[253,640],[640,641],[641,642],[642,643],[643,644]].forEach(([a,b]) => { const e = ODC.find((q) => (q[0] === a && q[1] === b) || (q[0] === b && q[1] === a)); if (e) e[2] = 0; });
   /* dawne drogi biegnace tuz obok nowych znikaja, zeby dwie ulice nie szly obok siebie */

@@ -88,7 +88,23 @@ export const ILE = 3400, PULA = DIS.map((_, i) => (i === DIS.length - 1 ? ILE : 
 /* sklepy rozsiane po miescie: dzielnica (kolejnosc jak w DIS), nazwa, kolory budynku. Lepsze rzeczy sa w dalszych dzielnicach */
 export const SK = { rower: { d: 0, n: "Rowery u Kuby", c: ["#FBE3DD", "#E5584B"] }, odz: { d: 0, n: "Odzież robocza", c: ["#DDF0E4", "#15935B"] }, emob: { d: 1, n: "E-Mobilność", c: ["#E8DDF7", "#7C3AED"] }, dw: { d: 1, n: "Dworzec autobusowy", c: ["#DDE8F7", "#2F6FED"] }, skut: { d: 2, n: "Moto-Skuter", c: ["#FBE8D2", "#F2994A"] }, dacia: { d: 2, n: "Salon Dacia", c: ["#E4E8EF", "#7A8AA3"] }, elek: { d: 2, n: "Elektronika", c: ["#D9EEF2", "#0E7490"] }, ford: { d: 3, n: "Salon Ford", c: ["#D9E6FA", "#2F6FED"] }, outd: { d: 3, n: "Outdoor Pro", c: ["#D6ECEF", "#0E7490"] }, audi: { d: 5, n: "Salon Audi", c: ["#E3E6EC", "#3B4252"] }, bmw: { d: 7, n: "Salon BMW", c: ["#D4DDF0", "#1E3A8A"] }, butik: { d: 9, n: "Butik Premium", c: ["#F3DDEA", "#A21CAF"] }, lot: { d: 15, n: "Lotnisko Okęcie", c: ["#DCEBF6", "#0369A1"] } };
 export const SKR = Object.keys(SK);
-export const PN = { dom: "Dom", hurt: "Hurtownia", baza: "Baza", zab: "Żabka", ...Object.fromEntries(SKR.map((k) => [k, SK[k].n])) };
+/* meble do biura (IKEA Janki i Marki): nazwa, cena, opis, skutki (rel: % wiekszy przyrost relacji z wykonawcami, of: ile wiecej ofert naraz, wy: wiecej i czestsze wyjazdy), ikona */
+export const OFIS = [
+  ["Biurko", 400, "+1 oferta", { of: 1 }, "stat"],
+  ["Krzesło ergonomiczne", 650, "relacje +4%", { rel: 4 }, "plus"],
+  ["Regał na dokumenty", 1100, "+1 oferta", { of: 1 }, "box"],
+  ["Ekspres do kawy", 1800, "relacje +6%", { rel: 6 }, "food"],
+  ["Mapa Polski na ścianie", 3500, "+1 wyjazd", { wy: 1 }, "map"],
+  ["Sofa dla klientów", 6500, "relacje +8%", { rel: 8 }, "bed"],
+  ["Drugie biurko", 12000, "+2 oferty", { of: 2 }, "stat"],
+  ["Globus", 24000, "+1 wyjazd", { wy: 1 }, "city"],
+  ["Stół konferencyjny", 48000, "relacje +10%, +1 oferta", { rel: 10, of: 1 }, "serv"],
+  ["Gabinet szefa", 110000, "+2 oferty, +1 wyjazd", { of: 2, wy: 1 }, "home"],
+  ["Recepcja", 220000, "relacje +12%", { rel: 12 }, "tel"],
+  ["Centrum dowodzenia", 480000, "+3 oferty, +2 wyjazdy", { of: 3, wy: 2 }, "eye"]
+];
+export const ofSum = (own) => OFIS.reduce((r, f, i) => { if (own & (1 << i)) { r.rel += f[3].rel || 0; r.of += f[3].of || 0; r.wy += f[3].wy || 0; } return r; }, { rel: 0, of: 0, wy: 0 });
+export const PN = { dom: "Dom", hurt: "Hurtownia", baza: "Baza", zab: "Żabka", ikea: "IKEA", ...Object.fromEntries(SKR.map((k) => [k, SK[k].n])) };
 /* co sprzedaje sklep: pojazdy z VM, ubrania po poziomie sztuki (n), sprzet, telefony */
 /* gdzie sie kupuje ubranie: czwarte pole wpisu, a dla starszych wpisow poziom (1-2 odziez, 3 outdoor, 4 butik) */
 export const clShop = (sl, n) => { const c = CLO[sl][n - 1]; return c ? c[3] || ({ 1: "odz", 2: "odz", 3: "outd", 4: "butik" })[n] : null; };
@@ -98,7 +114,7 @@ export const IKF = ["c_body_1", "c_body_10", "c_body_11", "c_body_2", "c_body_4"
 /* cena odblokowania punktu w kolejnych dzielnicach */
 /* generalni wykonawcy: od nich sa zlecenia, relacja od 0 do 100 */
 export const GW = [["Loadme", "#7A3FC4"], ["HAWE", "#0F7F8C"], ["Orange", "#D9620A"], ["TP", "#2B5FC0"]], /* przyjecie i pominiecie zlecenia tez troche kosztuje, wiec relacje trzeba podtrzymywac robota */ REL = { start: 50, zrob: 4, szyb: 2, spoz: -14, oddaj: -10, przyj: -1, pomin: -1 }, PKT = { zrob: 10, szyb: 5, spoz: -15, oddaj: -8, przyj: -1, pomin: -1 };
-export const ODB = { ...Object.fromEntries(SKR.map((k) => [k, () => 0])), lot: () => WYJT.lotCena, hurt: (d) => (d ? Math.round((DIS[d][3] * 0.22 + 120) / 10) * 10 : 0), zab: (d, n) => (!d && !n ? 0 : Math.round((DIS[d][3] * 0.06 + 90 + 50 * n) / 10) * 10) };
+export const ODB = { ...Object.fromEntries(SKR.map((k) => [k, () => 0])), lot: () => WYJT.lotCena, ikea: () => 0, hurt: (d) => (d ? Math.round((DIS[d][3] * 0.22 + 120) / 10) * 10 : 0), zab: (d, n) => (!d && !n ? 0 : Math.round((DIS[d][3] * 0.06 + 90 + 50 * n) / 10) * 10) };
 export const TUT = [["Przyjmij zlecenie w telefonie", 10], ["Zamów materiał", 10], ["Odbierz materiał w hurtowni", 10], ["Napraw awarię u klienta", 15], ["Zjedz coś w Żabce", 15], ["Kup w sklepie ubranie albo sprzęt", 20], ["Pojedź długą drogą do domu się wyspać", 25], ["Kup drugą dzielnicę w zakładce Rozwój", 60]];
 /* trudnosc wybierana przy nowej grze. z: pieniadze na start, c: ceny, t: czas na zlecenie, k: kary, g: glod i zmeczenie, p: zlecenia z niedostepnym materialem, r: utrata relacji, w: zaplata */
 export const TRUD = [

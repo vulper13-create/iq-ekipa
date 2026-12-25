@@ -1,9 +1,9 @@
 // An Intern: stazysta na budowie oglada filmiki, a ludzie z firmy go szukaja. Liczy sie prawdziwy czas ogladania.
-import { confetti, burst, line } from "./gry-rys.js?v=237";
-import { TYP, KTO, CECHY, CECHY2, GADKI, GADKI_JA, BIURO, ZMIANA, BOSS, level, goal, dlug } from "./gry-kier-dane.js?v=237";
-import { rys as rys2d } from "./gry-kier-2d.js?v=237";
-import { plac3d } from "./gry-kier-3d.js?v=237";
-import { GL, GP } from "./gry-awaria-rys.js?v=237";
+import { confetti, burst, line } from "./gry-rys.js?v=239";
+import { TYP, KTO, CECHY, CECHY2, GADKI, GADKI_JA, BIURO, ZMIANA, BOSS, level, goal, dlug } from "./gry-kier-dane.js?v=239";
+import { rys as rys2d } from "./gry-kier-2d.js?v=239";
+import { plac3d } from "./gry-kier-3d.js?v=239";
+import { GL, GP } from "./gry-awaria-rys.js?v=239";
 export const styl = { o: "rgba(47,59,77,.45)", k: "background:#fff;border:0;border-radius:20px;box-shadow:0 14px 40px rgba(30,42,64,.35);color:#2F3B4D;padding:18px", b: "border:0;box-shadow:none;border-radius:13px", g: "background:#3E4A5C;color:#fff", z: "background:#EEF2F7;color:#2F3B4D", c: "background:#2F6FC0;color:#fff", w: "background:#FBE4E5;color:#B3141B" };
 export const full = true, CO = 20, RO = 32, CS = 2.6; const W = CO * CS, D = RO * CS, FN = "'Plus Jakarta Sans',system-ui,sans-serif", INK = "#2F3B4D", GR = "#5B6A7F", RED = "#D9262B", GRN = "#1F7A3D";
 Object.assign(GP, { ckar: "M3 8l9-4 9 4v9l-9 4-9-4zM3 8l9 4 9-4M12 12v9M8 6l8 4", szef: "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M12 14l-1.500 3 1.500 3 1.500-3z", pan: "M3 11a9 5 0 0 1 18 0zM3 14h18M4 17h16a2 2 0 0 1-2 3H6a2 2 0 0 1-2-3z", kawa: "M5 9h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3", karton: "M3 8l9-4 9 4v9l-9 4-9-4zM3 8l9 4 9-4M12 12v9", udaj: "M6 3h4l2 5-2 2a11 11 0 0 0 5 5l2-2 4 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5z", eye2: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", puchar: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v4M8 20h8", ust: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5", zegar: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" }); Object.keys(GP).forEach((k) => { GP[k] = GP[k].replace(/(\.\d)00/g, "$1"); });
@@ -24,7 +24,7 @@ export function settings(el, F, K, done) {
 export function heroes(el, F, K, done) {
   const ST = KTO.map(() => CECHY2.slice().sort(() => Math.random() - 0.5).slice(0, 3).map((n) => [n, 1 + Math.floor(Math.random() * 10)]));
   const w = el("div", "display:grid;grid-template-columns:1fr 1fr;gap:8px"); w.setAttribute("role", "group"); w.setAttribute("aria-label", "Wybierz postać"); const dr = () => w.replaceChildren(...KTO.map((o, i) => {
-    const on = hero() === i, b = el("button", `min-width:0;padding:0 0 8px;overflow:hidden;border:3px solid ${on ? "#15935B" : K};border-radius:14px;background:${on ? "#E4F6EA" : "#fff"};color:${K};cursor:pointer;display:flex;flex-direction:column;align-items:stretch;text-align:left`), im = el("img", "display:block;width:100%;height:118px;object-fit:cover;background:#CFE4F5"); b.type = "button"; b.dataset.kto = i; im.alt = ""; im.src = `casino/intern${i + 1}.webp?v=237`; b.setAttribute("aria-pressed", String(on)); b.append(im, el("b", `padding:6px 9px 0;font:800 14.5px/1.2 ${F}`, o.n), ""); 
+    const on = hero() === i, b = el("button", `min-width:0;padding:0 0 8px;overflow:hidden;border:3px solid ${on ? "#15935B" : K};border-radius:14px;background:${on ? "#E4F6EA" : "#fff"};color:${K};cursor:pointer;display:flex;flex-direction:column;align-items:stretch;text-align:left`), im = el("img", "display:block;width:100%;height:118px;object-fit:cover;background:#CFE4F5"); b.type = "button"; b.dataset.kto = i; im.alt = ""; im.src = `casino/intern${i + 1}.webp?v=239`; b.setAttribute("aria-pressed", String(on)); b.append(im, el("b", `padding:6px 9px 0;font:800 14.5px/1.2 ${F}`, o.n), ""); 
     ST[i].forEach(([n, v]) => { const r = el("div", `box-sizing:border-box;width:100%;padding:5px 9px 0;font:700 12px/1.2 ${F}`), h = el("div", "display:flex;justify-content:space-between;gap:6px;width:100%"), t = el("div", "height:6px;border-radius:9px;background:#D9DFE9;margin-top:3px;overflow:hidden"); h.append(el("span", "", n), el("span", "", v + "/10")); t.append(el("div", `height:100%;width:${v * 10}%;border-radius:9px;background:${v > 5 ? "#15935B" : "#F2A900"}`)); r.append(h, t); b.append(r); }); b.addEventListener("click", () => { try { localStorage.setItem("iqIntern", String(i)); } catch {} dr(); done(); }); return b;
   })); dr(); return w;
 }
@@ -133,4 +133,4 @@ function film(g, x, y, w, h, t, i, pos = 0) {
   else { g.fillStyle = "#3FA55B"; g.fillRect(-30, 14, 60, 30); const b = Math.abs(Math.sin(t * 4)) * 26; g.beginPath(); g.arc(-2, 10 - b, 6, 0, 7); g.fillStyle = "#fff"; g.fill(); g.beginPath(); g.arc(-2, 10 - b, 2.4, 0, 7); g.fillStyle = "#26324A"; g.fill(); }
   g.fillStyle = "#fff"; g.save(); g.translate(w / 2 - 9, 2); g.scale(0.34, 0.34); g.fill(HP); g.restore(); g.fillRect(-w / 2 + 5, h / 2 - 5, (w - 10) * Math.min(1, pos), 2); g.restore();
 }
-export function cover(g, W2, H2) { g.fillStyle = "#E3E6EC"; g.fillRect(0, 0, W2, H2); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W2, H2); i.src = "casino/kier.webp?v=237"; }
+export function cover(g, W2, H2) { g.fillStyle = "#E3E6EC"; g.fillRect(0, 0, W2, H2); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W2, H2); i.src = "casino/kier.webp?v=239"; }
