@@ -1,6 +1,6 @@
 // Awaria w miescie: bohater 3D, prosty low poly. Ten sam model stoi w ekwipunku, na wyborze bohatera i w scenach.
-import { HERO } from "./gry-awaria-dane.js?v=210";
-import { BC, LC, HC, EC, FC, GC } from "./gry-awaria-rys.js?v=210";
+import { HERO } from "./gry-awaria-dane.js?v=211";
+import { BC, LC, HC, EC, FC, GC } from "./gry-awaria-rys.js?v=211";
 let T = null, R = null, sc = null, cam = null, mat = null, g0 = null, key = "", wait = null; const cache = {};
 export const gotowy = () => !!R;
 export function start() { return (wait = wait || import("./vendor/three/three.module.min.js").then((m) => { T = m; R = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power", preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setClearColor(0, 0); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; sc = new T.Scene(); cam = new T.PerspectiveCamera(22, 1, 1, 60); sc.add(new T.HemisphereLight("#FFFFFF", "#D8DEE8", 2.1)); const s = new T.DirectionalLight("#FFFFFF", 2.1); s.position.set(-4, 5, 10); s.castShadow = true; Object.assign(s.shadow.camera, { left: -4, right: 4, top: 6, bottom: -2 }); s.shadow.mapSize.set(1024, 1024); s.shadow.normalBias = 0.03; sc.add(s); const f = new T.Mesh(new T.CircleGeometry(1.5, 28), new T.MeshStandardMaterial({ color: "#EEF2F7", roughness: 1 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; f.name = "podest"; sc.add(f); mat = {}; }).catch((e) => { wait = null; console.warn("postac 3D", e); })); }
