@@ -18,13 +18,13 @@ export const MODS = [
   ["set", "Role i ustawienia", "Zmiana uprawnień", /^RoleWidocznosc$/]
 ];
 const DEFR = { "Monter": ["tab", "own", "team", "earn", "mag", "fleet"], "Brygadzista": ["tab", "own", "team", "earn", "mag", "fleet", "plan"], "Magazynier": ["tab", "own", "all", "team", "earn", "mag"], "Flotowiec": ["tab", "own", "all", "team", "earn", "fleet"], "Kierownik budowy": ["tab", "own", "all", "plan", "team", "card", "earn", "mag", "fleet", "fin", "inv"], "Księgowy": ["tab", "all", "fin", "inv", "earn"], "Biuro": ["tab", "own", "all", "plan", "team", "card", "earn", "fin", "mag", "fleet", "set"], "Administrator": MODS.map((m) => m[0]) };
-const DP = { "Piotr W.": "Administrator", "Kierownik": "Kierownik budowy", "Jarosław L.": "Kierownik budowy", "Kamil K.": "Brygadzista", "Jakub D.": "Brygadzista", "Rafał R.": "Biuro" };
+const DP = { "Kierownik": "Kierownik budowy", "Jarosław L.": "Administrator", "Kamil K.": "Brygadzista", "Jakub D.": "Brygadzista", "Rafał R.": "Biuro" };
 const pills = (id) => Object.assign({ n: {}, x: [], a: [], r: {} }, lj("iqPills", {})[id]);
 const keys = () => { const p = pills("role"); return Object.keys(DEFR).concat(p.a.map((a) => a[0])).filter((k) => !p.x.includes(k)); };
 export const roleOf = (n) => { const K = keys(), k = (pills("osoby").r[n] || [])[0] || DP[n] || "Monter"; return K.includes(k) ? k : K[0]; };
 export const modsOf = (role) => (pills("role").r[role] || DEFR[role] || ["tab", "own"]).filter((k) => MODS.some((m) => m[0] === k));
 /* tryb edycji = pelne uprawnienia; profil na probe pokazuje aplikacje dokladnie tak, jak widzi ja ta osoba */
-const full = () => get("iqDev") === "kod" && get("iqName") === "Piotr W." && !get("iqTest");
+const full = () => get("iqDev") === "kod" && get("iqName") === "Jarosław L." && !get("iqTest");
 const all = () => get("iqAllPerm") !== "0"; /* pilotaz: kazdy ma wszystkie uprawnienia; wylaczysz w Tryb programisty > Inne */
 const has = (mod) => full() || all() || modsOf(roleOf(get("iqName") || "")).includes(mod);
 export const desk = () => !!get("iqName") && has("fin");

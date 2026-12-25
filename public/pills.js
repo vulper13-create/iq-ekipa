@@ -161,11 +161,11 @@ function gkey() {
   i.value = localStorage.getItem("iqGKey") || ""; i.placeholder = "AIza…"; i.autocomplete = "off"; i.setAttribute("aria-label", "Klucz Google"); m.setAttribute("role", "status"); b.addEventListener("click", save);
   S.b.append(el("div", "font-size:13px;font-weight:600;color:#4A5568;line-height:1.4", "Bez klucza aplikacja pokazuje zdjęcie budynku z lotu. Z kluczem: zdjęcie z ulicy, jeśli Google ma je pod tym adresem."), i, b, m);
 }
-const OWNER = "Piotr W."; /* tryb programisty tylko dla wlasciciela */
+const OWNER = "Jarosław L."; /* tryb programisty tylko dla wlasciciela */
 const owner = () => { const g = (k) => localStorage.getItem(k); if (g("iqName") === OWNER) return true; try { const t = JSON.parse(g("iqTest") || "null"); return !!t && t.from === OWNER; } catch { return false; } };
 const on = () => localStorage.getItem("iqDev") === "kod" && owner(); /* wlaczany tylko po wpisaniu kodu (profile.js) */
 /* tryb programisty jest zablokowany: piec szybkich dotkniec wersji w "O aplikacji" daje minute na wejscie i wpisanie kodu */
-export const WER = "?v=213".slice(3); let stuk = [], okno = 0; const wolno = () => Date.now() < okno, BLOK = "Dostęp zablokowany";
+export const WER = "?v=214".slice(3); let stuk = [], okno = 0; const wolno = () => Date.now() < okno, BLOK = "Dostęp zablokowany";
 const stuknij = () => { if (!owner()) return; const t = Date.now(); stuk = stuk.filter((x) => t - x < 2500).concat(t); if (stuk.length < 5) return; stuk = []; if (!on()) okno = t + 60000; window.IQ.toast("Takie coś tutaj nie zadziała"); };
 /* odbiorcy zgloszenia: trzy pozycje pasuja tylko do swojego formularza i sa tam domyslne */
 const KTO1 = { ZglosMaterial: "Kierownik budowy i magazyn", ZglosUsterka: "Kierownik budowy i opiekun floty", ZglosPytanie: "Projektant i kierownik budowy" };
