@@ -1,14 +1,14 @@
 // Awaria w miescie: zima, minus 20 i Warszawa bez internetu. W telefonie sa zlecenia: przyjmujesz albo odrzucasz, zamawiasz material, a jezdzisz dotykajac mapy.
-import { ustaw } from "./gry-ust.js?v=225";
-import { ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=225";
-import { clShop, VM, SK, CLN, HERO, MAT, JOB, CAR, CLO, GEAR, TEL, KOL, STOS, WARE, FOOD, DIS, PN, ODB, TUT, GW, REL, PKT, PULA, ILE, SKL, TRUD, cennik, TEMPO, OGR, UBER, KOLEJNA, KIESZ, SWIEZ , WYJ, LOTC, WYJT } from "./gry-awaria-dane.js?v=225";
-import { IC, mini, widac, soft, GL } from "./gry-awaria-rys.js?v=225";
-import { centrum, tylkoA, WIEZE, WW, WH, E, J, M, POI, BASE, EXIT, eks, deg, pos, dis, isNode, route, taken, proj, wolny } from "./gry-awaria-mapa.js?v=225";
-import { TAB } from "./gry-awaria-siec.js?v=225";
-import { city3d, POIC } from "./gry-awaria-3d.js?v=225";
-import { start as postac, koniec as bezPostaci } from "./gry-awaria-postac.js?v=225";
-import { intro, budz, final } from "./gry-awaria-sceny.js?v=225";
-export { panel } from "./gry-awaria-panel.js?v=225";
+import { ustaw } from "./gry-ust.js?v=226";
+import { ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=226";
+import { clShop, VM, SK, CLN, HERO, MAT, JOB, CAR, CLO, GEAR, TEL, KOL, STOS, WARE, FOOD, DIS, PN, ODB, TUT, GW, REL, PKT, PULA, ILE, SKL, TRUD, cennik, TEMPO, OGR, UBER, KOLEJNA, KIESZ, SWIEZ , WYJ, LOTC, WYJT } from "./gry-awaria-dane.js?v=226";
+import { IC, mini, widac, soft, GL } from "./gry-awaria-rys.js?v=226";
+import { centrum, tylkoA, WIEZE, WW, WH, E, J, M, POI, BASE, EXIT, eks, deg, pos, dis, isNode, route, taken, proj, wolny } from "./gry-awaria-mapa.js?v=226";
+import { TAB } from "./gry-awaria-siec.js?v=226";
+import { city3d, POIC } from "./gry-awaria-3d.js?v=226";
+import { start as postac, koniec as bezPostaci } from "./gry-awaria-postac.js?v=226";
+import { intro, budz, final } from "./gry-awaria-sceny.js?v=226";
+export { panel } from "./gry-awaria-panel.js?v=226";
 export const styl = { o: "rgba(47,59,77,.42)", k: "background:rgba(249,251,253,.98);border:0;border-radius:18px;box-shadow:0 12px 36px rgba(40,55,80,.35);color:#2F3B4D", b: "border:0;box-shadow:none;border-radius:12px;min-height:48px", g: "background:#23804A;color:#fff", z: "background:#E6EBF2;color:#2F3B4D", c: "background:#3E4A5C;color:#fff", w: "background:#FBE4E5;color:#B3141B" };
 export const idle = true, full = true, land = true, ownIntro = true; const KEY = "iqMiasto", SLOTY = 3, sk = (i) => KEY + "Zapis" + i, ST = ["Krótka", "Długa", "Lipowa", "Szkolna", "Polna", "Miodowa", "Kwiatowa", "Leśna", "Ogrodowa", "Słoneczna", "Mroźna", "Śnieżna"];
 export const num = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2).replace(".", ",") + " mln" : (v < 0 ? "−" : "") + String(Math.floor(Math.abs(v))).replace(/\B(?=(\d{3})+$)/g, " ")), brag = (v) => [`Naprawione awarie: ${v}`, `naprawione awarie: ${v}`];
@@ -176,7 +176,7 @@ export function make(S, api) {
   /* intro: kamera leci nad ta sama mapa, na ktorej potem sie gra */
   const KAD = [[820, 900, 0.44], [680, 860, 1.05], [860, 880, 0.6], [1250, 235, 1.25]], film = (g, dp) => { const w = S.W, h = S.H, K0 = KAD[kino.i], u = (performance.now() - kino.t) / 1000, k = S.calm ? 1 : Math.min(1, dp * 1.5), tt = performance.now() / 1000; cam.x += (K0[0] - cam.x) * k; cam.y += (K0[1] - cam.y) * k; cam.z += (K0[2] * (1 + Math.min(0.08, u * 0.01)) - cam.z) * k; const P3 = proj(cam, w, h);
     if (map) { const m = Math.min(g.getTransform().a, 2); map.draw({ W: w, H: h, w: Math.round(w * m), h: Math.round(h * m), cam, x: me.x, y: me.y, a: 0, car: 0, mv: false, t: tt, dt: dp, look: mini(s), calm: S.calm, hide: true, stan: null }); g.drawImage(map.el, 0, 0, w, h); } else { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, w, h); E.forEach((e) => line(g, e.p.map((p) => P3(p[0], p[1])), "#A3ACBA", e.m ? 6 : 3)); }
-    const noc = [0.4, 0.5, 0.42, 0.16][kino.i]; kino.n = (kino.n ?? 0.3) + (noc - (kino.n ?? 0.3)) * Math.min(1, dp * 2); g.fillStyle = `rgba(18,30,74,${kino.n * 0.5})`; g.fillRect(0, 0, w, h); noc(g, w, h, P3, dp);
+    const nocK = [0.4, 0.5, 0.42, 0.16][kino.i]; kino.n = (kino.n ?? 0.3) + (nocK - (kino.n ?? 0.3)) * Math.min(1, dp * 2); g.fillStyle = `rgba(18,30,74,${kino.n * 0.5})`; g.fillRect(0, 0, w, h); noc(g, w, h, P3, dp);
     if (kino.i === 1 || kino.i === 2) kino.p.map(([x, y, i]) => [P3(x, y), i]).sort((a, b) => a[0][1] - b[0][1]).forEach(([q, i]) => { const v = kino.i === 2 ? 1 : Math.max(0, Math.min(1, (u - 0.5 - i * 0.07) * 4)); if (v <= 0 || q[0] < -20 || q[0] > w + 20 || q[1] < -10 || q[1] > h + 40) return; const r = 12 * v * (1 + (v < 1 ? 0.3 * Math.sin(v * 3.1) : 0)), y = q[1] - (1 - v) * 60 + (S.calm ? 0 : Math.sin(tt * 3 + i) * 1.4); g.globalAlpha = 0.35; ci(g, q[0], q[1], 11 * v, "#F03A3E", 0, 0.5); g.globalAlpha = 1; drop(g, q[0], y + 2, r + 2, "#fff"); drop(g, q[0], y, r, "#F03A3E"); glyph(g, "wifi", q[0], y - r * 1.75, r / 15, "#fff"); });
     if (kino.i === 2) GW.forEach(([n, c], i) => { const v = Math.max(0, Math.min(1, (u - 0.4 - i * 0.45) * 3)); if (!v) return; const x = w * (0.2 + i * 0.2), y = h * (i % 2 ? 0.3 : 0.17) + (S.calm ? 0 : Math.sin(tt * 2.2 + i) * 4); g.globalAlpha = v; g.font = "800 17px 'Plus Jakarta Sans',sans-serif"; const b = g.measureText(n).width + 46; shadow(g, () => { rr(g, x - b / 2, y - 19, b, 38, 13, "#fff", 0); poly(g, [[x - 8, y + 17], [x + 8, y + 17], [x, y + 29]], "#fff", 0); }); ci(g, x - b / 2 + 19, y, 11, c, 0); glyph(g, "tel", x - b / 2 + 19, y, 0.6, "#fff"); tx(g, n, x + 13, y + 0.5, 17, INK, 0); g.globalAlpha = 1; });
     if (kino.i === 3) { const q = P3(POI[0].m.ox, POI[0].m.oy, 20); chip(g, q[0], q[1] - 34, "Dom", "#8E2A5B"); }
@@ -240,4 +240,4 @@ const chip = (g, x, y, n, c, k) => { g.font = "800 11.5px 'Plus Jakarta Sans',sa
 /* znacznik jak na mapie: kropla z ikona */
 const drop = (g, x, y, r, c) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 0.35, y - r * 0.75, x - r, y - r * 1.05, x - r, y - r * 1.75); g.arc(x, y - r * 1.75, r, Math.PI, 0); g.bezierCurveTo(x + r, y - r * 1.05, x + r * 0.35, y - r * 0.75, x, y); g.closePath(); g.fillStyle = c; g.fill(); }, mark = (g, x, y, c, k, on) => { const r = on ? 14 : 11.5; shadow(g, () => { ci(g, x, y - r, r + 2.5, "#fff", 0); }); ci(g, x, y - r, r, c, 0); glyph(g, k, x, y - r, r / 17, "#fff"); };
 const pin = (g, a, q, on, less, t, calm) => { const f = Math.max(0, a.acc ? a.t / a.T : a.of / a.O), c = a.acc ? (less ? "#FFB81C" : "#45B864") : "#F03A3E", r = on ? 18 : 14, y = q[1] - 2 + (calm ? 0 : Math.sin(t * 3 + a.id) * 1.4), x = q[0]; g.globalAlpha = 0.3; ci(g, q[0], q[1], 13, c, 0, 0.5); g.globalAlpha = 1; shadow(g, () => drop(g, x, y + 2, r + 2, "#fff")); drop(g, x, y, r, c); glyph(g, a.acc && !less ? "ok" : a.ic, x, y - r * 1.75, r / 15, "#fff"); g.beginPath(); g.arc(x, y - r * 1.75, r + 1, -1.571, -1.571 + 6.283 * f); g.lineWidth = 2.4; g.strokeStyle = f < 0.3 ? "#B3141B" : "#3E4A5C"; g.lineCap = "round"; g.stroke(); };
-export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=225"; }
+export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=226"; }

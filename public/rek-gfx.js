@@ -1,7 +1,7 @@
-import { kanalCanvas, brukTile } from "./rek-kanal.js?v=225";
-import { trawa, wysoka, sciezka } from "./rek-teren.js?v=225";
+import { kanalCanvas, brukTile } from "./rek-kanal.js?v=226";
+import { trawa, wysoka, sciezka } from "./rek-teren.js?v=226";
 // Rekruter / IQmon: cala grafika rysowana kodem, w stylu klasycznych gier RPG na GBA (obrysy, cieniowanie, 16x16).
-import { GAT } from "./rek-dane.js?v=225";
+import { GAT } from "./rek-dane.js?v=226";
 export const PAL = { ink: "#1B1F3B", dk: "#2B3350", bg: "#FFFFFF", bg2: "#DCD8BC", mid: "#7E8AA8", hi: "#FFFFFF", red: "#E5493A", grn: "#4FB04A", blu: "#3F7FE0", yel: "#F2C230" };
 export let FR = 0; const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 const R = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -63,7 +63,7 @@ export function tileset(fr = 0) { FR = fr; const cols = 8, rows = Math.ceil(TILE
 export let WN = null;
 const WNN = ["pod1","pod2","pod3","pod4","scianaG","scianaF","scianaP","naroz","okno","zegar","plakat","dyplom","drzwiO","drzwiS","wycieraczka","lampa","regalL","regalP","szafka","roslinaW","roslinaM","woda","kawa","polka","biurkoL","biurkoS","biurkoP","krzeslo","komputer","laptop","papiery","kubek","dywanR","dywanK","dywanS","dywanK2","kosz","drukarka","sofaL","sofaP"];
 const wnCut = (t) => { const g = t.getContext("2d"), d = g.getImageData(0, 0, 16, 16), p = d.data, ref = [p[0], p[1], p[2]], same = (i) => Math.abs(p[i] - ref[0]) + Math.abs(p[i + 1] - ref[1]) + Math.abs(p[i + 2] - ref[2]) < 60, seen = new Uint8Array(256), q = []; for (let i = 0; i < 16; i++) [[i, 0], [i, 15], [0, i], [15, i]].forEach((a) => q.push(a)); while (q.length) { const [x, y] = q.pop(); if (x < 0 || y < 0 || x > 15 || y > 15 || seen[y * 16 + x]) continue; seen[y * 16 + x] = 1; const i = (y * 16 + x) * 4; if (!same(i)) continue; p[i + 3] = 0; q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); } g.putImageData(d, 0, 0); };
-export const wnL = new Promise((res) => { const i = new Image(); i.onload = () => { const c = cv(128, 80); c.getContext("2d").drawImage(i, 0, 0); WN = {}; WNN.forEach((n, k) => { const t = cv(16, 16); t.getContext("2d").drawImage(c, (k % 8) * 16, Math.floor(k / 8) * 16, 16, 16, 0, 0, 16, 16); WN[n] = t; }); { const t = WN.scianaP, g = t.getContext("2d"), d = g.getImageData(8, 8, 1, 1).data; g.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`; g.fillRect(0, 0, 16, 16); } ["roslinaW", "roslinaM", "szafka", "krzeslo", "kosz", "drukarka", "woda", "kawa", "lampa", "biurkoL", "biurkoS", "biurkoP", "komputer", "laptop", "papiery", "kubek", "sofaL", "sofaP"].forEach((n) => wnCut(WN[n])); res(); }; i.onerror = () => res(); i.src = "wn.png?v=225"; });
+export const wnL = new Promise((res) => { const i = new Image(); i.onload = () => { const c = cv(128, 80); c.getContext("2d").drawImage(i, 0, 0); WN = {}; WNN.forEach((n, k) => { const t = cv(16, 16); t.getContext("2d").drawImage(c, (k % 8) * 16, Math.floor(k / 8) * 16, 16, 16, 0, 0, 16, 16); WN[n] = t; }); { const t = WN.scianaP, g = t.getContext("2d"), d = g.getImageData(8, 8, 1, 1).data; g.fillStyle = `rgb(${d[0]},${d[1]},${d[2]})`; g.fillRect(0, 0, 16, 16); } ["roslinaW", "roslinaM", "szafka", "krzeslo", "kosz", "drukarka", "woda", "kawa", "lampa", "biurkoL", "biurkoS", "biurkoP", "komputer", "laptop", "papiery", "kubek", "sofaL", "sofaP"].forEach((n) => wnCut(WN[n])); res(); }; i.onerror = () => res(); i.src = "wn.png?v=226"; });
 const wnDraw = (g, M, x, y, ch) => { const q = M.g[y][x], X = x * 16, Y = y * 16, pod = () => g.drawImage(WN["pod" + (1 + ((x * 7 + y * 13) % 4))], X, Y), T = (n) => g.drawImage(WN[n], X, Y);
   if (q === "F") { pod(); return true; }
   if (q === "X") { if (y === 0) T("scianaG"); else if (y === 1) T("scianaF"); else T("scianaP"); return true; }
