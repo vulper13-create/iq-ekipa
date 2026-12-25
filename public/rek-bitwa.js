@@ -1,9 +1,9 @@
 // Rekruter: walka turowa, zatrudnianie (lapanie), doswiadczenie, awanse.
-import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, mnoz, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=251";
-import { UM } from "./rek-dane.js?v=251";
-import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=251";
-import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=251";
-import { nowy, maxhp, IK } from "./rek-game.js?v=251";
+import { GAT, KADRA, OBCY, RUCH, uczy, PRZ, FIRMY, TYPY, TI, mnozG, mnoz, staty, tytul, xpDo, POZ_AWANS, SC, SCN, CECHY, STSK, STAT } from "./rek-dane.js?v=252";
+import { UM } from "./rek-dane.js?v=252";
+import { reset, eff, krytyk, trafia, obrazenia, uderzSiebie, mozeSt, ustaw, zmien, lapanie, rnd as rnd2 } from "./rek-mech.js?v=252";
+import { duzaPostac, specOf, HERO, PAL, artImg, artOn } from "./rek-gfx.js?v=252";
+import { nowy, maxhp, IK } from "./rek-game.js?v=252";
 const SK = Object.fromEntries(TYPY.map((t) => [t[0], t[3]])), KT = { f: "Fizyczny", t: "Techniczny", s: "Wsparcie" };
 const mult = (s) => (s >= 0 ? (2 + s) / 2 : 2 / (2 - s)), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 export function bitwa(C) {
@@ -20,7 +20,7 @@ export function bitwa(C) {
       const S = this.S, wild = !!o.wild, scene = this; this.mode = "bitwa"; S.party.forEach((m) => reset(m)); let foeI = 0, foe = reset(o.foe[0]); let turn = 0; S.seen[foe.id] = 1; let me = S.party.find((m) => m.hp > 0), tries = 0;
       const B = this.add.container(0, 0).setDepth(1050).setScrollFactor(0), add = (x) => { B.add(x); return x; };
       const flash = async () => { const f = add(this.add.rectangle(120, 80, 240, 160, 0xffffff).setScrollFactor(0)); for (let i = 0; i < 3; i++) { f.setAlpha(1); await this.wait(70); f.setAlpha(0); await this.wait(70); } f.destroy(); };
-      const BGM = { wawer: 3, droga1: 6, las: 7, jask: 5, miasto: 2 }, bgn = "bg" + (this.M.bg !== undefined ? this.M.bg : BGM[this.S.map] ?? 0), bgk = await new Promise((res) => { const key = "bgn_" + bgn; if (this.textures.exists(key)) return res(key); const im = new Image(); im.onload = () => { this.textures.addImage(key, im); res(key); }; im.onerror = () => res(null); im.src = `bgn/${bgn}.png?v=251`; });
+      const BGM = { wawer: 3, droga1: 6, las: 7, jask: 5, miasto: 2 }, bgn = "bg" + (this.M.bg !== undefined ? this.M.bg : BGM[this.S.map] ?? 0), bgk = await new Promise((res) => { const key = "bgn_" + bgn; if (this.textures.exists(key)) return res(key); const im = new Image(); im.onload = () => { this.textures.addImage(key, im); res(key); }; im.onerror = () => res(null); im.src = `bgn/${bgn}.png?v=252`; });
       let bgI = null; if (bgk) { bgI = this.add.image(0, -40, bgk).setOrigin(0).setScrollFactor(0); add(bgI); }
       const bg = this.add.graphics().setScrollFactor(0), bgG = bg; if (bgk) bg.setVisible(false); bg.fillStyle(0xD6EDB8, 1); bg.fillRect(0, 0, 240, 160); bg.fillStyle(0xE6F5CE, 1); for (let y = 0; y < 112; y += 6) bg.fillRect(0, y, 240, 3); bg.fillStyle(0xA9D77C, 1); bg.fillRect(0, 70, 240, 42); bg.fillStyle(0xB8E08C, 1); for (let y = 72; y < 112; y += 6) bg.fillRect(0, y, 240, 2); bg.fillStyle(0x6DB04E, 1); bg.fillEllipse(172, 70, 112, 20); bg.fillStyle(0x9ED672, 1); bg.fillEllipse(172, 68, 104, 16); bg.fillStyle(0x6DB04E, 1); bg.fillEllipse(58, 108, 118, 22); bg.fillStyle(0x9ED672, 1); bg.fillEllipse(58, 106, 110, 18); add(bg);
       await flash();
