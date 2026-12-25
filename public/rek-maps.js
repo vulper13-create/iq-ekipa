@@ -1,5 +1,5 @@
 // Rekruter: mapy swiata (znaki z LEG w rek-gfx.js), przedmioty, NPC, przejscia i pracownicy rekruterow.
-import { FIRMY, OBCY } from "./rek-dane.js?v=205";
+import { FIRMY, OBCY } from "./rek-dane.js?v=206";
 const mk = (w, h, c) => Array.from({ length: h }, () => Array(w).fill(c));
 const Rc = (g, x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (g[j] && g[j][i] !== undefined) g[j][i] = c; };
 const Pc = (g, x, y, c) => { if (g[y] && g[y][x] !== undefined) g[y][x] = c; };
@@ -19,21 +19,24 @@ const M = {};
 { const g = room(12, 10, [5, 6]); [1, 2, 9, 10].forEach((x) => Pc(g, x, 1, "s")); Pc(g, 4, 1, "Q"); Pc(g, 7, 1, "Q"); Pc(g, 1, 3, "P"); Pc(g, 10, 3, "P"); Pc(g, 1, 7, "P"); Pc(g, 10, 7, "P"); Rc(g, 4, 3, 3, 2, "u"); Rc(g, 4, 6, 3, 1, "t"); Rc(g, 8, 4, 2, 1, "t");
   M.biuro = { n: "Biuro IQ", w: 12, h: 10, g: rows(g), npc: [
     { id: "tym", x: 5, y: 3, d: 0, look: "kasjer" }],
-    warp: { "5,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj, Tymoteusz! Najpierw wysłuchaj planu." }, "6,9": { m: "wawer", x: 5, y: 7, d: 0, need: "start", msg: "Dawid G.: Poczekaj, Tymoteusz! Najpierw wysłuchaj planu." } } }; }
-/* ---- Wawer (osada w lesie) ---- */
-{ const g = mk(24, 20, "."); scat(g, ".", "f", 16); frame(g, [[11, 0], [12, 0], [11, 1], [12, 1]]); Rc(g, 11, 2, 2, 16, "_"); Rc(g, 4, 8, 16, 1, "_"); Rc(g, 5, 15, 8, 2, "_"); Rc(g, 12, 15, 8, 2, "_");
-  const d1 = dom(g, 3, 3, 5, "b", "b_shop"), d2 = dom(g, 17, 3, 5, "r", "b_h5"), d3 = dom(g, 3, 11, 5, "g", "b_ware"), d4 = dom(g, 17, 11, 5, "o", "b_h8");
-  Rc(g, d1[0], d1[1] + 1, 1, 2, "_"); Rc(g, d2[0], d2[1] + 1, 1, 2, "_"); Rc(g, d3[0], d3[1] + 1, 1, 2, "_"); Rc(g, d4[0], d4[1] + 1, 1, 2, "_");
-  Rc(g, 8, 11, 2, 3, "~"); Pc(g, 10, 9, "S"); Pc(g, 13, 9, "l"); Pc(g, 9, 9, "l"); Pc(g, 15, 13, "k"); Pc(g, 7, 17, "h"); Pc(g, 8, 17, "h"); Pc(g, 16, 17, "h"); Pc(g, 21, 9, "h"); Pc(g, 2, 9, "h");
-  M.wawer = { n: "Wawer", w: 24, h: 20, g: rows(g), deco: g.deco, npc: [
-    { id: "dz", x: 14, y: 5, d: 3, look: "dziecko", say: ["Mama mówi, że Tymoteusz z firmy IQ to najlepszy szef w okolicy. A Ty to ten Tymoteusz!", "Za osadą jest las. Tam chodzą wolni fachowcy. Złap ich wszystkich... to znaczy zatrudnij!"] },
-    { id: "turysta", x: 9, y: 15, d: 0, look: "turysta", say: ["Szukam firmy, która zrobi mi gniazdko i światłowód. Wszyscy zajęci!", "Jak ktoś jest dobry, to dostaje zlecenia. Sam wiesz."] }],
-    sign: { "10,9": ["WAWER", "Osada w lesie. Siedziba firmy IQ."] },
-    warp: { "5,6": { m: "biuro", x: 5, y: 8, d: 0 }, "19,6": { m: "dom", x: 3, y: 5, d: 0 }, "5,14": { m: "hurt", x: 4, y: 5, d: 0 }, "19,14": { m: "dom2", x: 3, y: 5, d: 0 }, "11,0": { m: "droga1", x: 6, y: 34, d: 3, need: "start", msg: "Najpierw porozmawiaj z Tymoteuszem w biurze!" }, "12,0": { m: "droga1", x: 7, y: 34, d: 3, need: "start", msg: "Najpierw porozmawiaj z Tymoteuszem w biurze!" } } }; }
+    warp: { "5,9": { m: "wawer", x: 8, y: 6, d: 0, need: "start", msg: "Dawid G.: Poczekaj, Tymoteusz! Najpierw wysłuchaj planu." }, "6,9": { m: "wawer", x: 9, y: 6, d: 0, need: "start", msg: "Dawid G.: Poczekaj, Tymoteusz! Najpierw wysłuchaj planu." } } }; }
+/* ---- Wawer (osada w lesie): plansza namalowana (wawer.png), siatka tylko do kolizji ---- */
+{ const g = mk(30, 20, "."); const B = (x, y, w, h) => Rc(g, x, y, w, h, "T");
+  B(0, 0, 14, 2); B(16, 0, 14, 2); B(0, 2, 2, 16); B(28, 2, 2, 16); B(0, 18, 14, 2); B(16, 18, 14, 2); B(14, 19, 2, 1);
+  B(6, 2, 6, 4); B(19, 2, 7, 4); B(19, 6, 3, 1); B(23, 6, 3, 1); B(26, 5, 1, 2); B(19, 12, 7, 5); B(26, 14, 2, 3); B(3, 12, 9, 5); B(2, 15, 1, 2);
+  B(3, 8, 5, 1); B(2, 9, 6, 2); B(2, 11, 2, 1); B(8, 8, 5, 4);
+  [[13, 7], [16, 7], [13, 13], [16, 13], [13, 4], [3, 4], [2, 4], [17, 4], [18, 5], [18, 6], [27, 3], [22, 9], [23, 9], [25, 10], [26, 10], [16, 16], [17, 16], [12, 16]].forEach(([x, y]) => Pc(g, x, y, "T"));
+  Pc(g, 14, 2, "S");
+  [[8, 5], [9, 5], [22, 5], [22, 16], [7, 16], [8, 16]].forEach(([x, y]) => Pc(g, x, y, "."));
+  M.wawer = { n: "Wawer", w: 30, h: 20, g: rows(g), bg: "wawer.png", npc: [
+    { id: "dz", x: 15, y: 9, d: 1, look: "dziecko", say: ["Mama mówi, że Tymoteusz z firmy IQ to najlepszy szef w okolicy. A Ty to ten Tymoteusz!", "Za osadą jest las. Tam chodzą wolni fachowcy. Złap ich wszystkich... to znaczy zatrudnij!"] },
+    { id: "turysta", x: 10, y: 17, d: 0, look: "turysta", say: ["Szukam firmy, która zrobi mi gniazdko i światłowód. Wszyscy zajęci!", "Jak ktoś jest dobry, to dostaje zlecenia. Sam wiesz."] }],
+    sign: { "14,2": ["WAWER", "Osada w lesie. Siedziba firmy IQ."] },
+    warp: { "8,5": { m: "biuro", x: 5, y: 8, d: 0 }, "9,5": { m: "biuro", x: 6, y: 8, d: 0 }, "22,5": { m: "dom", x: 3, y: 5, d: 0 }, "7,16": { m: "hurt", x: 4, y: 5, d: 0 }, "8,16": { m: "hurt", x: 4, y: 5, d: 0 }, "22,16": { m: "dom2", x: 3, y: 5, d: 0 }, "14,0": { m: "droga1", x: 6, y: 34, d: 3, need: "start", msg: "Najpierw porozmawiaj z Tymoteuszem w biurze!" }, "15,0": { m: "droga1", x: 7, y: 34, d: 3, need: "start", msg: "Najpierw porozmawiaj z Tymoteuszem w biurze!" } } }; }
 /* ---- Dom Tymoteusza, hurtownia, dom sasiada ---- */
-{ const g = room(8, 7, [3, 4]); Pc(g, 1, 2, "B"); Pc(g, 1, 3, "B"); Rc(g, 5, 3, 2, 1, "t"); Pc(g, 6, 2, "P"); Pc(g, 3, 2, "s"); M.dom = { n: "Dom Tymoteusza", w: 8, h: 7, g: rows(g), npc: [{ id: "mama", x: 3, y: 3, d: 0, look: "mama" }], warp: { "3,6": { m: "wawer", x: 19, y: 7, d: 0 }, "4,6": { m: "wawer", x: 19, y: 7, d: 0 } } }; }
-{ const g = room(9, 7, [4]); Rc(g, 2, 3, 5, 1, "M"); Rc(g, 1, 1, 7, 1, "s"); Pc(g, 1, 4, "P"); Pc(g, 7, 5, "P"); M.hurt = { n: "Hurtownia", w: 9, h: 7, g: rows(g), npc: [{ id: "heniek", x: 4, y: 2, d: 0, look: "kasjer" }, { id: "kl1", x: 6, y: 5, d: 2, look: "stary", say: ["Najlepsza hurtownia w Wawerze. Umowy, kawa, obiady. Wszystko na raty!"] }], warp: { "4,6": { m: "wawer", x: 5, y: 15, d: 0 } } }; }
-{ const g = room(8, 7, [3]); Pc(g, 1, 2, "s"); Pc(g, 6, 2, "P"); Rc(g, 5, 4, 2, 1, "t"); M.dom2 = { n: "Dom sąsiada", w: 8, h: 7, g: rows(g), npc: [{ id: "stary", x: 3, y: 3, d: 0, look: "stary" }], warp: { "3,6": { m: "wawer", x: 19, y: 15, d: 0 } } }; }
+{ const g = room(8, 7, [3, 4]); Pc(g, 1, 2, "B"); Pc(g, 1, 3, "B"); Rc(g, 5, 3, 2, 1, "t"); Pc(g, 6, 2, "P"); Pc(g, 3, 2, "s"); M.dom = { n: "Dom Tymoteusza", w: 8, h: 7, g: rows(g), npc: [{ id: "mama", x: 3, y: 3, d: 0, look: "mama" }], warp: { "3,6": { m: "wawer", x: 22, y: 6, d: 0 }, "4,6": { m: "wawer", x: 22, y: 6, d: 0 } } }; }
+{ const g = room(9, 7, [4]); Rc(g, 2, 3, 5, 1, "M"); Rc(g, 1, 1, 7, 1, "s"); Pc(g, 1, 4, "P"); Pc(g, 7, 5, "P"); M.hurt = { n: "Hurtownia", w: 9, h: 7, g: rows(g), npc: [{ id: "heniek", x: 4, y: 2, d: 0, look: "kasjer" }, { id: "kl1", x: 6, y: 5, d: 2, look: "stary", say: ["Najlepsza hurtownia w Wawerze. Umowy, kawa, obiady. Wszystko na raty!"] }], warp: { "4,6": { m: "wawer", x: 7, y: 17, d: 0 } } }; }
+{ const g = room(8, 7, [3]); Pc(g, 1, 2, "s"); Pc(g, 6, 2, "P"); Rc(g, 5, 4, 2, 1, "t"); M.dom2 = { n: "Dom sąsiada", w: 8, h: 7, g: rows(g), npc: [{ id: "stary", x: 3, y: 3, d: 0, look: "stary" }], warp: { "3,6": { m: "wawer", x: 22, y: 17, d: 0 } } }; }
 /* ---- Droga 1 ---- */
 { const g = mk(14, 36, "."); scat(g, ".", "f", 16); frame(g); Rc(g, 6, 0, 2, 36, "_"); Rc(g, 2, 26, 4, 5, ","); Rc(g, 8, 26, 4, 5, ","); Rc(g, 2, 14, 4, 6, ","); Rc(g, 8, 15, 4, 5, ","); Rc(g, 8, 4, 4, 5, ","); Rc(g, 2, 4, 4, 4, ","); Rc(g, 2, 21, 3, 1, "#"); Rc(g, 9, 22, 3, 1, "#"); Pc(g, 4, 10, "k"); Pc(g, 9, 9, "k"); Pc(g, 10, 12, "h"); Pc(g, 3, 23, "h"); Pc(g, 6, 33, "S"); Pc(g, 5, 33, "."); Pc(g, 8, 2, "S");
   M.droga1 = { n: "Droga 1", w: 14, h: 36, g: rows(g), enc: ["droga", 3, 6], npc: [
@@ -42,7 +45,7 @@ const M = {};
     { id: "d1c", x: 7, y: 8, d: 1, look: "firm3", tr: { team: [["henryk", 6], ["edward", 6]], pre: "Henryk W.: Moja firma szuka ludzi na stałe. Ty też? To walczymy!", lose: "Ech. Sam podpisałbym Ci umowę...", post: "Henryk W.: Idź dalej. Za mną Las.", prize: 300 } },
     { id: "skrz", x: 11, y: 7, obj: "skrzynka" }, { id: "d1s", x: 5, y: 33, d: 0, look: "straz", say: ["Uważaj w wysokiej trawie. Tam chodzą wolni fachowcy.", "Trzeba ich zatrudnić Umową. Najpierw ich trochę osłab!"] }],
     sign: { "6,33": ["DROGA 1", "Na północy Las."], "8,2": ["DROGA 1", "Dalej Las. Uważaj na rekruterów."] },
-    warp: { "6,35": { m: "wawer", x: 11, y: 1, d: 0 }, "7,35": { m: "wawer", x: 12, y: 1, d: 0 }, "6,0": { m: "las", x: 8, y: 22, d: 3 }, "7,0": { m: "las", x: 9, y: 22, d: 3 } } }; }
+    warp: { "6,35": { m: "wawer", x: 14, y: 1, d: 0 }, "7,35": { m: "wawer", x: 15, y: 1, d: 0 }, "6,0": { m: "las", x: 8, y: 22, d: 3 }, "7,0": { m: "las", x: 9, y: 22, d: 3 } } }; }
 /* ---- Las ---- */
 { const g = mk(20, 24, "T"); Rc(g, 8, 20, 2, 4, "_"); Rc(g, 3, 14, 14, 6, "."); Rc(g, 3, 14, 6, 4, ","); Rc(g, 11, 16, 5, 3, ","); Rc(g, 8, 8, 2, 6, "_"); Rc(g, 2, 3, 14, 5, "."); Rc(g, 3, 3, 5, 4, ","); Rc(g, 10, 4, 5, 3, ","); Rc(g, 16, 2, 2, 6, "_"); Rc(g, 10, 7, 8, 1, "_"); Rc(g, 15, 1, 3, 2, "_"); Pc(g, 16, 1, "N"); Pc(g, 16, 0, "T"); scat(g, ".", "f", 6); scat(g, ".", "h", 5); Pc(g, 8, 22, "_"); Rc(g, 5, 11, 2, 2, "h"); Pc(g, 3, 19, "S"); Pc(g, 9, 12, "_");
   M.las = { n: "Las Skrzatów", w: 20, h: 24, g: rows(g), enc: ["las", 6, 10], npc: [
@@ -150,6 +153,6 @@ export const FDOOR = [];
     for (let y = 3; y < h - 3; y += 4) for (let x = 2; x < w - 2; x++) { if (g[y][x] === "_" && g[y][x + 1] !== "_" && HH(x, y, 40) < 0.7) { if (!put("lamp", x + 2, y - 1)) 0; } }
     for (let k = 0; k < dens.p; k++) { const x = 2 + ((HH(k, 3, 33) * (w - 8)) | 0), y = 3 + ((HH(k, 4, 33) * (h - 6)) | 0); if ([0, 1, 2, 3].every((i) => ok(x + i, y) && !near(x + i, y, 1, (q) => q === "_" || q === "," || q === "T"))) for (let i = 0; i < 4; i++) g[y][x + i] = "#"; }
     mp.g = g.map((r) => r.join("")); };
-  Object.keys(M).filter((r) => /^droga[2-6]/.test(r)).forEach((r) => deko(r, { p: 2, t: 8, h: 0.04, k: 0.025, f: 0.05 })); ["ursynow", "mokotow", "piaseczno", "konstancin", "otwock"].forEach((r) => deko(r, { p: 2, t: 5, h: 0.03, k: 0.02, f: 0.05 })); deko("wawer", { p: 3, t: 7, h: 0.035, k: 0.02, f: 0.06 }); deko("droga1", { p: 2, t: 5, h: 0.04, k: 0.025, f: 0.06 }); deko("las", { p: 1, t: 9, h: 0.04, k: 0.03, f: 0.05 }); }
+  Object.keys(M).filter((r) => /^droga[2-6]/.test(r)).forEach((r) => deko(r, { p: 2, t: 8, h: 0.04, k: 0.025, f: 0.05 })); ["ursynow", "mokotow", "piaseczno", "konstancin", "otwock"].forEach((r) => deko(r, { p: 2, t: 5, h: 0.03, k: 0.02, f: 0.05 })); deko("droga1", { p: 2, t: 5, h: 0.04, k: 0.025, f: 0.06 }); deko("las", { p: 1, t: 9, h: 0.04, k: 0.03, f: 0.05 }); }
 export const MAPY = M;
 export const START = { m: "biuro", x: 5, y: 8, d: 3 };
