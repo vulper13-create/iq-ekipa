@@ -4,27 +4,27 @@ import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, addDoc, setDoc, query, orderBy, limit, onSnapshot, doc, updateDoc, arrayUnion, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { mount, show } from "./runtime.js?v=204";
-import "./photo-edit.js?v=204";
-import "./select-panel.js?v=204";
-import "./pills.js?v=204";
-import "./profile.js?v=204";
-import "./project.js?v=204";
-import "./plan.js?v=204";
-import "./plan-ai.js?v=204";
-import "./measure.js?v=204";
-import "./circuits.js?v=204";
-import "./time-pick.js?v=204";
-import "./plan-board.js?v=204";
-import "./site-day.js?v=204";
-import "./wheel.js?v=204";
-import "./gry.js?v=204";
-import "./fab.js?v=204";
-import "./db.js?v=204";
-import "./site-info.js?v=204";
-import "./chat-look.js?v=204";
-import "./msg-menu.js?v=204";
-import "./access.js?v=204";
+import { mount, show } from "./runtime.js?v=205";
+import "./photo-edit.js?v=205";
+import "./select-panel.js?v=205";
+import "./pills.js?v=205";
+import "./profile.js?v=205";
+import "./project.js?v=205";
+import "./plan.js?v=205";
+import "./plan-ai.js?v=205";
+import "./measure.js?v=205";
+import "./circuits.js?v=205";
+import "./time-pick.js?v=205";
+import "./plan-board.js?v=205";
+import "./site-day.js?v=205";
+import "./wheel.js?v=205";
+import "./gry.js?v=205";
+import "./fab.js?v=205";
+import "./db.js?v=205";
+import "./site-info.js?v=205";
+import "./chat-look.js?v=205";
+import "./msg-menu.js?v=205";
+import "./access.js?v=205";
 import { firebaseConfig, TEAM_EMAIL, SITES, PEOPLE, MANAGERS, CATS } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
