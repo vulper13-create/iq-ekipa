@@ -1,8 +1,8 @@
 // Rekruter: menu glowne, kadry, torba, katalog, karta, zadania, sklep, dzwieki (wlasne, generowane).
-import { UM } from "./rek-dane.js?v=217";
-import { GAT, KADRA, OBCY, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=217";
-import { PAL } from "./rek-gfx.js?v=217";
-import { maxhp } from "./rek-game.js?v=217";
+import { UM } from "./rek-dane.js?v=218";
+import { GAT, KADRA, OBCY, RUCH, PRZ, JEDZ, FIRMY, TYPY, TI, ZADANIA, staty, tytul, xpDo, typNaz, SCN, natNaz, natOpis, STSK, STAT } from "./rek-dane.js?v=218";
+import { PAL } from "./rek-gfx.js?v=218";
+import { maxhp } from "./rek-game.js?v=218";
 let ac = null, wl = true;
 export const dzwiekWl = (v) => { if (v !== undefined) wl = v; return wl; };
 const NUT = { drzwi: [[160, 0.07], [120, 0.1]], klik: [[880, 0.04]], ok: [[660, 0.05], [990, 0.07]], zle: [[200, 0.12]], krok: [[140, 0.025]], cios: [[220, 0.05], [120, 0.09]], awans: [[523, 0.1], [659, 0.1], [784, 0.1], [1046, 0.2]], hura: [[523, 0.1], [659, 0.1], [784, 0.1], [659, 0.08], [784, 0.08], [1046, 0.3]], wal: [[392, 0.12], [330, 0.12], [392, 0.12], [494, 0.2]] };
@@ -61,7 +61,7 @@ export function menu(C) {
         else if (P.buff) await this.say("Tego używa się w walce.", 700);
         else if ((P.heal && !P.cure) || P.revive) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const m = S.party[i]; if (P.revive ? m.hp > 0 : m.hp <= 0 || m.hp >= maxhp(m)) { await this.say("To nic by nie dało.", 600); continue; } S.items[k]--; const was = m.hp; m.hp = P.revive ? Math.floor(maxhp(m) * P.revive) : Math.min(maxhp(m), m.hp + P.heal); snd("ok"); await this.say(`${GAT[m.id].n} odzyskuje siły! (+${m.hp - was})`, 700); }
         else if (P.cure) { const i = await this.menu({ items: this.lista(S.party), x: 16, y: 6, vis: Math.min(6, S.party.length) }); if (i < 0) continue; const m = S.party[i]; const nc = (m.st && P.cure.includes(m.st)) || (P.cure.includes("wym") && m.vol && m.vol.conf > 0), nh = P.heal && m.hp > 0 && m.hp < maxhp(m); if (m.hp <= 0 || !(nc || nh)) { await this.say("To nic by nie dało.", 600); continue; } if (P.cure.includes(m.st)) m.st = null; if (P.cure.includes("wym") && m.vol) m.vol.conf = 0; if (P.dmg) m.hp = Math.max(1, m.hp - P.dmg); if (P.heal) m.hp = Math.min(maxhp(m), m.hp + P.heal); S.items[k]--; snd("ok"); await this.say(`${GAT[m.id].n} czuje się lepiej!`, 700); }
-        else await this.say(P.ball ? "Umowy używa się w walce z wolnym pracownikiem." : PRZ[k][2], 0);
+        else await this.say(P.bait ? "Premię obiecasz w walce z wolnym pracownikiem, przed podpisaniem umowy." : P.ball ? "Umowy używa się w walce z wolnym pracownikiem." : PRZ[k][2], 0);
       }
     },
     async karta() {
