@@ -40,9 +40,9 @@ async function sendPlan(to) {
   try {
     toast("Wysyłam plan…");
     const f = await window.IQ.plan.shot(false, true); if (!f) return false;
-    const img = await shrink(f, 1000, 0.7); let sn = null, pl = "";
-    try { sn = await window.IQ.plan.snap(900, 0.55); } catch (e) { console.warn("stan planu", e); }
-    if (sn) { pl = JSON.stringify(sn); if (pl.length > 250000) { sn = await window.IQ.plan.snap(700, 0.5).catch(() => null); pl = sn ? JSON.stringify(sn) : ""; } if (pl.length > 250000) pl = ""; }
+    let sn = null, pl = "";
+    for (const [mx, q] of [[1800, 0.8], [1500, 0.76], [1200, 0.72], [1000, 0.66], [800, 0.58]]) { try { sn = await window.IQ.plan.snap(mx, q); } catch (e) { console.warn("stan planu", e); sn = null; } if (!sn) break; pl = JSON.stringify(sn); if (pl.length <= 560000) break; pl = ""; }
+    const img = pl ? await shrink(f, 760, 0.62) : await shrink(f, 1000, 0.7);
     const S = (window.IQ.S && window.IQ.S.by(window.IQ.S.curId())) || {}, nm = (sn && sn.name) || "", text = "📐 Plan · " + (sn ? sn.site : S.n || "") + (nm ? " · " + nm : "") + (pl ? "\nDotknij obrazu, aby otworzyć plan i edytować rysunki." : "");
     T.forEach((k) => window.IQ.chat.send(k, { text, img, pl: pl || undefined }));
     if (pl) await reg(img, pl, true);

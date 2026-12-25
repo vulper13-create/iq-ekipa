@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=208";
+import { S } from "./sites.js?v=209";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=208");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=209");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -907,7 +907,7 @@ window.IQ.chat = {
     const d = { text: (st ? "[naklejka]" : String(text).slice(0, 1000)) || (img ? "📷 Zdjęcie" : (sts && sts.length ? "[naklejki]" : "…")), st: st || null, cid: c, to: t.to || null };
     if (sts && sts.length > 1) d.sts = sts.slice(0, 12).map(String);
     if (img && String(img).startsWith("data:") && img.length < 700000) d.img = img;
-    if (pl && d.img && String(pl).length < 260000) d.pl = String(pl); /* plan z rysunkami i miarami: otwiera sie w Planach */
+    if (pl && d.img && String(pl).length < 600000) d.pl = String(pl); /* plan z rysunkami i miarami: otwiera sie w Planach */
     if (rp && rp.text) d.rp = { w: rp.who === "Ty" ? L.me : String(rp.who || "").slice(0, 40), t: String(rp.text).slice(0, 120) };
     chPost(t.id, d);
     return c;

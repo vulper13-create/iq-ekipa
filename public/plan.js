@@ -17,7 +17,7 @@ const units = (r) => Math.min(1000 / r.w, 560 / r.h); /* jednostki planu (1000 x
 
 /* ---------- strony projektow PDF: ten sam zapis pinezek i miary co przy zwyklym planie ---------- */
 const lastOf = (site) => { try { return JSON.parse(localStorage.getItem("iqPlanLast") || "{}")[site] || ""; } catch { return ""; } };
-const setLast = (site, id) => { try { localStorage.setItem("iqPlanLast", JSON.stringify({ ...JSON.parse(localStorage.getItem("iqPlanLast") || "{}"), [site]: id })); } catch {} };
+const setLast = (site, id) => { if (list && id) { const T = list.filter((x) => x.tmp && x.id !== id && x.site === site); if (T.length) { list = list.filter((x) => !T.includes(x)); tx(["m", "f"], "readwrite", (t) => { T.forEach((x) => { t.objectStore("m").delete(x.id); x.revs.forEach((r) => t.objectStore("f").delete(x.id + ":" + r.k)); }); return t.objectStore("m").count(); }).catch(() => {}); } } try { localStorage.setItem("iqPlanLast", JSON.stringify({ ...JSON.parse(localStorage.getItem("iqPlanLast") || "{}"), [site]: id })); } catch {} };
 const LIM = 14e6; /* piksele: wiecej nie miesci plotno na iPhonie */
 const kOf = (v) => Math.min(4500 / Math.max(v.width, v.height), Math.sqrt(LIM / (v.width * v.height)));
 const proj = (id) => window.IQ.prj.all().find((m) => m.id === id);
@@ -48,6 +48,7 @@ function renameDlg(p, after) {
   let ask = 0; del.addEventListener("click", () => { if (!ask) { ask = 1; del.textContent = "Na pewno? Znikną pinezki, rysunki i miary"; return; } S.close(true); drop(p.id).then(() => { try { window.IQ.plan.reset(); } catch {} toast("Plan usunięty z telefonu."); if (after) after(null); }); });
   I.addEventListener("keydown", (e) => { if (e.key === "Enter") ok.click(); });
   const fl = [...new Set(forSite(site).map((x) => x.floor))], chips = el("div", "display:flex;flex-wrap:wrap;gap:6px"); fl.forEach((f) => { const c = btn(f, "#EEF1F7", "#14213D"); c.style.minHeight = "38px"; c.addEventListener("click", () => { K.value = f; }); chips.append(c); });
+  if (p.tmp) { const sv = btn("Zapisz plan na stałe", "#12805A", "#fff"); sv.style.flex = "none"; sv.addEventListener("click", () => { delete p.tmp; p.revs[0].id = "z czatu"; put(p); toast("Plan zapisany."); done(); }); S.b.append(el("div", `font:700 13px/1.4 ${F};color:#9B1C26`, "Ten plan jest tymczasowy i zniknie po otwarciu innego planu."), sv); }
   S.b.append(lab("Nazwa"), I, lab("Kategoria (piętro lub część)"), K, chips, ok, rs, lab("Kolejność w kategorii"), up, dn, lab("Usuwanie"), del); setTimeout(() => { I.focus(); I.select(); }, 150);
 }
 const asProj = (site) => { const own = forSite(site); return own.length ? { id: "own:" + site, own, site, name: "Wczytane plany", n: own.length, pages: own.map((p, i) => ({ p: i + 1, title: lbl(p), no: "Rev. " + last(p).id, floor: p.floor, bld: "", cats: ["rzut"], draw: true })), th: {}, sockets: [], txt: own.map((p) => (p.floor + " " + last(p).name).toLowerCase()) } : null; };
@@ -378,12 +379,12 @@ async function adopt(R) {
   if (tm) await flush(); if (!list) await load(); const id = "c" + R.key; let p = list.find((x) => x.id === id);
   if (!p) {
     if (!R.base) return toast("Ten plan nie ma obrazu. Poproś o ponowne wysłanie.");
-    const b = await (await fetch(R.base)).blob(), d = new Date(), r = { k: "r", id: "z czatu", d: d.getDate() + " " + MON[d.getMonth()], by: R.by || "", name: R.name || "Plan z czatu", w: R.rw, h: R.rh, mpu: R.mpu || 0, cal: R.cal || "" };
-    p = { id, site: R.site, floor: "Plan z czatu", ts: Date.now(), revs: [r], w: { pins: R.w.pins || [], notes: R.w.notes || [], strokes: R.w.strokes || [], meas: R.w.meas || [] } };
+    const b = await (await fetch(R.base)).blob(), d = new Date(), r = { k: "r", id: "tymczasowy", d: d.getDate() + " " + MON[d.getMonth()], by: R.by || "", name: R.name || "Plan z czatu", w: R.rw, h: R.rh, mpu: R.mpu || 0, cal: R.cal || "" };
+    p = { id, tmp: 1, site: R.site, floor: "Plan z czatu", ts: Date.now(), revs: [r], w: { pins: R.w.pins || [], notes: R.w.notes || [], strokes: R.w.strokes || [], meas: R.w.meas || [] } };
     try { await tx(["m", "f"], "readwrite", (t) => { t.objectStore("f").put(b, id + ":r"); return t.objectStore("m").put(p, id); }); } catch (e) { return toast("Brak miejsca w telefonie. Planu nie otworzę."); }
     list.push(p);
   }
-  const h = R.site === DEMO ? "Projekt.dc.html" : "PlanMoj.dc.html"; if (selfNow && location.hash.replace(/^#/, "") === h) { go(R.site, id); window.IQ.plan.reset(); } else go(R.site, id);
+  if (p.tmp) toast("Plan tymczasowy: zniknie po otwarciu innego. Aby zachować: lista planów, ✎, Zapisz plan."); const h = R.site === DEMO ? "Projekt.dc.html" : "PlanMoj.dc.html"; if (selfNow && location.hash.replace(/^#/, "") === h) { go(R.site, id); window.IQ.plan.reset(); } else go(R.site, id);
 }
 window.IQ.plan = { renameDlg, snap, adopt, vh, shp, sweeper, arrow, tell, shot, check, SRC, asProj, rec, put, pages, pick, pro, openPage, setLast, lastOf, units, num, reset() { if (selfNow) { fresh(selfNow); selfNow._first = 0; } redraw(); },
   /* po edycji projektu: budowa i nazwy w zapisanych stronach, a ukryta strona przestaje byc "ostatnio otwarta" */
