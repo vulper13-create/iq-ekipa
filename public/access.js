@@ -18,14 +18,15 @@ export const MODS = [
   ["set", "Role i ustawienia", "Zmiana uprawnień", /^RoleWidocznosc$/]
 ];
 const DEFR = { "Monter": ["tab", "own", "team", "earn", "mag", "fleet"], "Brygadzista": ["tab", "own", "team", "earn", "mag", "fleet", "plan"], "Magazynier": ["tab", "own", "all", "team", "earn", "mag"], "Flotowiec": ["tab", "own", "all", "team", "earn", "fleet"], "Kierownik budowy": ["tab", "own", "all", "plan", "team", "card", "earn", "mag", "fleet", "fin", "inv"], "Księgowy": ["tab", "all", "fin", "inv", "earn"], "Biuro": ["tab", "own", "all", "plan", "team", "card", "earn", "fin", "mag", "fleet", "set"], "Administrator": MODS.map((m) => m[0]) };
-const DP = { "Kierownik": "Kierownik budowy", "Jarosław L.": "Kierownik budowy", "Kamil K.": "Brygadzista", "Jakub D.": "Brygadzista", "Rafał R.": "Biuro" };
+const DP = { "Piotr W.": "Administrator", "Kierownik": "Kierownik budowy", "Jarosław L.": "Kierownik budowy", "Kamil K.": "Brygadzista", "Jakub D.": "Brygadzista", "Rafał R.": "Biuro" };
 const pills = (id) => Object.assign({ n: {}, x: [], a: [], r: {} }, lj("iqPills", {})[id]);
 const keys = () => { const p = pills("role"); return Object.keys(DEFR).concat(p.a.map((a) => a[0])).filter((k) => !p.x.includes(k)); };
 export const roleOf = (n) => { const K = keys(), k = (pills("osoby").r[n] || [])[0] || DP[n] || "Monter"; return K.includes(k) ? k : K[0]; };
 export const modsOf = (role) => (pills("role").r[role] || DEFR[role] || ["tab", "own"]).filter((k) => MODS.some((m) => m[0] === k));
 /* tryb edycji = pelne uprawnienia; profil na probe pokazuje aplikacje dokladnie tak, jak widzi ja ta osoba */
 const full = () => get("iqDev") === "kod" && !get("iqTest");
-const has = (mod) => full() || modsOf(roleOf(get("iqName") || "")).includes(mod);
+const all = () => get("iqAllPerm") !== "0"; /* pilotaz: kazdy ma wszystkie uprawnienia; wylaczysz w Tryb programisty > Inne */
+const has = (mod) => full() || all() || modsOf(roleOf(get("iqName") || "")).includes(mod);
 export const desk = () => !!get("iqName") && has("fin");
 const base = (h) => String(h || "").replace(/^#/, "").replace(/\.dc\.html.*$/, "");
 const modFor = (h) => MODS.find((m) => m[3].test(base(h)));
@@ -46,7 +47,7 @@ const SEC = [
 const pers = () => { const v = lj("iqPers", {}); return v && typeof v === "object" ? v : {}; };
 const mine = (k) => { const v = pers()[k]; return v === undefined ? !OFF.includes(k) : !!v; };
 /* kafel ukryty dla roli (tryb edycji > ikona tarczy); w trybie edycji widac wszystko */
-const noFor = (k) => pills("kafle").r[k] || [], allowed = (k) => full() || !noFor(k).includes(roleOf(get("iqName") || ""));
+const noFor = (k) => pills("kafle").r[k] || [], allowed = (k) => full() || all() || !noFor(k).includes(roleOf(get("iqName") || ""));
 const shown = (k) => mine(k) && allowed(k);
 const flip = (k) => { const P = pers(), v = !mine(k); if (v === !OFF.includes(k)) delete P[k]; else P[k] = v; try { localStorage.setItem("iqPers", JSON.stringify(P)); } catch { window.IQ.toast("Nie zapisano. Brak miejsca w telefonie."); } };
 
@@ -106,4 +107,4 @@ function lock(frame, name) {
   frame.innerHTML = `<div class="ph"><div class="top"><div><small>Brak dostępu</small><h1></h1></div></div><div class="body" style="display:flex;flex-direction:column;gap:12px"><div class="card" style="text-align:center;padding:28px 18px"><div style="font-size:40px" aria-hidden="true">🔒</div><div class="t" style="margin:8px 0 4px">Zablokowane dla Twojej roli</div><div class="s"></div></div><a class="big yellow" href="Main.dc.html" style="text-align:center;text-decoration:none;color:#14213D">Wróć do Dziś</a></div><div class="tabs">${[["Main", "Dziś"], ["Tablica", "Tablica"], ["Budowa", "Budowa"], ["Czat", "Czat"], ["Wiecej", "Więcej"]].map(([h, t]) => `<a class="tb" href="${h}.dc.html">${t}</a>`).join("")}</div></div>`;
   frame.querySelector("h1").textContent = modFor(name)[1]; frame.querySelector(".card .s").textContent = "Rola: " + window.IQ.L.name("role", roleOf(get("iqName") || "")) + ". Jeśli potrzebujesz dostępu, poproś kierownika."; apply(frame, "x");
 }
-if (typeof window !== "undefined" && window.IQ) window.IQ.ac = { MODS, shown, flip, roleOf, modsOf, locked, apply, more, screen, lock };
+if (typeof window !== "undefined" && window.IQ) window.IQ.ac = { all, MODS, shown, flip, roleOf, modsOf, locked, apply, more, screen, lock };
