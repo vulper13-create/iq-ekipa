@@ -161,10 +161,12 @@ function gkey() {
   i.value = localStorage.getItem("iqGKey") || ""; i.placeholder = "AIza…"; i.autocomplete = "off"; i.setAttribute("aria-label", "Klucz Google"); m.setAttribute("role", "status"); b.addEventListener("click", save);
   S.b.append(el("div", "font-size:13px;font-weight:600;color:#4A5568;line-height:1.4", "Bez klucza aplikacja pokazuje zdjęcie budynku z lotu. Z kluczem: zdjęcie z ulicy, jeśli Google ma je pod tym adresem."), i, b, m);
 }
-const on = () => localStorage.getItem("iqDev") === "kod"; /* wlaczany tylko po wpisaniu kodu (profile.js) */
+const OWNER = "Piotr W."; /* tryb programisty tylko dla wlasciciela */
+const owner = () => { const g = (k) => localStorage.getItem(k); if (g("iqName") === OWNER) return true; try { const t = JSON.parse(g("iqTest") || "null"); return !!t && t.from === OWNER; } catch { return false; } };
+const on = () => localStorage.getItem("iqDev") === "kod" && owner(); /* wlaczany tylko po wpisaniu kodu (profile.js) */
 /* tryb programisty jest zablokowany: piec szybkich dotkniec wersji w "O aplikacji" daje minute na wejscie i wpisanie kodu */
-export const WER = "?v=212".slice(3); let stuk = [], okno = 0; const wolno = () => Date.now() < okno, BLOK = "Dostęp zablokowany";
-const stuknij = () => { const t = Date.now(); stuk = stuk.filter((x) => t - x < 2500).concat(t); if (stuk.length < 5) return; stuk = []; if (!on()) okno = t + 60000; window.IQ.toast("Takie coś tutaj nie zadziała"); };
+export const WER = "?v=213".slice(3); let stuk = [], okno = 0; const wolno = () => Date.now() < okno, BLOK = "Dostęp zablokowany";
+const stuknij = () => { if (!owner()) return; const t = Date.now(); stuk = stuk.filter((x) => t - x < 2500).concat(t); if (stuk.length < 5) return; stuk = []; if (!on()) okno = t + 60000; window.IQ.toast("Takie coś tutaj nie zadziała"); };
 /* odbiorcy zgloszenia: trzy pozycje pasuja tylko do swojego formularza i sa tam domyslne */
 const KTO1 = { ZglosMaterial: "Kierownik budowy i magazyn", ZglosUsterka: "Kierownik budowy i opiekun floty", ZglosPytanie: "Projektant i kierownik budowy" };
 const kto = (base) => { const own = KTO1[base], sp = Object.values(KTO1), R = get("kto").filter((x) => !sp.includes(x.k) || x.k === own); return R.filter((x) => x.k === own).concat(R.filter((x) => x.k !== own)); };
@@ -173,7 +175,7 @@ window.IQ.L = {
   targets: (k, site) => split(k, site).send,
   start: C.start, shared: () => C.st === "on",
   info: () => (C.st === "on" ? "Zmiany widzi cała ekipa." : C.st === "denied" ? "Zmiany zapisują się na razie tylko na tym telefonie. Wspólny zapis czeka na zgodę w Firebase." : "Brak połączenia ze wspólną bazą. Zmiany zapisują się na tym telefonie."),
-  on, WER, stuknij, toggle(po) { const set = (v) => { try { localStorage.setItem("iqDev", v); } catch { } }; if (on()) { set("0"); redraw(); return; } if (!wolno()) return window.IQ.toast(BLOK); window.IQ.P.askPin(() => { if (!wolno()) return window.IQ.toast("Minęła minuta. " + BLOK + "."); okno = 0; set("kod"); if (po) po(); }); }, sheet, edit: (id) => { if (on()) edit(id); }, pick,
+  on, WER, stuknij, toggle(po) { const set = (v) => { try { localStorage.setItem("iqDev", v); } catch { } }; if (on()) { set("0"); redraw(); return; } if (!owner() || !wolno()) return window.IQ.toast(BLOK); window.IQ.P.askPin(() => { if (!wolno()) return window.IQ.toast("Minęła minuta. " + BLOK + "."); okno = 0; set("kod"); if (po) po(); }); }, sheet, edit: (id) => { if (on()) edit(id); }, pick,
   ids: () => Object.keys(LISTS).filter((id) => !LISTS[id].hid).map((id) => ({ id, t: LISTS[id].t, w: LISTS[id].w })),
   map: (id, k) => row(id).r[k], setMap(id, k, v) { if (!on()) return; const q = row(id); q.r = { ...q.r, [k]: v }; put(id, q); redraw(); },
   keys: (id) => get(id).map((x) => x.k), names: (id) => get(id).map((x) => x.n), rows: (id) => get(id).map((x) => [x.k, x.n, x.c]),

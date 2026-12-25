@@ -24,7 +24,7 @@ const keys = () => { const p = pills("role"); return Object.keys(DEFR).concat(p.
 export const roleOf = (n) => { const K = keys(), k = (pills("osoby").r[n] || [])[0] || DP[n] || "Monter"; return K.includes(k) ? k : K[0]; };
 export const modsOf = (role) => (pills("role").r[role] || DEFR[role] || ["tab", "own"]).filter((k) => MODS.some((m) => m[0] === k));
 /* tryb edycji = pelne uprawnienia; profil na probe pokazuje aplikacje dokladnie tak, jak widzi ja ta osoba */
-const full = () => get("iqDev") === "kod" && !get("iqTest");
+const full = () => get("iqDev") === "kod" && get("iqName") === "Piotr W." && !get("iqTest");
 const all = () => get("iqAllPerm") !== "0"; /* pilotaz: kazdy ma wszystkie uprawnienia; wylaczysz w Tryb programisty > Inne */
 const has = (mod) => full() || all() || modsOf(roleOf(get("iqName") || "")).includes(mod);
 export const desk = () => !!get("iqName") && has("fin");
