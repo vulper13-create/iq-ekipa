@@ -11,8 +11,8 @@ export const IKP = [];
 { const n = WEZ.length;
   const cv = (a, b, n, amp) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, o = []; for (let i = 1; i < n; i++) { const t = i / n, w = Math.sin(t * Math.PI * 2.2) * amp; o.push(Math.round(a[0] + (b[0] - a[0]) * t + nx * w), Math.round(a[1] + (b[1] - a[1]) * t + ny * w)); } return o; };
   WEZ.push([34,50],[14,560],[1650,14],[1688,1180],[1625,1730],[715,1732],[95,1730],[80,90],[60,585],[1610,60],[1645,1155],[1580,1700],[670,1700],[140,1700],[1420,130],[1396,92],[1365,52],[1488,1735],[1175,1247],[1322,1462],[1472,1736],[1190,1064],[1275,1181],[1420,1393],[1615,1738],[3,1036],[45,1080]);
-  WEZ[598] = [95,1043]; /* wezel Konotopa: obwodnica skreca, A2 jedzie dalej prosto na zachod */
-  ODC.push([4,n,2,...cv([550,575],[34,50],7,45)],[13,n+14,2,1320,190],[n+14,n+2,2,...cv([1420,130],[1650,14],5,22)],[20,n+3,2,...cv([1624,1206],[1688,1180],3,6)],[22,n+4,2,...cv([1670,1340],[1625,1730],6,28)],[601,n+6,2,...cv([230,1188],[95,1730],7,35)],
+  WEZ[598] = [70,1036]; /* wezel Konotopa: koniczyna z dwoma slimakami, A2 jedzie dalej prosto na zachod */
+  ODC.push([4,n,2,500,545,425,490,371,460,320,420,277,370,248,318,226,257,200,190,150,125,95,80],[13,n+14,2,1320,190],[n+14,n+2,2,...cv([1420,130],[1650,14],5,22)],[20,n+3,2,...cv([1624,1206],[1688,1180],3,6)],[22,n+4,2,...cv([1670,1340],[1625,1730],6,28)],[601,n+6,2,...cv([230,1188],[95,1730],7,35)],
     [n,n+7,0],[n+2,n+9,0],[n+3,n+10,0],[n+4,n+11,0],[n+6,n+13,0],[n+14,n+15,0],[n+15,n+16,0],
     /* Wawer: Wal Miedzeszynski przy rzece i rownolegla do niej ulica Patriotow */
     [n+18,n+22,0],[n+19,n+23,0],[n+20,644,0],[n+24,644,0],
@@ -33,6 +33,24 @@ export const IKP = [];
     W1.push(n + 20); W2.push(n + 24);
     /* ulice poprzeczne: kazdy wezel Wału laczy sie z najblizszym wezlem Patriotow (proste, prostopadle) */
     const used2 = new Set(); W1.forEach((u) => { if (u === 323) return; let best = -1, bd = 250; W2.forEach((v) => { if (used2.has(v) || v === 48) return; const d = Math.hypot(WEZ[u][0] - WEZ[v][0], WEZ[u][1] - WEZ[v][1]); if (d < bd) { bd = d; best = v; } }); if (best >= 0 && !ODC.some((e) => (e[0] === u && e[1] === best) || (e[1] === u && e[0] === best))) { used2.add(best); ODC.push([u, best, 0]); } }); }
+  /* wezly z slimakami (petlami): Konotopa na zachodzie i zakret obwodnicy na wschodzie */
+  { const ed = (x, y) => ODC.findIndex((e) => e[0] === x && e[1] === y), nd = (x, y) => { WEZ.push([Math.round(x), Math.round(y)]); return WEZ.length - 1; };
+    const via = (e) => { const v = e.slice(3), o = []; for (let k = 0; k + 1 < v.length; k += 2) o.push([v[k], v[k + 1]]); return o; };
+    const splitAt = (x, y, ia, ib) => { const i = ed(ia, ib); if (i < 0) return -1; const e = ODC[i], P = [WEZ[e[0]], ...via(e), WEZ[e[1]]]; let bs = 0, bd = 1e9; for (let k = 0; k + 1 < P.length; k++) { const [x0, y0] = P[k], [x1, y1] = P[k + 1], dx = x1 - x0, dy = y1 - y0, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / L2)), d = Math.hypot(x0 + dx * t - x, y0 + dy * t - y); if (d < bd) { bd = d; bs = k; } }
+      const m = nd(x, y); ODC.splice(i, 1); ODC.push([e[0], m, e[2], ...P.slice(1, bs + 1).flat()], [m, e[1], e[2], ...P.slice(bs + 1, P.length - 1).flat()]); return m; };
+    const loop = (J, a, sd, r) => { const C = [J[0] + r * (a[0] + sd[0]), J[1] + r * (a[1] + sd[1])], o = []; for (let f = 15; f < 270; f += 15) { const t = (f * Math.PI) / 180; o.push(Math.round(C[0] + r * (-sd[0] * Math.cos(t) + a[0] * Math.sin(t))), Math.round(C[1] + r * (-sd[1] * Math.cos(t) + a[1] * Math.sin(t)))); } return o; };
+    /* Konotopa: obwodnica prosto z polnocy na poludnie, A2 na zachod; dwa slimaki w zachodnich cwiartkach */
+    { [[596, 597], [597, 598], [598, 599], [598, n + 25]].forEach(([x, y]) => { const i = ed(x, y); if (i >= 0 && x !== 596) ODC.splice(i, 1); });
+      const J = 598, RN = nd(70, 1010), RS = nd(70, 1062), TW = nd(44, 1036);
+      ODC.push([597, RN, 2, 72, 990], [RN, J, 2], [J, RS, 2], [RS, 599, 2, 64, 1088, 58, 1105], [J, TW, 2], [TW, n + 25, 2, 24, 1036],
+        [RN, TW, 2, ...loop([70, 1036], [0, -1], [-1, 0], 26)], [RS, TW, 2, ...loop([70, 1036], [0, 1], [-1, 0], 26)]); WEZ[n + 25] = [3, 1036]; }
+    /* wschodni zakret obwodnicy: slimak miedzy poludniowa odnoga a zjazdem na E */
+    { const J = [1624, 1206], a = [0.6, 0.8], sd = [0.9, -0.38], r = 31, TA = [J[0] + a[0] * r, J[1] + a[1] * r], TB = [J[0] + sd[0] * r, J[1] + sd[1] * r];
+      const u = splitAt(TA[0], TA[1], 20, 586), v = splitAt(TB[0], TB[1], 20, 657); if (u >= 0 && v >= 0) ODC.push([u, v, 2, ...loop(J, a, sd, r)]); }
+  }
+  /* Wawer: slepe koncowki ulic podlaczone do sasiednich, zeby siatka wygladala naturalnie */
+  { const bend = (u, v, k) => { const A = WEZ[u], B = WEZ[v], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return [Math.round(mx - ((B[1] - A[1]) / l) * k), Math.round(my + ((B[0] - A[0]) / l) * k)]; };
+    [[649, 673, 5], [650, 683, -7], [651, 684, 6], [445, 682, 9], [63, 151, -8], [673, 650, 7], [677, 686, -6], [650, 686, 8], [641, 686, -4]].forEach(([u, v, k]) => { if (!ODC.some((e) => (e[0] === u && e[1] === v) || (e[0] === v && e[1] === u))) ODC.push([u, v, -1, ...bend(u, v, k)]); }); }
   /* usuniety rownolegly zjazd przy S8 (Targowek): zamiast niego krotki lacznik z krzyzowki do S8 */
   { [[365, 637], [637, 638], [638, 639], [639, 12]].forEach(([x, y]) => { const i = ODC.findIndex((e) => e[0] === x && e[1] === y); if (i >= 0) ODC.splice(i, 1); }); ODC.push([365, 576, 1, 1012, 470, 1034, 430]); }
   /* IKEA: Marki przy S8 na polnocnym wschodzie, Janki przy trasie na poludniowy zachod; krotkie zjazdy z drog szybkiego ruchu */
