@@ -37,6 +37,22 @@ export const CLO = {
 /* stale wyposazenie: na czym siedzi, na czym spawa */
 export const GSL = { seat: "Siedzenie", table: "Stół", tent: "Namiot" };
 export const GEAR = { seat: [["Wiadro", 60, 0.15], ["Krzesło", 950, 0.35]], table: [["Karton", 40, 0.1], ["Stolik turystyczny", 1600, 0.35]], tent: [["Namiot z grzałką", 320000, 0.8]] };
+
+/* wyjazdy za miasto: miasto, kraj, godziny podrozy w grze (doba trwa 12 minut), grupa: k krotkie, d dalekie. Kierunek zgadza sie ze strona swiata, w ktora prowadzi wyjazd z Warszawy */
+export const WYJ = {
+  N: [["Ciechanów", "Polska", 0.5, "k"], ["Olsztyn", "Polska", 1.5, "k"], ["Gdańsk", "Polska", 2.5, "k"], ["Kłajpeda", "Litwa", 4.5, "d"], ["Ryga", "Łotwa", 5.5, "d"], ["Tallinn", "Estonia", 6, "d"]],
+  NE: [["Ostrołęka", "Polska", 0.75, "k"], ["Białystok", "Polska", 1.5, "k"], ["Grodno", "Białoruś", 3, "d"], ["Wilno", "Litwa", 4.5, "d"], ["Mińsk", "Białoruś", 5, "d"], ["Sankt Petersburg", "Rosja", 6, "d"]],
+  E: [["Siedlce", "Polska", 0.75, "k"], ["Biała Podlaska", "Polska", 1.25, "k"], ["Brześć", "Białoruś", 2.5, "d"], ["Mińsk", "Białoruś", 4.5, "d"], ["Smoleńsk", "Rosja", 5.5, "d"], ["Moskwa", "Rosja", 6, "d"]],
+  SE: [["Garwolin", "Polska", 0.5, "k"], ["Siedlce", "Polska", 0.75, "k"], ["Łuków", "Polska", 1, "k"], ["Lublin", "Polska", 1.5, "k"], ["Lwów", "Ukraina", 3.5, "d"], ["Kijów", "Ukraina", 5, "d"], ["Sofia", "Bułgaria", 6, "d"], ["Bukareszt", "Rumunia", 6, "d"]],
+  S: [["Radom", "Polska", 1, "k"], ["Kielce", "Polska", 1.5, "k"], ["Kraków", "Polska", 2.5, "k"], ["Bratysława", "Słowacja", 4.5, "d"], ["Wiedeń", "Austria", 5, "d"], ["Budapeszt", "Węgry", 5.5, "d"]],
+  SW: [["Łódź", "Polska", 1, "k"], ["Częstochowa", "Polska", 1.5, "k"], ["Wrocław", "Polska", 2.5, "k"], ["Praga", "Czechy", 4.5, "d"], ["Drezno", "Niemcy", 5, "d"], ["Wiedeń", "Austria", 6, "d"]],
+  W: [["Kutno", "Polska", 0.75, "k"], ["Poznań", "Polska", 2, "k"], ["Berlin", "Niemcy", 4, "d"], ["Hamburg", "Niemcy", 5, "d"], ["Amsterdam", "Holandia", 6, "d"], ["Paryż", "Francja", 6, "d"]],
+  NW: [["Płock", "Polska", 0.75, "k"], ["Toruń", "Polska", 1.5, "k"], ["Szczecin", "Polska", 3, "k"], ["Kopenhaga", "Dania", 5, "d"], ["Sztokholm", "Szwecja", 6, "d"], ["Londyn", "Wielka Brytania", 6, "d"]]
+};
+/* loty miedzykontynentalne z lotniska (trzeba je wykupic): trzy losowe kierunki do wyboru */
+export const LOTC = [["Nowy Jork", "USA", 10], ["Los Angeles", "USA", 12], ["Toronto", "Kanada", 10], ["Tokio", "Japonia", 12], ["Sydney", "Australia", 12], ["Pekin", "Chiny", 9], ["Dubaj", "Zjednoczone Emiraty Arabskie", 6], ["Kair", "Egipt", 6], ["Johannesburg", "RPA", 11], ["São Paulo", "Brazylia", 12], ["Singapur", "Singapur", 12], ["Bangkok", "Tajlandia", 10]];
+/* ile sekund grania zanim pojawia sie wyjazdy: krotkie po 15 min, dalekie po 30 min; lot co 40 min grania; cena lotniska */
+export const WYJT = { k: 900, d: 1800, l: 2400, lotCena: 90000 };
 /* telefon: ile zlecen naraz przyjmie */
 export const TEL = [["Nokia 3310", 0, 2], ["Telefon z Androidem", 700, 3], ["iPhone 14", 12000, 4], ["iPhone 17", 90000, 6], ["iPhone 17+ Pro", 460000, 8]];
 /* torba: kafelki po cztery w rzedzie, w kafelku do pieciu sztuk; kazdy kupiony pojazd dodaje rzad */
@@ -80,7 +96,7 @@ export const IKF = ["c_body_1", "c_body_10", "c_body_11", "c_body_2", "c_body_4"
 /* cena odblokowania punktu w kolejnych dzielnicach */
 /* generalni wykonawcy: od nich sa zlecenia, relacja od 0 do 100 */
 export const GW = [["Loadme", "#7A3FC4"], ["HAWE", "#0F7F8C"], ["Orange", "#D9620A"], ["TP", "#2B5FC0"]], /* przyjecie i pominiecie zlecenia tez troche kosztuje, wiec relacje trzeba podtrzymywac robota */ REL = { start: 50, zrob: 4, szyb: 2, spoz: -14, oddaj: -10, przyj: -1, pomin: -1 }, PKT = { zrob: 10, szyb: 5, spoz: -15, oddaj: -8, przyj: -1, pomin: -1 };
-export const ODB = { ...Object.fromEntries(SKR.map((k) => [k, () => 0])), hurt: (d) => (d ? Math.round((DIS[d][3] * 0.22 + 120) / 10) * 10 : 0), zab: (d, n) => (!d && !n ? 0 : Math.round((DIS[d][3] * 0.06 + 90 + 50 * n) / 10) * 10) };
+export const ODB = { ...Object.fromEntries(SKR.map((k) => [k, () => 0])), lot: () => WYJT.lotCena, hurt: (d) => (d ? Math.round((DIS[d][3] * 0.22 + 120) / 10) * 10 : 0), zab: (d, n) => (!d && !n ? 0 : Math.round((DIS[d][3] * 0.06 + 90 + 50 * n) / 10) * 10) };
 export const TUT = [["Przyjmij zlecenie w telefonie", 10], ["Zamów materiał", 10], ["Odbierz materiał w hurtowni", 10], ["Napraw awarię u klienta", 15], ["Zjedz coś w Żabce", 15], ["Kup w sklepie ubranie albo sprzęt", 20], ["Pojedź długą drogą do domu się wyspać", 25], ["Kup drugą dzielnicę w zakładce Rozwój", 60]];
 /* trudnosc wybierana przy nowej grze. z: pieniadze na start, c: ceny, t: czas na zlecenie, k: kary, g: glod i zmeczenie, p: zlecenia z niedostepnym materialem, r: utrata relacji, w: zaplata */
 export const TRUD = [
