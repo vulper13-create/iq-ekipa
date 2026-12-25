@@ -1,6 +1,6 @@
 // A Little Hero: Warszawa z prawdziwymi ulicami i ekspresowkami. Bez rysowania, zeby logika i widok 3D liczyly to samo.
-import { DIS, GRAN, TEMPO, SK, SKR, VM } from "./gry-awaria-dane.js?v=215";
-import { WEZ, ODC } from "./gry-awaria-siec.js?v=215";
+import { DIS, GRAN, TEMPO, SK, SKR, VM } from "./gry-awaria-dane.js?v=216";
+import { WEZ, ODC } from "./gry-awaria-siec.js?v=216";
 let sd = 41; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), SP = 60, N = 29, NY = 29; export const WW = 1690, WH = 1740;
 const cr = (p, a, b, q, t) => { const f = (k) => 0.5 * (2 * a[k] + (b[k] - p[k]) * t + (2 * p[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - p[k] - 3 * b[k] + q[k]) * t * t * t); return [f(0), f(1)]; };
 const RV = [[-60, -190], [10, -60], [48, 0], [62, 25], [73, 45], [78, 70], [88, 90], [105, 108], [125, 120], [143, 130], [152, 148], [162, 172], [172, 190], [185, 206], [197, 228], [210, 238], [235, 240], [248, 252], [252, 272], [270, 292], [288, 318], [306, 346], [325, 372], [345, 405], [358, 430], [390, 500], [440, 640]].map((p) => [p[0] * 4 + 10, p[1] * 4 + 10]); export const river = []; for (let i = 0; i < RV.length - 1; i++) for (let k = 0; k < 6; k++) river.push(cr(RV[i - 1] || RV[i], RV[i], RV[i + 1], RV[i + 2] || RV[i + 1], k / 6)); river.push(RV[RV.length - 1]);
