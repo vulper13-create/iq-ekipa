@@ -1,14 +1,14 @@
 // Awaria w miescie: zima, minus 20 i Warszawa bez internetu. W telefonie sa zlecenia: przyjmujesz albo odrzucasz, zamawiasz material, a jezdzisz dotykajac mapy.
-import { ustaw } from "./gry-ust.js?v=227";
-import { ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=227";
-import { clShop, VM, SK, CLN, HERO, MAT, JOB, CAR, CLO, GEAR, TEL, KOL, STOS, WARE, FOOD, DIS, PN, ODB, TUT, GW, REL, PKT, PULA, ILE, SKL, TRUD, cennik, TEMPO, OGR, UBER, KOLEJNA, KIESZ, SWIEZ , WYJ, LOTC, WYJT } from "./gry-awaria-dane.js?v=227";
-import { IC, mini, widac, soft, GL } from "./gry-awaria-rys.js?v=227";
-import { centrum, tylkoA, WIEZE, WW, WH, E, J, M, POI, BASE, EXIT, eks, deg, pos, dis, isNode, route, taken, proj, wolny } from "./gry-awaria-mapa.js?v=227";
-import { TAB } from "./gry-awaria-siec.js?v=227";
-import { city3d, POIC } from "./gry-awaria-3d.js?v=227";
-import { start as postac, koniec as bezPostaci } from "./gry-awaria-postac.js?v=227";
-import { intro, budz, final } from "./gry-awaria-sceny.js?v=227";
-export { panel } from "./gry-awaria-panel.js?v=227";
+import { ustaw } from "./gry-ust.js?v=228";
+import { ci, line, poly, rr, tx, confetti, burst, R, ri, pick } from "./gry-rys.js?v=228";
+import { clShop, VM, SK, CLN, HERO, MAT, JOB, CAR, CLO, GEAR, TEL, KOL, STOS, WARE, FOOD, DIS, PN, ODB, TUT, GW, REL, PKT, PULA, ILE, SKL, TRUD, cennik, TEMPO, OGR, UBER, KOLEJNA, KIESZ, SWIEZ , WYJ, LOTC, WYJT } from "./gry-awaria-dane.js?v=228";
+import { IC, mini, widac, soft, GL } from "./gry-awaria-rys.js?v=228";
+import { centrum, tylkoA, WIEZE, WW, WH, E, J, M, POI, BASE, EXIT, eks, deg, pos, dis, isNode, route, taken, proj, wolny } from "./gry-awaria-mapa.js?v=228";
+import { TAB } from "./gry-awaria-siec.js?v=228";
+import { city3d, POIC } from "./gry-awaria-3d.js?v=228";
+import { start as postac, koniec as bezPostaci } from "./gry-awaria-postac.js?v=228";
+import { intro, budz, final } from "./gry-awaria-sceny.js?v=228";
+export { panel } from "./gry-awaria-panel.js?v=228";
 export const styl = { o: "rgba(47,59,77,.42)", k: "background:rgba(249,251,253,.98);border:0;border-radius:18px;box-shadow:0 12px 36px rgba(40,55,80,.35);color:#2F3B4D", b: "border:0;box-shadow:none;border-radius:12px;min-height:48px", g: "background:#23804A;color:#fff", z: "background:#E6EBF2;color:#2F3B4D", c: "background:#3E4A5C;color:#fff", w: "background:#FBE4E5;color:#B3141B" };
 export const idle = true, full = true, land = true, ownIntro = true; const KEY = "iqMiasto", SLOTY = 3, sk = (i) => KEY + "Zapis" + i, ST = ["Krótka", "Długa", "Lipowa", "Szkolna", "Polna", "Miodowa", "Kwiatowa", "Leśna", "Ogrodowa", "Słoneczna", "Mroźna", "Śnieżna"];
 export const num = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2).replace(".", ",") + " mln" : (v < 0 ? "−" : "") + String(Math.floor(Math.abs(v))).replace(/\B(?=(\d{3})+$)/g, " ")), brag = (v) => [`Naprawione awarie: ${v}`, `naprawione awarie: ${v}`];
@@ -171,7 +171,7 @@ export function make(S, api) {
   const dotyk = (x, y) => {
     if (dinfo) { dinfo = false; return; } if (!call && st !== "budz" && !card && x >= S.W - 184 && x <= S.W - 10 && y >= 6 && y <= 44) { dinfo = true; return; }
     if (call) return callTap(x, y); if (st === "budz" || t < cisza) return; if (drzem) { drzem--; api.buzz(20); if (!drzem) { cisza = t + 0.9; s.zz = Math.min(100, s.zz + 3); wies = null; say("Obudzony! Przydałby się sen albo WK Dzik", OK); } up(); return; } if (tab) { tab = ""; up(); return; } { const z = NAZ.filter((q) => Math.abs(q[1] - x) < q[3] && Math.abs(q[2] - y) < 21).sort((a, b) => Math.hypot(a[1] - x, a[2] - y) - Math.hypot(b[1] - x, b[2] - y))[0]; if (z) { card = { k: "dz", i: z[0] }; up(); return; } } let b = 26, q = null; const hit = (p, dy, k) => { const d = Math.min(Math.hypot(p[0] - x, p[1] - dy - y), Math.hypot(p[0] - x, p[1] - y)); if (d < b) { b = d; q = k; } }; POI.forEach((p, i) => { if (!i || p.d < s.lv) hit(scr(p.m.ox, p.m.oy, 6), 24, { k: "poi", i }); }); hit(scr(BZ.ox, BZ.oy, 6), 30, { k: "baza" }); b = Math.min(b, 24); A.forEach((a) => hit(scr(a.x, a.y), 26, { k: "job", id: a.id }));
-    if (q && q.k === "job") { const a = job(q.id); card = { k: a.acc ? "moje" : "of", id: a.id }; up(); if (a.acc) rusz(q); return; } if (q && q.k === "poi" && !free(q.i)) { card = { k: "poi", i: q.i }; up(); return; } if (q) { if (same(q, here) && st === "stoi") { card = q.k === "baza" ? { k: "baza" } : { k: "poi", i: q.i }; if (q.k === "poi" && !q.i) spij(); up(); return; } card = null; up(); return rusz(q); }
+    if (q && q.k === "job") { const a = job(q.id); if (a.acc) { card = null; up(); rusz(q); return; } card = { k: "of", id: a.id }; up(); return; } if (q && q.k === "poi" && !free(q.i)) { card = { k: "poi", i: q.i }; up(); return; } if (q) { if (same(q, here) && st === "stoi") { card = q.k === "baza" ? { k: "baza" } : { k: "poi", i: q.i }; if (q.k === "poi" && !q.i) spij(); up(); return; } card = null; up(); return rusz(q); }
     const [gx, gy] = ziemia(x, y); let n = null, m = 95; let za = 0; const N = (i) => { if (!wolny(i, s.lv)) return; if (VM[auto()].slow && tylkoA(i)) { const p = pos(i); if (Math.hypot(p[0] - gx, p[1] - gy) < 34) za = 1; return; } const p = pos(i), d = Math.hypot(p[0] - gx, p[1] - gy); if (d < m) { m = d; n = i; } }; for (let i = 0; i < J.length + M.length; i++) N(i); if (za && (n == null || m > 20)) { say(s.car ? "Zakaz! KuKirinem nie wjedziesz na autostradę" : "Zakaz! Pieszo nie wejdziesz na autostradę", BAD); return; } if (n == null) { say("Ta dzielnica jest jeszcze zamknięta"); return; } if (card) card = null; up(); if (znacz && znacz.k === "wezel") { const a = pos(znacz.n), b = pos(n); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 60) n = znacz.n; } rusz({ k: "wezel", n }); };
   /* intro: kamera leci nad ta sama mapa, na ktorej potem sie gra */
   const KAD = [[820, 900, 0.44], [680, 860, 1.05], [860, 880, 0.6], [1250, 235, 1.25]], film = (g, dp) => { const w = S.W, h = S.H, K0 = KAD[kino.i], u = (performance.now() - kino.t) / 1000, k = S.calm ? 1 : Math.min(1, dp * 1.5), tt = performance.now() / 1000; cam.x += (K0[0] - cam.x) * k; cam.y += (K0[1] - cam.y) * k; cam.z += (K0[2] * (1 + Math.min(0.08, u * 0.01)) - cam.z) * k; const P3 = proj(cam, w, h);
@@ -240,4 +240,4 @@ const chip = (g, x, y, n, c, k) => { g.font = "800 11.5px 'Plus Jakarta Sans',sa
 /* znacznik jak na mapie: kropla z ikona */
 const drop = (g, x, y, r, c) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - r * 0.35, y - r * 0.75, x - r, y - r * 1.05, x - r, y - r * 1.75); g.arc(x, y - r * 1.75, r, Math.PI, 0); g.bezierCurveTo(x + r, y - r * 1.05, x + r * 0.35, y - r * 0.75, x, y); g.closePath(); g.fillStyle = c; g.fill(); }, mark = (g, x, y, c, k, on) => { const r = on ? 14 : 11.5; shadow(g, () => { ci(g, x, y - r, r + 2.5, "#fff", 0); }); ci(g, x, y - r, r, c, 0); glyph(g, k, x, y - r, r / 17, "#fff"); };
 const pin = (g, a, q, on, less, t, calm) => { const f = Math.max(0, a.acc ? a.t / a.T : a.of / a.O), c = a.acc ? (less ? "#FFB81C" : "#45B864") : "#F03A3E", r = on ? 18 : 14, y = q[1] - 2 + (calm ? 0 : Math.sin(t * 3 + a.id) * 1.4), x = q[0]; g.globalAlpha = 0.3; ci(g, q[0], q[1], 13, c, 0, 0.5); g.globalAlpha = 1; shadow(g, () => drop(g, x, y + 2, r + 2, "#fff")); drop(g, x, y, r, c); glyph(g, a.acc && !less ? "ok" : a.ic, x, y - r * 1.75, r / 15, "#fff"); g.beginPath(); g.arc(x, y - r * 1.75, r + 1, -1.571, -1.571 + 6.283 * f); g.lineWidth = 2.4; g.strokeStyle = f < 0.3 ? "#B3141B" : "#3E4A5C"; g.lineCap = "round"; g.stroke(); };
-export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=227"; }
+export function cover(g, W, H) { g.fillStyle = "#DEE2EA"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, W, H); i.src = "casino/awaria.webp?v=228"; }
