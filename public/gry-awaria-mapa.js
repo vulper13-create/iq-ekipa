@@ -1,6 +1,6 @@
 // A Little Hero: Warszawa z prawdziwymi ulicami i ekspresowkami. Bez rysowania, zeby logika i widok 3D liczyly to samo.
-import { DIS, NL, GRAN, TEMPO, SK, SKR, VM } from "./gry-awaria-dane.js?v=241";
-import { WEZ, ODC, IKP } from "./gry-awaria-siec.js?v=241";
+import { DIS, NL, GRAN, TEMPO, SK, SKR, VM } from "./gry-awaria-dane.js?v=242";
+import { WEZ, ODC, IKP } from "./gry-awaria-siec.js?v=242";
 let sd = 41; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), SP = 60, N = 29, NY = 29; export const WW = 1690, WH = 1740;
 const cr = (p, a, b, q, t) => { const f = (k) => 0.5 * (2 * a[k] + (b[k] - p[k]) * t + (2 * p[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - p[k] - 3 * b[k] + q[k]) * t * t * t); return [f(0), f(1)]; };
 const RV = [[-60, -190], [10, -60], [48, 0], [62, 25], [73, 45], [78, 70], [88, 90], [105, 108], [125, 120], [143, 130], [152, 148], [162, 172], [172, 190], [185, 206], [197, 228], [210, 238], [235, 240], [248, 252], [252, 272], [270, 292], [288, 318], [306, 346], [325, 372], [345, 405], [358, 430], [390, 500], [440, 640]].map((p) => [p[0] * 4 + 10, p[1] * 4 + 10]); export const river = []; for (let i = 0; i < RV.length - 1; i++) for (let k = 0; k < 6; k++) river.push(cr(RV[i - 1] || RV[i], RV[i], RV[i + 1], RV[i + 2] || RV[i + 1], k / 6)); river.push(RV[RV.length - 1]);
@@ -20,6 +20,14 @@ const luk = (i, j, v, n = 12) => { const a = at(i, j), b = v ? at(i, j + 1) : at
 /* centrum: 1 przy Palacu, 0 poza Srodmiesciem i okolica; im wieksze, tym ciasniej i wieksze korki */
 export const centrum = (x, y) => Math.max(0, Math.min(1, 1.35 - Math.hypot(x - 665, y - 895) / 290));
 /* prawdziwa siec: skrzyzowania i odcinki; kazdy odcinek ma 13 punktow */
+/* ulice nie moga wchodzic na rzeke: poza mostami (odcinki przecinajace nurt) punkty bliskie wody sa odsuwane od brzegu */
+{ const RS2 = []; for (let i = 0; i + 1 < river.length; i++) RS2.push([river[i], river[i + 1]]);
+  const cross = (P) => { for (let i = 0; i + 1 < P.length; i++) for (const [c, d] of RS2) { const o = (a, b, q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]); if (o(P[i], P[i + 1], c) * o(P[i], P[i + 1], d) < 0 && o(c, d, P[i]) * o(c, d, P[i + 1]) < 0) return true; } return false; };
+  const push = (p, R) => { let b = 0, m = 1e9; river.forEach((q, k) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < m) { m = l; b = k; } }); if (m >= R) return p; const q = river[b], dx = p[0] - q[0], dy = p[1] - q[1], l = Math.hypot(dx, dy) || 1; return [q[0] + (dx / l) * R, q[1] + (dy / l) * R]; };
+  const bridgeN = new Set(), R0 = 40;
+  ODC.forEach((e) => { const P = [WEZ[e[0]]]; for (let i = 3; i + 1 < e.length; i += 2) P.push([e[i], e[i + 1]]); P.push(WEZ[e[1]]); e.br = e[2] >= 2 || cross(P); if (e.br) { bridgeN.add(e[0]); bridgeN.add(e[1]); } });
+  WEZ.forEach((p, i) => { if (bridgeN.has(i)) return; const q = push(p, R0); if (q !== p) { p[0] = q[0]; p[1] = q[1]; } });
+  ODC.forEach((e) => { if (e.br) return; for (let i = 3; i + 1 < e.length; i += 2) { const q = push([e[i], e[i + 1]], R0); e[i] = Math.round(q[0]); e[i + 1] = Math.round(q[1]); } }); }
 export const J = WEZ.map((p) => p.slice()), E = ODC.map(([a, b, r, ...q], k) => { let L = [J[a]]; for (let i = 0; i < q.length; i += 2) L.push([q[i], q[i + 1]]); L.push(J[b]); if (r === 2 && q.length >= 4) for (let it = 0; it < 2; it++) { const Z = [L[0]]; for (let i = 0; i < L.length - 1; i++) { const A = L[i], B = L[i + 1]; Z.push([A[0] * 0.75 + B[0] * 0.25, A[1] * 0.75 + B[1] * 0.25], [A[0] * 0.25 + B[0] * 0.75, A[1] * 0.25 + B[1] * 0.75]); } Z.push(L[L.length - 1]); L = Z; } const S = [0]; for (let i = 1; i < L.length; i++) S.push(S[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1])); const p = Array.from({ length: 13 }, (_, i) => { const t = (S[S.length - 1] * i) / 12; let j = 0; while (j < L.length - 2 && S[j + 1] < t) j++; const f = (t - S[j]) / (S[j + 1] - S[j] || 1); return [L[j][0] + (L[j + 1][0] - L[j][0]) * f, L[j][1] + (L[j + 1][1] - L[j][1]) * f]; }); return { a, b, p, r, m: r > 0, c: centrum(p[6][0], p[6][1]), id: k }; });
 const doGr = (x, y, P) => P.reduce((m, a, i) => { const b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.min(m, Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t)); }, 1e9), dJ = J.map((p) => { const d = dzl(p[0], p[1]); if (d >= 0) return d; let b = 0, m = 1e9; PG.forEach((P, k) => { const l = doGr(p[0], p[1], P); if (l < m) { m = l; b = k; } }); return b; }).map((d) => (d === NL ? 0 : d));
 /* kazdy poziom musi byc spojny: kawalek, do ktorego dojezdza sie dopiero przez pozniejsza dzielnice, przechodzi do niej */

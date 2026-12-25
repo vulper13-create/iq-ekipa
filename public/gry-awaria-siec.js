@@ -12,7 +12,7 @@ export const IKP = [];
   const cv = (a, b, n, amp) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, o = []; for (let i = 1; i < n; i++) { const t = i / n, w = Math.sin(t * Math.PI * 2.2) * amp; o.push(Math.round(a[0] + (b[0] - a[0]) * t + nx * w), Math.round(a[1] + (b[1] - a[1]) * t + ny * w)); } return o; };
   WEZ.push([34,50],[14,560],[1650,14],[1688,1180],[1625,1730],[715,1732],[95,1730],[80,90],[60,585],[1610,60],[1645,1155],[1580,1700],[670,1700],[140,1700],[1420,130],[1396,92],[1365,52],[1488,1735],[1175,1247],[1322,1462],[1472,1736],[1190,1064],[1275,1181],[1420,1393],[1615,1738],[3,1036],[45,1080]);
   WEZ[598] = [70,1036]; /* wezel Konotopa: koniczyna z dwoma slimakami, A2 jedzie dalej prosto na zachod */
-  ODC.push([4,n,2,500,545,425,490,371,460,320,420,277,370,248,318,226,257,200,190,150,125,95,80],[13,n+14,2,1320,190],[n+14,n+2,2,...cv([1420,130],[1650,14],5,22)],[20,n+3,2,...cv([1624,1206],[1688,1180],3,6)],[22,n+4,2,...cv([1670,1340],[1625,1730],6,28)],[601,n+6,2,...cv([230,1188],[95,1730],7,35)],
+  ODC.push([13,n+14,2,1320,190],[n+14,n+2,2,...cv([1420,130],[1650,14],5,22)],[20,n+3,2,...cv([1624,1206],[1688,1180],3,6)],[22,n+4,2,...cv([1670,1340],[1625,1730],6,28)],[601,n+6,2,...cv([230,1188],[95,1730],7,35)],
     [n,n+7,0],[n+2,n+9,0],[n+3,n+10,0],[n+4,n+11,0],[n+6,n+13,0],[n+14,n+15,0],[n+15,n+16,0],
     /* Wawer: Wal Miedzeszynski przy rzece i rownolegla do niej ulica Patriotow */
     [n+18,n+22,0],[n+19,n+23,0],[n+20,644,0],[n+24,644,0],
@@ -24,7 +24,7 @@ export const IKP = [];
     const chain = (a, b, via, side, k) => { const A = WEZ[id(a)], B = WEZ[id(b)], P0 = [A]; for (let i = 0; i < via.length; i += 2) P0.push([via[i], via[i + 1]]); P0.push(B);
       const P = [A]; for (let i = 1; i < P0.length; i++) { const [x0, y0] = P0[i - 1], [x1, y1] = P0[i], L = Math.hypot(x1 - x0, y1 - y0), m = Math.max(1, Math.round(L / 30)); for (let j = 1; j <= m; j++) P.push([x0 + ((x1 - x0) * j) / m, y0 + ((y1 - y0) * j) / m]); }
       let tot = 0; const S = [0]; for (let i = 1; i < P.length; i++) { tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); S.push(tot); }
-      const Q = P.map((p, i) => { const a0 = P[Math.max(0, i - 1)], a1 = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, nx = -(a1[1] - a0[1]) / l, ny = (a1[0] - a0[0]) / l, t = Math.min(1, S[i] / 40, (tot - S[i]) / 40), ph = k * 3.1 + S[i] * 0.011, w = (Math.sin(ph) * 15 + Math.sin(S[i] * 0.037 + k) * 8 + Math.sin(S[i] * 0.09 + k * 2) * 3) * (side === 1 ? 1.15 : 1) * t; return [p[0] + nx * w, p[1] + ny * w]; });
+      const Q = P.map((p, i) => { const a0 = P[Math.max(0, i - 1)], a1 = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, nx = -(a1[1] - a0[1]) / l, ny = (a1[0] - a0[0]) / l, t = Math.min(1, S[i] / 40, (tot - S[i]) / 40), ph = k * 3.1 + S[i] * 0.011, w = (Math.sin(ph) * 6 + Math.sin(S[i] * 0.037 + k) * 3.5) * (side === 1 ? 1.15 : 1) * t; return [p[0] + nx * w, p[1] + ny * w]; });
       const cuts = [0]; const nn = Math.max(1, Math.round(tot / 105)); for (let j = 1; j < nn; j++) { const T = (tot * j) / nn; let q = 1; while (q < S.length - 1 && S[q] < T) q++; cuts.push(q); } cuts.push(Q.length - 1);
       const ids = [id(a)]; for (let j = 1; j < cuts.length - 1; j++) { WEZ.push([Math.round(Q[cuts[j]][0]), Math.round(Q[cuts[j]][1])]); ids.push(WEZ.length - 1); } ids.push(id(b));
       for (let j = 0; j + 1 < ids.length; j++) { const via = []; for (let q = cuts[j] + 1; q < cuts[j + 1]; q++) via.push(Math.round(Q[q][0]), Math.round(Q[q][1])); ODC.push([ids[j], ids[j + 1], 1, ...via]); }
@@ -33,6 +33,8 @@ export const IKP = [];
     W1.push(n + 20); W2.push(n + 24);
     /* ulice poprzeczne: kazdy wezel Wału laczy sie z najblizszym wezlem Patriotow (proste, prostopadle) */
     const used2 = new Set(); W1.forEach((u) => { if (u === 323) return; let best = -1, bd = 250; W2.forEach((v) => { if (used2.has(v) || v === 48) return; const d = Math.hypot(WEZ[u][0] - WEZ[v][0], WEZ[u][1] - WEZ[v][1]); if (d < bd) { bd = d; best = v; } }); if (best >= 0 && !ODC.some((e) => (e[0] === u && e[1] === best) || (e[1] === u && e[0] === best))) { used2.add(best); ODC.push([u, best, 0]); } }); }
+  /* wyjazd na polnocny zachod: najpierw ulica przez miasto (Zoliborz, Bielany), dopiero za granica miasta zaczyna sie ekspresowka */
+  { WEZ.push([262, 345]); const BX = WEZ.length - 1; ODC.push([4, BX, 1, 500, 545, 425, 490, 371, 460, 320, 420], [BX, n, 2, 240, 300, 226, 257, 200, 190, 150, 125, 95, 80]); }
   /* wezly z slimakami (petlami): Konotopa na zachodzie i zakret obwodnicy na wschodzie */
   { const ed = (x, y) => ODC.findIndex((e) => e[0] === x && e[1] === y), nd = (x, y) => { WEZ.push([Math.round(x), Math.round(y)]); return WEZ.length - 1; };
     const via = (e) => { const v = e.slice(3), o = []; for (let k = 0; k + 1 < v.length; k += 2) o.push([v[k], v[k + 1]]); return o; };
@@ -40,10 +42,10 @@ export const IKP = [];
       const m = nd(x, y); ODC.splice(i, 1); ODC.push([e[0], m, e[2], ...P.slice(1, bs + 1).flat()], [m, e[1], e[2], ...P.slice(bs + 1, P.length - 1).flat()]); return m; };
     const loop = (J, a, sd, r) => { const C = [J[0] + r * (a[0] + sd[0]), J[1] + r * (a[1] + sd[1])], o = []; for (let f = 15; f < 270; f += 15) { const t = (f * Math.PI) / 180; o.push(Math.round(C[0] + r * (-sd[0] * Math.cos(t) + a[0] * Math.sin(t))), Math.round(C[1] + r * (-sd[1] * Math.cos(t) + a[1] * Math.sin(t)))); } return o; };
     /* Konotopa: obwodnica prosto z polnocy na poludnie, A2 na zachod; dwa slimaki w zachodnich cwiartkach */
-    { [[596, 597], [597, 598], [598, 599], [598, n + 25]].forEach(([x, y]) => { const i = ed(x, y); if (i >= 0 && x !== 596) ODC.splice(i, 1); });
-      const J = 598, RN = nd(70, 1010), RS = nd(70, 1062), TW = nd(44, 1036);
-      ODC.push([597, RN, 2, 72, 990], [RN, J, 2], [J, RS, 2], [RS, 599, 2, 64, 1088, 58, 1105], [J, TW, 2], [TW, n + 25, 2, 24, 1036],
-        [RN, TW, 2, ...loop([70, 1036], [0, -1], [-1, 0], 26)], [RS, TW, 2, ...loop([70, 1036], [0, 1], [-1, 0], 26)]); WEZ[n + 25] = [3, 1036]; }
+    { [[596, 597], [597, 598], [598, 599], [598, n + 25], [599, 600]].forEach(([x, y]) => { const i = ed(x, y); if (i >= 0) ODC.splice(i, 1); });
+      const J = 598, RN = nd(60, 1014), RS = nd(60, 1058), TW = nd(38, 1036); WEZ[598] = [54, 1036];
+      ODC.push([RN, 596, 2, 80, 990, 100, 962, 120, 932], [J, RN, 2, 56, 1025], [J, RS, 2, 56, 1047], [RS, 600, 2, 80, 1084, 100, 1110, 122, 1136], [J, TW, 2], [TW, n + 25, 2, 20, 1036],
+        [RN, TW, 2, ...loop([60, 1036], [0, -1], [-1, 0], 22)], [RS, TW, 2, ...loop([60, 1036], [0, 1], [-1, 0], 22)]); WEZ[n + 25] = [3, 1036]; }
     /* wschodni zakret obwodnicy: slimak miedzy poludniowa odnoga a zjazdem na E */
     { const J = [1624, 1206], a = [0.6, 0.8], sd = [0.9, -0.38], r = 31, TA = [J[0] + a[0] * r, J[1] + a[1] * r], TB = [J[0] + sd[0] * r, J[1] + sd[1] * r];
       const u = splitAt(TA[0], TA[1], 20, 586), v = splitAt(TB[0], TB[1], 20, 657); if (u >= 0 && v >= 0) ODC.push([u, v, 2, ...loop(J, a, sd, r)]); }
