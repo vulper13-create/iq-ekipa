@@ -1,7 +1,7 @@
 // Przegladarka stron projektu: szybkie przelaczanie czesci i stron, powiekszanie, nakladanie dwoch rysunkow.
-import { chooseDrawing } from "./floors.js?v=207";
-import { short } from "./project-scan.js?v=207";
-import { ap, inv, from2, autoFit, mask, hits } from "./project-fit.js?v=207";
+import { chooseDrawing } from "./floors.js?v=208";
+import { short } from "./project-scan.js?v=208";
+import { ap, inv, from2, autoFit, mask, hits } from "./project-fit.js?v=208";
 const F = "'Plus Jakarta Sans',sans-serif";
 const ic = (d) => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
 const CSS = `#iqPv{position:fixed;inset:0;z-index:99950;background:#F2F5FA;display:flex;flex-direction:column;font-family:${F};color:#14213D;user-select:none;-webkit-user-select:none}#iqPv [hidden]{display:none!important}
@@ -55,9 +55,10 @@ export function openView({ m, n, q, docOf, search, fold, esc, all, done }) {
     } catch (e) { if (e.name !== "RenderingCancelledException") console.warn("ostrosc", e); }
   }
   const layB = () => { if (!O) return; const M = O.M; b1.style.display = "none"; b0.style.visibility = "visible"; b0.style.opacity = O.op; b0.style.transform = `matrix(${M[0]},${M[1]},${-M[1]},${M[0]},${M[2]},${M[3]})`; };
+  w.querySelector("b").addEventListener("click", () => { const q0 = m.own && m.own[n - 1]; if (q0 && window.IQ.plan.renameDlg) window.IQ.plan.renameDlg(q0, (t) => { m.pages[n - 1].title = t; $("b").textContent = t; }); });
   async function drawA() { const s = Math.min(1800 / Math.max(B.w, B.h), 3), t = await paint(pg, B.w * s, B.h * s, s, rot, null, O ? BLUE : ""); put(c0, t, `width:${B.w}px;height:${B.h}px`); c1.style.display = "none"; }
   async function show(num, find) {
-    const my = ++tok; dt++; cancel(); dropB(); n = num; const p = m.pages[n - 1]; R = null; pend = null; un = []; clr(); $("b").textContent = p.title; $("small").textContent = "Plany PRO · " + m.name; bars(); say("Otwieram…"); w.querySelectorAll(".m").forEach((e) => e.remove());
+    const my = ++tok; dt++; cancel(); dropB(); n = num; const p = m.pages[n - 1]; R = null; pend = null; un = []; clr(); $("b").textContent = p.title; $("b").style.cursor = m.own ? "pointer" : ""; $("b").title = m.own ? "Dotknij, aby zmienić nazwę" : ""; $("small").textContent = "Plany PRO · " + m.name; bars(); say("Otwieram…"); w.querySelectorAll(".m").forEach((e) => e.remove());
     try {
       const d = await docOf(m.id), P = await d.getPage(n); if (my !== tok || !w.isConnected) return; pg = P; const vp = P.getViewport({ scale: 1, rotation: (P.rotate + rot) % 360 }); B = { w: vp.width, h: vp.height }; fit = Math.min((W() - 12) / B.w, (H() - 12) / B.h); z = fit; clamp(); la.style.width = B.w + "px"; la.style.height = B.h + "px"; c0.style.display = c1.style.display = "none"; place();
       const rc = await PL.rec(m, n); if (my !== tok) return; R = rc; PL.setLast(R.site, R.id); if (R.px) { R.seen = Date.now(); PL.put(R); } marks(); opts();
@@ -179,7 +180,7 @@ export function openView({ m, n, q, docOf, search, fold, esc, all, done }) {
   $(".o input").addEventListener("input", (e) => { if (!O) return; O.op = e.target.value / 100; b0.style.opacity = b1.style.opacity = O.op; });
   w.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return; const a = b.dataset.v, o = b.dataset.o; if (b.dataset.t) { tool = tool === b.dataset.t ? "pan" : b.dataset.t; pend = null; marks(); opts(); return; }
-    if (a === "x") close(); else if (a === "up") { const s = m.site; close(); setTimeout(() => { const q = window.IQ.S.all().find((z) => z.n === s); if (q && window.IQ.S.curId() !== q.id) window.IQ.S.pick(q.id); location.hash = "WczytajPlan.dc.html"; }, 80); } else if (a === "l") PL.pages(m.site, R ? R.id : "", (t) => { if (t.demo !== undefined) { PL.setLast(m.site, "demo" + t.demo); return close(); } rot = 0; if (t.p) { m = PL.asProj(t.p.site); show(m.own.indexOf(t.p) + 1); } else { m = t.m; show(t.n); } }); else if (a === "3") { if (m.own || !R || !R.px) say("3D działa na stronach projektu PDF: Wczytaj → Cały projekt z jednego pliku.", 4500); else import("./view3d.js?v=207").then((q) => q.open3d({ m, n, title: m.pages[n - 1].title, rec: R, site: m.site })).catch((e) => { console.warn("3d", e); say("Nie udało się wczytać 3D. Sprawdź internet.", 3500); }); } else if (a === "r") { rot = (rot + 90) % 360; show(n); } else if (a === "0") setFull(!full); else if (a === "+" || a === "-") { zoomAt(z * (a === "+" ? 1.6 : 1 / 1.6), W() / 2, H() / 2); settle(); }
+    if (a === "x") close(); else if (a === "up") { const s = m.site; close(); setTimeout(() => { const q = window.IQ.S.all().find((z) => z.n === s); if (q && window.IQ.S.curId() !== q.id) window.IQ.S.pick(q.id); location.hash = "WczytajPlan.dc.html"; }, 80); } else if (a === "l") PL.pages(m.site, R ? R.id : "", (t) => { if (t.demo !== undefined) { PL.setLast(m.site, "demo" + t.demo); return close(); } rot = 0; if (t.p) { m = PL.asProj(t.p.site); show(m.own.indexOf(t.p) + 1); } else { m = t.m; show(t.n); } }); else if (a === "3") { if (m.own || !R || !R.px) say("3D działa na stronach projektu PDF: Wczytaj → Cały projekt z jednego pliku.", 4500); else import("./view3d.js?v=208").then((q) => q.open3d({ m, n, title: m.pages[n - 1].title, rec: R, site: m.site })).catch((e) => { console.warn("3d", e); say("Nie udało się wczytać 3D. Sprawdź internet.", 3500); }); } else if (a === "r") { rot = (rot + 90) % 360; show(n); } else if (a === "0") setFull(!full); else if (a === "+" || a === "-") { zoomAt(z * (a === "+" ? 1.6 : 1 / 1.6), W() / 2, H() / 2); settle(); }
     else if (a === "o") { if (O) { dropB(); show(n); } else choose(); }
     if (!o || !O) return; if (mode === "pts" && o !== "pts") { endPts(); layB(); say(""); }
     if (o === "off") { dropB(); show(n); } else if (o === "pick") choose(); else if (o === "hit") { mode = ""; modeBtn(); find(); } else if (o === "kp") jump(ki - 1); else if (o === "kn") jump(ki + 1); else if (o === "kpin" && K[ki]) { const c = K[ki]; newPin(toP(c.x + c.w / 2, c.y + c.h / 2), "U", "Kolizja z: " + (O.m === m ? "" : O.m.name + ", ") + short(O.m.pages[O.n - 1])); }
