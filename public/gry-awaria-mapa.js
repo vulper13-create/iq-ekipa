@@ -1,6 +1,6 @@
 // A Little Hero: Warszawa z prawdziwymi ulicami i ekspresowkami. Bez rysowania, zeby logika i widok 3D liczyly to samo.
-import { DIS, NL, GRAN, TEMPO, SK, SKR, VM } from "./gry-awaria-dane.js?v=245";
-import { WEZ, ODC, IKP } from "./gry-awaria-siec.js?v=245";
+import { DIS, NL, GRAN, TEMPO, SK, SKR, VM } from "./gry-awaria-dane.js?v=246";
+import { WEZ, ODC, IKP } from "./gry-awaria-siec.js?v=246";
 let sd = 41; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), SP = 60, N = 29, NY = 29; export const WW = 1690, WH = 1740;
 const cr = (p, a, b, q, t) => { const f = (k) => 0.5 * (2 * a[k] + (b[k] - p[k]) * t + (2 * p[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - p[k] - 3 * b[k] + q[k]) * t * t * t); return [f(0), f(1)]; };
 const RV = [[441, -60], [510.0, 229.5], [526.5, 298.5], [545.0, 337.0], [568.5, 361.5], [576.0, 382.0], [593.0, 395.0], [609.5, 434.0], [641.5, 463.0], [661.0, 473.5], [668.0, 490.0], [696.0, 520.5], [710.0, 570.5], [708.5, 676.0], [718.0, 736.5], [737.0, 762.5], [736.5, 784.5], [743.5, 797.0], [758.5, 807.5], [763.0, 835.0], [772.0, 847.0], [787.5, 909.0], [790.0, 953.5], [803.5, 962.0], [816.5, 986.5], [911.0, 1023.5], [931.0, 1041.0], [953.5, 1082.0], [956.0, 1124.5], [946.0, 1186.0], [951.0, 1230.0], [979.5, 1279.5], [1020.0, 1333.0], [1036.0, 1426.0], [1062.5, 1469.5], [1091.0, 1567.0], [1089.5, 1602.5], [1103.5, 1626.0], [1102.0, 1665.0], [1122.5, 1740.0], [1162.0, 1794.5], [1172.0, 1825.5], [1190.5, 1837.0]]; export const river = []; for (let i = 0; i < RV.length - 1; i++) for (let k = 0; k < 6; k++) river.push(cr(RV[i - 1] || RV[i], RV[i], RV[i + 1], RV[i + 2] || RV[i + 1], k / 6)); river.push(RV[RV.length - 1]);
