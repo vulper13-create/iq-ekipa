@@ -35,6 +35,8 @@ export const IKP = [];
     const used2 = new Set(); W1.forEach((u) => { if (u === 323) return; let best = -1, bd = 250; W2.forEach((v) => { if (used2.has(v) || v === 48) return; const d = Math.hypot(WEZ[u][0] - WEZ[v][0], WEZ[u][1] - WEZ[v][1]); if (d < bd) { bd = d; best = v; } }); if (best >= 0 && !ODC.some((e) => (e[0] === u && e[1] === best) || (e[1] === u && e[0] === best))) { used2.add(best); ODC.push([u, best, 0]); } }); }
   /* wyjazd na polnocny zachod: najpierw ulica przez miasto (Zoliborz, Bielany), dopiero za granica miasta zaczyna sie ekspresowka */
   { WEZ.push([262, 345]); const BX = WEZ.length - 1; ODC.push([4, BX, 1, 500, 545, 425, 490, 371, 460, 320, 420], [BX, n, 2, 240, 300, 226, 257, 200, 190, 150, 125, 95, 80]); }
+  /* dodatkowa trasa na polnoc: Bialoleka, dalej ekspresowka w strone Legionowa i Lomianek-Jablonny (wschodni brzeg) */
+  { WEZ.push([372, 48], [330, 2], [306, 14]); const BN = WEZ.length - 3, NN = WEZ.length - 2, NS = WEZ.length - 1; ODC.push([25, BN, 1, 388, 125, 380, 85], [BN, NN, 2, 358, 30, 344, 14], [NN, NS, 0]); }
   /* wezly z slimakami (petlami): Konotopa na zachodzie i zakret obwodnicy na wschodzie */
   { const ed = (x, y) => ODC.findIndex((e) => e[0] === x && e[1] === y), nd = (x, y) => { WEZ.push([Math.round(x), Math.round(y)]); return WEZ.length - 1; };
     const via = (e) => { const v = e.slice(3), o = []; for (let k = 0; k + 1 < v.length; k += 2) o.push([v[k], v[k + 1]]); return o; };
