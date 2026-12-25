@@ -1,6 +1,6 @@
 // Awaria w miescie: jasne miasto low poly w three.js. Budynek ma od 12 do 64 trojkatow, cala dzielnica to jeden obiekt.
-import { DIS, SK, SKR } from "./gry-awaria-dane.js?v=250";
-import { WW, WH, E, J, deg, rondo, river, toRiver, CELL, POI, BASE, links, PITCH, FOV, depth, PG, dzl, inP, TRASA, TRASA2, glowny, eks, ZNAK, WIEZE, LOT, naLot } from "./gry-awaria-mapa.js?v=250";
+import { DIS, SK, SKR } from "./gry-awaria-dane.js?v=251";
+import { WW, WH, E, J, deg, rondo, river, toRiver, CELL, POI, BASE, links, PITCH, FOV, depth, PG, dzl, inP, TRASA, TRASA2, glowny, eks, ZNAK, WIEZE, LOT, naLot } from "./gry-awaria-mapa.js?v=251";
 const C = { wall: ["#E6E9EF", "#DDE1E9", "#D4D9E3", "#EDEFF4"], roof: "#F4F6FA", ground: "#DEE2EA", road: "#929CAC", side: "#A3ACBA", walk: "#EDF0F5", river: "#7DB4DC", bank: "#C9DCEB", park: ["#9CCB9F", "#A9D2AB", "#92C598"], tree: ["#4FA566", "#5DB374", "#459A5C"], dark: "#A7AFBD" };
 export const POIC = { dom: ["#F0D5CB", "#D2694C"], hurt: ["#F1E2C6", "#E39A2B"], baza: ["#C4CFE2", "#2F4C82"], zab: ["#CDE9D6", "#2FA05A"], ikea: ["#D6E6F8", "#0B5CAD"], ...Object.fromEntries(SKR.map((k) => [k, SK[k].c])) };
 export async function city3d(lv) {
