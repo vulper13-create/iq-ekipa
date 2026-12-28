@@ -25,6 +25,11 @@ export async function readReceipt(file, onProgress) {
   try { await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); const r = await w.recognize(cv); return enhance(parseReceipt(r.data.text)); }
   finally { try { await w.terminate(); } catch {} }
 }
+/* zwykly tekst ze zdjecia, bez wysylania go poza telefon; dobry dla druku i zrzutow ekranu, slaby dla pisma recznego */
+export async function readText(file, onProgress) {
+  const T = await loadLib(), cv = flatten(await prepare(file)), w = await T.createWorker("pol", 1, { logger: (m) => { if (m.status === "recognizing text" && onProgress) onProgress(Math.round(m.progress * 100)); } });
+  try { await w.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" }); return (await w.recognize(cv)).data.text || ""; } finally { try { await w.terminate(); } catch {} }
+}
 /* wyrownuje cien i slabe swiatlo: jasnosc wzgledem najblizszego otoczenia; bin = czysto czarno-biale */
 function flatten(cv, bin) {
   const w = cv.width, h = cv.height, c = document.createElement("canvas"); c.width = w; c.height = h;
