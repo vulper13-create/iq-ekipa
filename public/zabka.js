@@ -1,0 +1,40 @@
+// Kafel na Dzis: strzalka do najblizszej Zabki. Polozenie i kompas zostaja w telefonie, do mapy OpenStreetMap idzie tylko pytanie o sklepy w okolicy.
+import { el, btn, lj, put } from "./zdrowie.js?v=260";
+import { km, nawig, pobierz } from "./oferty.js?v=260";
+const F = "'Plus Jakarta Sans',sans-serif", N = "#14213D", SZ = "#4A5568", Z = "#00693C", KEY = "iqZabka";
+const S = { P: null, L: [], O: null, nr: 0, stan: "", kom: null, gps: null, obr: 0, w: null, szuka: false, blad: 0, sluch: false };
+let sek = null, igla = null, odl = null, pod = null;
+const rad = Math.PI / 180, kier = (a, b, c, d) => (Math.atan2(Math.sin((d - b) * rad) * Math.cos(c * rad), Math.cos(a * rad) * Math.sin(c * rad) - Math.sin(a * rad) * Math.cos(c * rad) * Math.cos((d - b) * rad)) / rad + 360) % 360;
+const STR = ["na północ", "na północny wschód", "na wschód", "na południowy wschód", "na południe", "na południowy zachód", "na zachód", "na północny zachód"];
+const ileM = (k) => (k < 1 ? Math.max(10, Math.round(k * 100) * 10) + " m" : k.toFixed(1).replace(".", ",") + " km"), ZAMI = { Mo: "pn", Tu: "wt", We: "śr", Th: "czw", Fr: "pt", Sa: "sob", Su: "ndz", PH: "święta", off: "zamknięte" }, godz = (t) => t.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, (m) => ZAMI[m]);
+/* sklepy w pamieci: nowe pytanie dopiero po przejsciu kilometra albo po dobie */
+async function sklepy() {
+  if (S.szuka || !S.P) return; const [a, b] = S.P, c = lj(KEY, {}); if (!S.L.length && c.L && c.O) { S.L = c.L; S.O = c.O; S.t = c.t; }
+  if (S.L.length && S.O && km(a, b, S.O[0], S.O[1]) < 1 && Date.now() - (S.t || 0) < 864e5) return; if (Date.now() - S.blad < 60000) return; S.szuka = true; if (!S.L.length) { S.stan = "Szukam Żabek w okolicy…"; rys(); }
+  let J = null; for (const r of [3000, 20000]) { const q = `[out:json][timeout:15];nwr(around:${r},${a.toFixed(4)},${b.toFixed(4)})[shop][~"^(brand|name)$"~"^[Żż]abka"];out center tags 80;`; J = null; for (const u of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) { try { J = await pobierz(u, { method: "POST", body: "data=" + encodeURIComponent(q), headers: { "Content-Type": "application/x-www-form-urlencoded" } }); break; } catch {} } if (!J || (J.elements || []).length) break; }
+  S.szuka = false; if (!J) { S.blad = Date.now(); S.stan = S.L.length ? "" : "Mapa nie odpowiada."; return rys(); }
+  S.L = (J.elements || []).map((x) => { const t = x.tags || {}; return { la: x.lat ?? (x.center || {}).lat, lo: x.lon ?? (x.center || {}).lon, a: [t["addr:street"], t["addr:housenumber"]].filter(Boolean).join(" "), g: (t.opening_hours || "").slice(0, 80) }; }).filter((x) => isFinite(x.la) && isFinite(x.lo)); S.O = [a, b]; S.t = Date.now(); S.nr = 0; S.stan = S.L.length ? "" : "Nie ma Żabki w promieniu 20 km. Pora na kanapki z domu."; put(KEY, { on: 1, L: S.L, O: S.O, t: S.t }); rys();
+}
+const lista = () => (S.P ? S.L.map((x) => ({ ...x, km: km(S.P[0], S.P[1], x.la, x.lo) })).sort((x, y) => x.km - y.km) : []), cel = () => { const L = lista(); return L[S.nr % Math.max(1, Math.min(5, L.length))]; };
+/* sam obrot i liczby, bez przebudowy kafla */
+function ruch() {
+  if (!igla || !igla.isConnected) return; const x = cel(); if (!x) return; if (S.jaka !== x.la + "," + x.lo) return rys(); const h = S.kom ?? S.gps, k = kier(S.P[0], S.P[1], x.la, x.lo), c = (k - (h ?? 0) + 360) % 360; let d = (c - S.obr) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; S.obr += d; igla.style.transform = `rotate(${S.obr.toFixed(1)}deg)`; const m = ileM(x.km); if (odl.textContent !== m) odl.textContent = m;
+  const t = (x.km < 0.03 ? "Jesteś na miejscu" : `ok. ${Math.max(1, Math.round((x.km * 1300) / 80))} min pieszo, ${STR[Math.round(k / 45) % 8]}`) + (h == null ? ". Bez kompasu: góra ekranu to północ" : ""); if (pod.textContent !== t) pod.textContent = t;
+}
+const kompas = (e) => { let h = null; if (e.webkitCompassHeading != null) h = e.webkitCompassHeading; else if ((e.absolute || e.type === "deviceorientationabsolute") && e.alpha != null) h = 360 - e.alpha; if (h == null) return; S.kom = (h + ((screen.orientation || {}).angle || 0) + 360) % 360; ruch(); };
+const zyje = () => sek && sek.isConnected && !document.hidden, stop = () => { if (S.w != null) navigator.geolocation.clearWatch(S.w); S.w = null; if (S.sluch) ["deviceorientationabsolute", "deviceorientation"].forEach((k) => window.removeEventListener(k, kompas)); S.sluch = false; };
+function start() {
+  if (!navigator.geolocation) { S.stan = "Ten telefon nie podaje położenia."; return rys(); } if (!S.sluch) { S.sluch = true; ["deviceorientationabsolute", "deviceorientation"].forEach((k) => window.addEventListener(k, kompas)); } if (S.w != null) return; if (!S.P) S.stan = "Ustalam, gdzie jesteś…";
+  S.w = navigator.geolocation.watchPosition((p) => { if (!zyje()) return stop(); const byl = !!S.P; S.P = [p.coords.latitude, p.coords.longitude]; S.gps = p.coords.speed > 1 && isFinite(p.coords.heading) ? p.coords.heading : null; if (!byl) { S.stan = ""; put(KEY, { ...lj(KEY, {}), on: 1 }); } sklepy().then(() => (byl && odl && odl.isConnected ? ruch() : rys())); }, (e) => { if (S.P && e.code !== 1) return; stop(); S.P = null; S.stan = e.code === 1 ? "Nie mam dostępu do lokalizacji. Włącz ją dla tej strony w telefonie." : "Nie udało się ustalić położenia."; if (e.code === 1) put(KEY, { ...lj(KEY, {}), on: 0 }); rys(); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+}
+async function wlacz() { const D = window.DeviceOrientationEvent; if (D && D.requestPermission) try { await D.requestPermission(); } catch {} S.blad = 0; S.stan = ""; if (S.P) sklepy(); start(); rys(); }
+document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else if (sek && sek.isConnected && lj(KEY, {}).on) start(); });
+function rys() {
+  if (!sek) return; const x = cel(), h = el("h2", `margin:0;font:800 16px ${F};color:${N}`, "Najbliższa Żabka"); igla = odl = pod = null;
+  if (!x) { sek.replaceChildren(h, el("div", `font:500 13.5px/1.45 ${F};color:${SZ}`, S.stan || "Strzałka pokaże, w którą stronę iść i ile zostało drogi.")); if (!/…$/.test(S.stan)) sek.append(btn(S.stan ? "Spróbuj ponownie" : "Pokaż strzałkę", `background:${Z};color:#fff`, wlacz)); return; }
+  S.jaka = x.la + "," + x.lo;
+  const w = el("div", "display:flex;align-items:center;gap:14px"), k = el("div", "flex:none;width:84px;height:84px;border-radius:50%;background:#E3F3EA;display:grid;place-items:center"); igla = el("div", `width:60px;height:60px;transition:transform .25s linear;transform:rotate(${S.obr}deg)`); igla.innerHTML = `<svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 5l19 47-19-11-19 11z" fill="${Z}"/></svg>`; k.append(igla);
+  const t = el("div", "flex:1;min-width:0"); odl = el("div", `font:800 26px/1.1 ${F};color:${N};font-variant-numeric:tabular-nums`); pod = el("div", `margin-top:3px;font:600 13px/1.4 ${F};color:${SZ}`); t.append(odl, pod); const op = [x.a, x.g && godz(x.g)].filter(Boolean).join(" · "); if (op) t.append(el("div", `margin-top:2px;font:500 12.5px/1.4 ${F};color:${SZ};overflow-wrap:anywhere`, op)); w.append(k, t);
+  const r = el("div", "display:grid;grid-template-columns:1fr 1fr;gap:8px"), a = el("a", `display:grid;place-items:center;border-radius:12px;min-height:44px;background:${Z};color:#fff;font:800 14px ${F};text-decoration:none`, "Nawiguj"); a.href = nawig(x.la, x.lo); a.target = "_blank"; a.rel = "noopener"; r.append(a); if (S.L.length > 1) r.append(btn(S.nr % Math.min(5, S.L.length) === Math.min(5, S.L.length) - 1 ? "Wróć do najbliższej" : "Pokaż następną", "", () => { S.nr = (S.nr + 1) % Math.min(5, S.L.length); rys(); })); else a.style.gridColumn = "1/-1"; sek.replaceChildren(h, w, r); ruch();
+}
+export function zabka(R) { sek = el("section", "background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 1px 0 #DDE3EE;display:flex;flex-direction:column;gap:10px"); sek.setAttribute("aria-label", "Najbliższa Żabka"); R.append(sek); const m = sek; rys(); if (lj(KEY, {}).on) setTimeout(() => { if (sek === m && m.isConnected && !document.hidden) start(); }, 0); }

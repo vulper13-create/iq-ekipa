@@ -1,8 +1,8 @@
 // Awaria w miescie: sceny na caly ekran gry. Intro, wybor bohatera, budzenie i zakonczenie.
-import { K, F, rr, ci, line, tx, lok, confetti, burst, R, ri, pick } from "./gry-rys.js?v=259";
-import { HERO, LYSY, DIS, CECHY } from "./gry-awaria-dane.js?v=259";
-import { pokoj, stoi, rysuj, start as postac } from "./gry-awaria-postac.js?v=259";
-import { widac, night, snow, budzik, soft } from "./gry-awaria-rys.js?v=259";
+import { K, F, rr, ci, line, tx, lok, confetti, burst, R, ri, pick } from "./gry-rys.js?v=260";
+import { HERO, LYSY, DIS, CECHY } from "./gry-awaria-dane.js?v=260";
+import { pokoj, stoi, rysuj, start as postac } from "./gry-awaria-postac.js?v=260";
+import { widac, night, snow, budzik, soft } from "./gry-awaria-rys.js?v=260";
 const hero = (g, h, eq, t, o = {}) => stoi(g, h, eq, o);
 const EQ0 = { head: 0, eyes: 0, body: 0, hands: 0, legs: 0, feet: 0 };
 /* mala scena: plotno na warstwie, wlasny zegar, dotkniecie i opcjonalne przyciski */
@@ -14,7 +14,7 @@ const but = (L, t, css, go, bg = "#FFC21E") => { const b = document.createElemen
 const wrap = (g, t, w, z) => { g.font = `800 ${z}px ${F}`; const O = []; let l = ""; t.split(" ").forEach((x) => { if (g.measureText(l + " " + x).width > w && l) { O.push(l); l = x; } else l = l ? l + " " + x : x; }); O.push(l); return O; };
 /* intro: napisy na kartach takich jak w grze, a w tle prawdziwa mapa miasta */
 export function intro(L, S, kino, koniec, done) {
-  const T = [["Zima w Warszawie", "Jest minus 20 stopni. Ulice zasypał śnieg, a całe miasto siedzi w domach."], ["Mróz rozerwał światłowody", "W jedną noc internet padł we wszystkich 18 dzielnicach."], ["Telefony dzwonią bez przerwy", "Loadme, HAWE, Orange i TP pilnie szukają kogoś, kto to naprawi."], ["Za miastem budzi się spawacz", "Ma torbę, Nokię 3310 i 3400 awarii do usunięcia. Pomóż mu uratować miasto."]];
+  const T = [["Zima w Warszawie", "Jest minus 20 stopni. Ulice zasypał śnieg, a całe miasto siedzi w domach."], ["Mróz rozerwał światłowody", "W jedną noc internet padł we wszystkich 18 dzielnicach."], ["Telefony dzwonią bez przerwy", "Loadme, HAWE, Orange i TP pilnie szukają kogoś, kto to naprawi."], ["Za miastem budzi się spawacz", "Ma torbę, Nokię 3310 i 4120 awarii do usunięcia. Pomóż mu uratować miasto."]];
   const bg = L.style.background; L.replaceChildren(); L.style.display = "block"; L.style.background = "transparent"; L.setAttribute("role", "dialog"); L.setAttribute("aria-label", "Intro"); const k = document.createElement("div"); k.setAttribute("aria-live", "polite"); k.style.cssText = `position:absolute;left:18px;bottom:16px;width:min(430px,56%);box-sizing:border-box;padding:15px 18px;border-radius:16px;background:rgba(249,251,253,.97);box-shadow:0 8px 28px rgba(10,20,50,.4);color:#2F3B4D;font-family:${F};transition:opacity .25s`; const h = document.createElement("div"), p = document.createElement("div"), d = document.createElement("div"); h.style.cssText = `font:800 21px/1.2 ${F}`; p.style.cssText = `font:600 15px/1.45 ${F};color:#4A586C;margin-top:5px`; d.style.cssText = "display:flex;gap:6px;margin-top:11px"; k.append(h, p, d); L.append(k);
   const dr = () => { h.textContent = T[kino.i][0]; p.textContent = T[kino.i][1]; d.replaceChildren(...T.map((_, i) => { const o = document.createElement("span"); o.style.cssText = `width:${i === kino.i ? 24 : 8}px;height:8px;border-radius:4px;background:${i === kino.i ? "#23804A" : "#C9D2DE"}`; return o; })); b.textContent = kino.i === 3 ? "Wybierz bohatera" : "Dalej"; }, end = () => { L.style.background = bg; koniec(); choose(L, S, done); }, nx = () => { if (kino.i < 3) { kino.i++; kino.t = performance.now(); dr(); } else end(); }, b = but(L, "Dalej", "right:16px;bottom:16px;min-width:180px;color:#fff", nx, "#23804A"); but(L, "Pomiń", "right:14px;top:12px;min-height:44px;padding:0 16px;font-size:14px", end, "rgba(249,251,253,.97)"); dr();
 }
