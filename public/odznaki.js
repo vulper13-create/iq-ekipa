@@ -1,6 +1,6 @@
 // Szkolenia > Odznaki i osiagniecia, Statystyki i rankingi. Odznaki licza sie od poniedzialku do niedzieli z tego, co jest w aplikacji: godzin, zadan, krokow, kawy i czatow.
 // Do ekipy trafia tylko wynik osob, ktore same dolaczyly do rankingu (wpisy w sites/odznaki_<miesiac>/messages). Tydzien nalezy do miesiaca, w ktorym ma czwartek.
-import { el, btn, lj, put, zl, prz, dzien } from "./zdrowie.js?v=260";
+import { el, btn, lj, put, zl, prz, dzien } from "./zdrowie.js?v=261";
 const Q = () => window.IQ, F = "'Plus Jakarta Sans',sans-serif", N = "#14213D", SZ = "#4A5568", K = "#140a1c", me = () => localStorage.getItem("iqName") || "";
 const plus = (d, n) => Q().plusD(d, n), pon = (d) => plus(d, -Q().dow(d)), mies = (w) => plus(w, 3).slice(0, 7), kw = (m) => m.slice(0, 4) + "-K" + (Math.floor((+m.slice(5) - 1) / 3) + 1);
 const MG = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"], nmM = (m) => MG[+m.slice(5) - 1] + " " + m.slice(0, 4), nmK = (k) => k.slice(6) + ". kwartał " + k.slice(0, 4), przM = (m) => { const y = +m.slice(0, 4), k = +m.slice(5); return k === 1 ? y - 1 + "-12" : y + "-" + String(k - 1).padStart(2, "0"); };
