@@ -72,18 +72,13 @@ export function panel(host, game, S, el, F, ui) {
     const mode = (G.card && G.card.m) || "of", moje = mode === "moje", back = () => G.karta({ k: "lista", m: mode });
     const mo = G.mine(), of = G.oferty(), L = moje ? mo : of, KW = 236, tel = TEL[G.s.bagL >= 0 ? G.s.bagL : 0];
     const karta = (a) => {
-      const kosz = G.koszt(a), m = a.pay - kosz, pr = a.pay ? Math.round((m / a.pay) * 100) : 0, km = G.odl(a), gw = GW[a.gw];
-      const mat = Object.entries(a.wym || a.need), brak = G.nigdzie(a), rel = G.s.rel[a.gw], jedn = `flex:none;border-radius:6px;padding:2px 6px;background:${gw[1]};color:#fff;font:800 11px/1.3 ${F}`;
-      const H9 = POI.map((p, i) => [p, i]).filter(([p, i]) => p.k === "hurt" && G.free(i) && p.st).sort((x, y) => Math.hypot(x[0].m.x - a.x, x[0].m.y - a.y) - Math.hypot(y[0].m.x - a.x, y[0].m.y - a.y)), wsz = H9.find(([p]) => mat.every(([k]) => p.st.includes(k)));
-      const gdz = brak.length ? T("Nikt nie sprzedaje: " + brak.map((k) => MAT[k][0]).join(", "), 11.5, RED, 700) : T(wsz ? "Hurtownia: " + DIS[wsz[0].d][0] : "Materiał w kilku hurtowniach", 11.5, GR, 700);
-      const poz = (n, v, c) => col(0, T(n, 10.5, GR, 700), T(v, 13, c)), pr2 = (t, go, c, bg) => B(`flex:1;min-height:36px;border-radius:10px;background:${bg};color:${c};font:800 12.5px ${F}`, t, go);
-      const c = D(`flex:none;width:${KW}px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:${a.acc ? "#FFF4D6" : "#fff"};border:${LN}`,
-        row(6, dot(a.ic, a.acc ? "#B87503" : "#E5343A", 26), grow(col(0, T(a.n, 13), T(`${a.d}, ${a.w ? a.ul : "ul. " + a.ul}`, 11.5, GR, 600)))),
-        row(6, el("span", jedn, gw[0]), T("relacja " + rel, 11.5, rel < 30 ? RED : rel > 69 ? GRN : GR, 700), (() => { const k = T("kara " + zl(a.kara), 11.5, RED, 700); k.style.marginLeft = "auto"; return k; })()),
-        D("display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px", poz("Zapłata", zl(a.pay), GRN), poz("Materiał", "−" + zl(kosz), INK), poz("Zysk " + pr + "%", zl(m), m < 0 ? RED : GRN)),
-        D("display:flex;flex-wrap:wrap;gap:3px", ...mat.map(([k, n]) => D(`display:flex;align-items:center;gap:2px;border-radius:7px;padding:0 6px 0 1px;background:${brak.includes(k) ? "#FBE3E5" : "#EDF0F5"};font:700 11.5px ${F};color:${INK}`, pic(IC[k], 19), (mat.length > 4 ? "" : MAT[k][0] + " ") + "×" + n))), gdz,
-        row(8, a.acc ? tick(() => "Zostało " + mmss(a.t), `font:800 12px ${F};color:${INK}`) : T("Czas " + mmss(a.T), 12), T("dojazd " + mmss(G.time(a.node)), 11.5, GR, 700), T(km.toFixed(1).replace(".", ",") + " km", 11.5, GR, 700)),
-        !a.acc && tick(() => "Oferta znika za " + mmss(a.of), `font:700 11.5px ${F};color:${GR}`),
+      const kosz = G.koszt(a), m = a.pay - kosz, km = G.odl(a), gw = GW[a.gw];
+      const pr2 = (t, go, c, bg) => B(`flex:1;min-height:38px;border-radius:10px;background:${bg};color:${c};font:800 12.5px ${F}`, t, go), zn = (t) => T(t, 13, GR, 700), opis = (e, n) => { e.setAttribute("role", "group"); e.setAttribute("aria-label", n); return e; };
+      /* tylko to, co wybral gracz: zlecenie, wykonawca, zaplata - material = zysk, odleglosc i ile czasu zostalo */
+      const c = D(`flex:none;width:${KW}px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:9px;border-radius:12px;background:${a.acc ? "#FFF4D6" : "#fff"};border:${LN}`,
+        row(7, dot(a.ic, a.acc ? "#B87503" : "#E5343A", 28), grow(T(a.n, 13.5)), el("span", `flex:none;border-radius:6px;padding:2px 6px;background:${gw[1]};color:#fff;font:800 11px/1.3 ${F}`, gw[0])),
+        opis(D("display:flex;align-items:baseline;justify-content:space-between;gap:4px;white-space:nowrap", T(zl(a.pay), 14, GRN), zn("−"), T(zl(kosz), 14), zn("="), T(zl(m), 15, m < 0 ? RED : GRN)), "Zapłata " + zl(a.pay) + ", materiał " + zl(kosz) + ", zysk " + zl(m)),
+        D("display:flex;align-items:center;justify-content:space-between", row(4, svg("send", 15, GR), T(km.toFixed(1).replace(".", ",") + " km", 13)), row(4, svg("czas", 16, GR), tick(() => mmss(a.acc ? a.t : a.of), `font:800 13px ${F};color:${INK}`))),
         D("flex:1"), moje ? row(6, pr2("Oddaj", () => { G.porzuc(a); back(); }, RED, "#E6EBF2"), pr2("Otwórz", () => G.karta({ k: "moje", id: a.id }), "#fff", "#2389F5")) : row(6, pr2("Odrzuć", () => { G.odrzuc(a); back(); }, RED, "#E6EBF2"), pr2("Przyjmij", () => G.przyjmij(a), "#fff", "#23804A")));
       c.dataset.wiersz = a.id; return c;
     };
