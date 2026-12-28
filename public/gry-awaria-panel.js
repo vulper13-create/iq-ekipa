@@ -70,22 +70,28 @@ export function panel(host, game, S, el, F, ui) {
   /* telefon: dlugie menu zlecen przyjetych i do przyjecia; marza = zarobek minus material, odleglosc tylko do wiadomosci */
   const lista = (G) => {
     const mode = (G.card && G.card.m) || "of", moje = mode === "moje", back = () => G.karta({ k: "lista", m: mode });
-    const mo = G.mine(), of = G.oferty(), L = moje ? mo : of, tel = TEL[G.s.bagL >= 0 ? G.s.bagL : 0];
+    const mo = G.mine(), of = G.oferty(), L = moje ? mo : of, KW = 236, tel = TEL[G.s.bagL >= 0 ? G.s.bagL : 0];
     const karta = (a) => {
       const kosz = G.koszt(a), m = a.pay - kosz, pr = a.pay ? Math.round((m / a.pay) * 100) : 0, km = G.odl(a), gw = GW[a.gw];
-      const sh = a.n, ik = (k, go, c, bg) => B(`flex:1;min-height:34px;border-radius:10px;background:${bg};display:flex;align-items:center;justify-content:center`, svg(k, 20, c, 2.6), go, k === "x" ? "Usuń" : moje ? "Otwórz" : "Przyjmij");
-      const c = D(`flex:none;width:150px;box-sizing:border-box;display:flex;flex-direction:column;gap:3px;padding:6px 7px;border-radius:12px;background:${a.acc ? "#FFF4D6" : "#fff"};border:${LN}`,
-        row(5, dot(a.ic, a.acc ? "#B87503" : "#E5343A", 22), (() => { const x = grow(T(sh, 12.5)); x.style.cssText += ";white-space:nowrap;overflow:hidden;text-overflow:ellipsis"; return x; })(), el("span", `flex:none;border-radius:6px;padding:1px 5px;background:${gw[1]};color:#fff;font:800 10px/1.3 ${F}`, gw[0])),
-        row(6, T(zl(a.pay), 13.5, GRN), T("−" + zl(kosz), 11.5, GR, 700), T(pr + "%", 11.5, m < 0 ? RED : GRN, 800)),
-        T(`${a.acc ? "Zostało " + mmss(a.t) : "Czas " + mmss(a.T)} · ${km.toFixed(1).replace(".", ",")} km`, 11, GR, 700),
-        moje ? row(6, ik("x", () => { G.porzuc(a); back(); }, RED, "#E6EBF2"), ik("send", () => G.karta({ k: "moje", id: a.id }), "#fff", "#2389F5")) : row(6, ik("x", () => { G.odrzuc(a); back(); }, RED, "#E6EBF2"), ik("ok", () => G.przyjmij(a), "#fff", "#23804A")));
+      const mat = Object.entries(a.wym || a.need), brak = G.nigdzie(a), rel = G.s.rel[a.gw], jedn = `flex:none;border-radius:6px;padding:2px 6px;background:${gw[1]};color:#fff;font:800 11px/1.3 ${F}`;
+      const H9 = POI.map((p, i) => [p, i]).filter(([p, i]) => p.k === "hurt" && G.free(i) && p.st).sort((x, y) => Math.hypot(x[0].m.x - a.x, x[0].m.y - a.y) - Math.hypot(y[0].m.x - a.x, y[0].m.y - a.y)), wsz = H9.find(([p]) => mat.every(([k]) => p.st.includes(k)));
+      const gdz = brak.length ? T("Nikt nie sprzedaje: " + brak.map((k) => MAT[k][0]).join(", "), 11.5, RED, 700) : T(wsz ? "Hurtownia: " + DIS[wsz[0].d][0] : "Materiał w kilku hurtowniach", 11.5, GR, 700);
+      const poz = (n, v, c) => col(0, T(n, 10.5, GR, 700), T(v, 13, c)), pr2 = (t, go, c, bg) => B(`flex:1;min-height:36px;border-radius:10px;background:${bg};color:${c};font:800 12.5px ${F}`, t, go);
+      const c = D(`flex:none;width:${KW}px;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:12px;background:${a.acc ? "#FFF4D6" : "#fff"};border:${LN}`,
+        row(6, dot(a.ic, a.acc ? "#B87503" : "#E5343A", 26), grow(col(0, T(a.n, 13), T(`${a.d}, ${a.w ? a.ul : "ul. " + a.ul}`, 11.5, GR, 600)))),
+        row(6, el("span", jedn, gw[0]), T("relacja " + rel, 11.5, rel < 30 ? RED : rel > 69 ? GRN : GR, 700), (() => { const k = T("kara " + zl(a.kara), 11.5, RED, 700); k.style.marginLeft = "auto"; return k; })()),
+        D("display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px", poz("Zapłata", zl(a.pay), GRN), poz("Materiał", "−" + zl(kosz), INK), poz("Zysk " + pr + "%", zl(m), m < 0 ? RED : GRN)),
+        D("display:flex;flex-wrap:wrap;gap:3px", ...mat.map(([k, n]) => D(`display:flex;align-items:center;gap:2px;border-radius:7px;padding:0 6px 0 1px;background:${brak.includes(k) ? "#FBE3E5" : "#EDF0F5"};font:700 11.5px ${F};color:${INK}`, pic(IC[k], 19), (mat.length > 4 ? "" : MAT[k][0] + " ") + "×" + n))), gdz,
+        row(8, a.acc ? tick(() => "Zostało " + mmss(a.t), `font:800 12px ${F};color:${INK}`) : T("Czas " + mmss(a.T), 12), T("dojazd " + mmss(G.time(a.node)), 11.5, GR, 700), T(km.toFixed(1).replace(".", ",") + " km", 11.5, GR, 700)),
+        !a.acc && tick(() => "Oferta znika za " + mmss(a.of), `font:700 11.5px ${F};color:${GR}`),
+        D("flex:1"), moje ? row(6, pr2("Oddaj", () => { G.porzuc(a); back(); }, RED, "#E6EBF2"), pr2("Otwórz", () => G.karta({ k: "moje", id: a.id }), "#fff", "#2389F5")) : row(6, pr2("Odrzuć", () => { G.odrzuc(a); back(); }, RED, "#E6EBF2"), pr2("Przyjmij", () => G.przyjmij(a), "#fff", "#23804A")));
       c.dataset.wiersz = a.id; return c;
     };
-    const lst = D(`display:flex;flex-direction:row;gap:8px;overflow:hidden;min-height:0;touch-action:none;padding-bottom:2px`, ...(L.length ? L.map(karta) : [T(moje ? "Nic nie przyjąłeś. Oferty znajdziesz w telefonie." : "Teraz nie ma ofert, zajrzyj za chwilę.", 13, GR, 700)]));
+    /* pierwsza oferta stoi z prawej, przy ikonach, nastepne dochodza w lewo */ const lst = D(`display:flex;flex-direction:row-reverse;gap:8px;overflow-x:hidden;overflow-y:auto;min-height:0;touch-action:none;padding-bottom:2px`, ...(L.length ? L.map(karta) : [T(moje ? "Nic nie przyjąłeś. Oferty znajdziesz w telefonie." : "Teraz nie ma ofert, zajrzyj za chwilę.", 13, GR, 700)]));
     let p = null, x0 = 0, s0 = 0, mv = false; const loc = (e) => (lst.closest("[data-rot='1']") ? e.clientY : e.clientX);
     lst.addEventListener("pointerdown", (e) => { p = e.pointerId; x0 = loc(e); s0 = lst.scrollLeft; mv = false; }); lst.addEventListener("pointermove", (e) => { if (e.pointerId !== p) return; const d = loc(e) - x0; if (Math.abs(d) > 7) mv = true; if (mv) lst.scrollLeft = s0 - d; }); ["pointerup", "pointercancel", "pointerleave"].forEach((k) => lst.addEventListener(k, () => { p = null; })); lst.addEventListener("wheel", (e) => { lst.scrollLeft += e.deltaY; });
     lst.addEventListener("click", (e) => { if (mv) { e.stopPropagation(); e.preventDefault(); mv = false; } }, true);
-    const w = Math.max(300, Math.min(720, (host.clientWidth || 700) - 80)), c = kar(w, head(foto(moje ? "u_zlec" : UM[TN[G.s.bagL >= 0 ? G.s.bagL : 0]], 30, moje ? PI.lista : PI[TN[G.s.bagL >= 0 ? G.s.bagL : 0]]), moje ? "Moje zlecenia" : "Zlecenia do przyjęcia", `${moje ? "Przyjęte" : "Ofert"}: ${L.length}, telefon ${tel[0]}, miejsc ${mo.length}/${tel[2]}. Przeciągnij w bok`, () => G.karta(null)), lst);
+    const wol = (host.clientWidth || 700) - 62 - (dol.offsetWidth || 230) - 24, chce = Math.max(1, L.length) * (KW + 8) + 12, w = Math.max(KW + 20, Math.min(wol, chce)), c = kar(w, head(foto(moje ? "u_zlec" : UM[TN[G.s.bagL >= 0 ? G.s.bagL : 0]], 30, moje ? PI.lista : PI[TN[G.s.bagL >= 0 ? G.s.bagL : 0]]), moje ? "Moje zlecenia" : "Zlecenia do przyjęcia", `${moje ? "Przyjęte" : "Oferty"}: ${L.length} · w telefonie ${mo.length}/${tel[2]}${chce > w ? " · przesuń w bok" : ""}`, () => G.karta(null)), lst);
     return c;
   };
   const miejsce = {
