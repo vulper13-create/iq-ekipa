@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=264";
+import { S } from "./sites.js?v=265";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=264");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=265");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -380,9 +380,9 @@ const isFull = () => !!frame.querySelector('button[aria-label="Zamknij pełny ek
 /* kat obrotu ekranu: 0 pion, 90 i 270 to poziom w jedna i w druga strone */
 const angle = () => { const o = window.screen && window.screen.orientation, a = o && typeof o.angle === "number" ? o.angle : window.orientation || 0; return (Math.round(a / 90) * 90 + 360) % 360; };
 /* pelny ekran planu: chowam pasek przegladarki i blokuje obracanie. Gdy telefon na to nie pozwala, rysunek i tak stoi w tym samym miejscu na szkle (fit) */
-let fsOwn = false; const lockScreen = (on) => {
-  const d = document, h = d.documentElement, o = window.screen && window.screen.orientation, lk = () => { try { const p = o && o.lock && o.lock("portrait-primary"); if (p && p.catch) p.catch(() => {}); } catch {} }; if (!window.matchMedia("(pointer: coarse)").matches) return;
-  try { if (on) { if (d.fullscreenElement) return lk(); const f = h.requestFullscreen || h.webkitRequestFullscreen; if (!f) return; const p = f.call(h); fsOwn = true; if (p && p.then) p.then(lk, () => { fsOwn = false; }); else lk(); } else { if (o && o.unlock) o.unlock(); if (fsOwn && d.fullscreenElement) { const p = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (p && p.catch) p.catch(() => {}); } fsOwn = false; } } catch {}
+let fsOwn = false; const lockScreen = (on, kier) => {
+  const d = document, h = d.documentElement, o = window.screen && window.screen.orientation, lk = () => { try { const p = o && o.lock && o.lock(kier || "portrait-primary"); if (p && p.catch) p.catch(() => {}); } catch {} }; if (!window.matchMedia("(pointer: coarse)").matches) return;
+  try { if (on) { if (d.fullscreenElement) return lk(); const f = h.requestFullscreen || h.webkitRequestFullscreen; if (!f) return; const p = f.call(h, { navigationUI: "hide" }); fsOwn = true; if (p && p.then) p.then(lk, () => { fsOwn = false; }); else lk(); } else { if (o && o.unlock) o.unlock(); if (fsOwn && d.fullscreenElement) { const p = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (p && p.catch) p.catch(() => {}); } fsOwn = false; } } catch {}
 };
 function fit() {
   const d = isDesk(), vv = window.visualViewport, vw = window.innerWidth, vh = Math.round((vv && vv.height) || window.innerHeight);

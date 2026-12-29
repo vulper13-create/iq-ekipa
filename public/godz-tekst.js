@@ -1,6 +1,6 @@
 // Dodaj godziny > Wklej z notatnika albo wczytaj plik: rozpoznaje daty i godziny w zwyklym tekscie, pokazuje podglad i jednym przyciskiem wpisuje kazdy dzien.
-import { el, btn } from "./zdrowie.js?v=264";
-import { olowek, popraw } from "./wpis.js?v=264";
+import { el, btn } from "./zdrowie.js?v=265";
+import { olowek, popraw } from "./wpis.js?v=265";
 const Q = () => window.IQ, F = "'Plus Jakarta Sans',sans-serif", p2 = (n) => String(n).padStart(2, "0");
 const bez = (s) => s.toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const MIES = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paz", "lis", "gru"], WD = [/^(pn|pon|poniedzial\w*)$/, /^(wt|wto|wtor\w*)$/, /^(sr|sro|srod\w*)$/, /^(cz|czw|czwart\w*)$/, /^(pt|pia|piat\w*)$/, /^(sb|so|sob|sobot\w*)$/, /^(nd|ndz|nie|niedz\w*)$/];
@@ -67,7 +67,7 @@ let biez = null, odrys = () => {};
 /* najpierw model na serwerze aplikacji (czyta tez pismo reczne), a gdy nie odpowiada, odczyt w telefonie */
 async function zeZdjecia(p, post) {
   const img = await maly(p); try { const c = new AbortController(), t = setTimeout(() => c.abort(), 60000); try { const r = await fetch("/api/plan", { method: "POST", signal: c.signal, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await Q().token()) }, body: JSON.stringify({ task: "godziny", img }) }); if (r.ok) { const j = await r.json(); if (j.t) return { t: /^\W*BRAK\W*$/.test(j.t) ? "" : j.t.replace(/```\w*|\*\*/g, "").replace(/\|/g, " ").trim() }; } } finally { clearTimeout(t); } } catch {}
-  const { readText } = await import("./ocr.js?v=264"); return { t: (await readText(p, post)).trim(), tel: 1 };
+  const { readText } = await import("./ocr.js?v=265"); return { t: (await readText(p, post)).trim(), tel: 1 };
 }
 export function mount(f) {
   const box = f.querySelector("[data-gtekst]"); if (!box) { if (St.open || St.czyta) zeruj(); return; } const draw = () => {
