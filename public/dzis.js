@@ -1,9 +1,9 @@
 // Kafle na ekranie Dzis (ruch, samopoczucie, pomiar milosci, cytat, odliczanie) i generator wymowek w zgloszeniu spoznienia. Samopoczucie i czaty nie wychodza z telefonu.
-import { el, btn, lj, put, zl, prz, dzien, ust, ekran } from "./zdrowie.js?v=262";
-import { mount as godziny } from "./godz-tekst.js?v=262";
-import { mount as oferty } from "./oferty.js?v=262";
-import { zabka } from "./zabka.js?v=262";
-import { wyslij } from "./odznaki.js?v=262";
+import { el, btn, lj, put, zl, prz, dzien, ust, ekran } from "./zdrowie.js?v=263";
+import { mount as godziny } from "./godz-tekst.js?v=263";
+import { mount as oferty } from "./oferty.js?v=263";
+import { zabka } from "./zabka.js?v=263";
+import { wyslij } from "./odznaki.js?v=263";
 const Q = () => window.IQ, F = "'Plus Jakarta Sans',sans-serif", N = "#14213D", SZ = "#4A5568";
 const kafel = (t, x) => { const c = el("section", "background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 1px 0 #DDE3EE;display:flex;flex-direction:column;gap:10px"), h = el("div", "display:flex;align-items:center;justify-content:space-between;gap:8px"); h.append(el("h2", `margin:0;font:800 16px ${F};color:${N}`, t)); if (x) h.append(x); c.append(h); c.setAttribute("aria-label", t); return c; };
 const maly = (t, go, l) => btn(t, "min-height:36px;padding:0 12px;font-size:12.5px", go, l), rnd = (n) => Math.floor(Math.random() * n), dni = (n) => n + (n === 1 ? " dzień" : " dni");
