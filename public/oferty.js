@@ -1,5 +1,5 @@
 // Materialy, Magazyn, zgloszenie i zamowienie materialu: najblizsze sklepy. W Materialach takze szukanie najtanszej oferty, wspolna lista cen znalezionych przez ekipe i najblizsze hurtownie z OpenStreetMap.
-import { el, btn, lj, put } from "./zdrowie.js?v=263";
+import { el, btn, lj, put } from "./zdrowie.js?v=264";
 const Q = () => window.IQ, F = "'Plus Jakarta Sans',sans-serif", N = "#14213D", SZ = "#4A5568", PATH = "ceny_mat";
 const S = { q: "", otw: "", sk: null, stan: "", skad: "ja", ceny: lj("iqCeny", []), dod: false }, e = encodeURIComponent;
 const LINKI = [["Ceneo", (q) => "https://www.ceneo.pl/;szukaj-" + e(q).replace(/%20/g, "+") + ";0112-0.htm"], ["Allegro", (q) => "https://allegro.pl/listing?string=" + e(q) + "&order=p"], ["Zakupy Google", (q) => "https://www.google.com/search?udm=28&q=" + e(q + " najtaniej")], ["Hurtownie elektryczne", (q) => "https://www.google.com/search?q=" + e(q + " cena (site:tim.pl OR site:elektromaniacy.pl OR site:onninen.pl OR site:grodno.pl)")], ["Castorama", (q) => "https://www.google.com/search?q=" + e(q + " site:castorama.pl")], ["Leroy Merlin", (q) => "https://www.google.com/search?q=" + e(q + " site:leroymerlin.pl")], ["OBI", (q) => "https://www.google.com/search?q=" + e(q + " site:obi.pl")]];
