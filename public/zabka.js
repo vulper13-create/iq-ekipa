@@ -1,6 +1,6 @@
 // Kafel na Dzis: strzalka do najblizszej Zabki. Polozenie i kompas zostaja w telefonie, do mapy OpenStreetMap idzie tylko pytanie o sklepy w okolicy.
-import { el, btn, lj, put } from "./zdrowie.js?v=261";
-import { km, nawig, pobierz } from "./oferty.js?v=261";
+import { el, btn, lj, put } from "./zdrowie.js?v=262";
+import { km, nawig, pobierz } from "./oferty.js?v=262";
 const F = "'Plus Jakarta Sans',sans-serif", N = "#14213D", SZ = "#4A5568", Z = "#00693C", KEY = "iqZabka";
 const S = { P: null, L: [], O: null, nr: 0, stan: "", kom: null, gps: null, obr: 0, w: null, szuka: false, blad: 0, sluch: false };
 let sek = null, igla = null, odl = null, pod = null;

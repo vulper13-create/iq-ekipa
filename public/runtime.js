@@ -1,4 +1,4 @@
-import { S } from "./sites.js?v=261";
+import { S } from "./sites.js?v=262";
 // Mini-runtime dla ekranow *.dc.html (szablony <x-dc> + klasa Component).
 // --- Trwale zdjecia: blob: -> zmniejszony data-URL zapisywany w localStorage ---
 (function(){
@@ -347,7 +347,7 @@ async function load(name) {
   if (name === "PlanMoj.dc.html") name = "Projekt.dc.html"; /* te same narzedzia, plany innej budowy */
   if (cache[name]) return cache[name];
   const kier = name === "DmKierownik.dc.html"; /* konto Kierownik nie ma wlasnego pliku: ten sam ekran rozmowy z podmieniona osoba */
-  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=261");
+  const res = await fetch("screens/" + (kier ? "DmJaroslawL.dc.html" : name) + "?v=262");
   if (!res.ok) throw new Error("brak ekranu " + name);
   let html = await res.text();
   if (kier) html = html.replace('CHK="Jarosław L."', 'CHK="Kierownik"').replace('rmTo="Jarosław L."', 'rmTo="Kierownik"').replace("<h1>Jarosław L.</h1>", "<h1>Kierownik</h1>").replace(">JL</span><div><small>Rozmowa prywatna · światłowody", ">KI</span><div><small>Rozmowa prywatna · kierownik").replace('"DmJaroslawL.dc.html"', '"DmKierownik.dc.html"');
@@ -429,8 +429,22 @@ export function mount() {
     if (!a) return;
     const h = a.getAttribute("href");
     if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h) && (a.getAttribute("aria-label") || "").indexOf("Wróć") === 0) { /* strzalka zawsze cofa do poprzedniego ekranu; numer wpisu w historii zapisuje app.js */ const n = history.state && history.state.n; if (n > 0) { ev.preventDefault(); history.back(); return; } }
+    if (tabGo(h)) { ev.preventDefault(); return; }
     if (/^[A-Za-z0-9_]+\.dc\.html(\?.*)?$/.test(h)) { ev.preventDefault(); try { sessionStorage.setItem("iqFrom", location.hash.replace("#", "")); } catch (e) {} location.hash = "#" + h.split("?")[0]; }
   });
+}
+
+/* ---------- Zakladki u gory (.seg): przelaczanie podmienia wpis w historii zamiast dodawac nowy, wiec cofanie wraca do menu, z ktorego sie weszlo ---------- */
+const navAt = () => (history.state && history.state.n) || 0, navs = () => { try { return JSON.parse(sessionStorage.getItem("iqNav") || "{}"); } catch { return {}; } };
+const navNote = () => { try { const N = navs(), n = navAt(); for (const k in N) if (+k > n) delete N[k]; N[n] = location.hash.slice(1) || "Main.dc.html"; sessionStorage.setItem("iqNav", JSON.stringify(N)); } catch {} };
+function tabGo(h) {
+  const G = new Set([...frame.querySelectorAll(".seg a.sg")].map((a) => a.getAttribute("href")).filter((x) => x && x !== "#")), cur = location.hash.slice(1), n = navAt(); if (!G.has(h)) return false;
+  if (h === cur) return true;
+  const put = () => { history.replaceState({ n: navAt() }, "", "#" + h); window.dispatchEvent(new HashChangeEvent("hashchange")); };
+  if (G.has(cur) || [...frame.querySelectorAll(".seg a.sg.on")].some((a) => a.getAttribute("href") === "#")) { put(); return true; }
+  /* ekran szczegolow otwarty z zakladki (np. dzien miesiaca): najpierw krok wstecz do tej zakladki */
+  if (n > 0 && G.has(navs()[n - 1])) { window.addEventListener("hashchange", (e) => { e.stopImmediatePropagation(); put(); }, { capture: true, once: true }); history.back(); return true; }
+  return false;
 }
 
 /* ---------- Zwijanie sekcji (karty) na ekranach Budowa* ---------- */
@@ -523,8 +537,26 @@ const planTab = (name) => {
   if (b && !window.IQ.plan.lastOf(n) && !window.IQ.plan.forSite(n).length && !window.IQ.prj.forSite(n).length) return name;
   const t = n === "Hala Wilanów" ? "Projekt.dc.html" : "PlanMoj.dc.html"; try { sessionStorage.setItem("iqPlanSite", n); } catch {} history.replaceState(history.state, "", "#" + t); return t;
 };
+/* rozmowa po przerysowaniu zostaje w tym samym miejscu (menu wiadomosci, reakcje, nowe wiadomosci). Lista jest odwrocona: scrollTop 0 = sam dol, wyzej = liczby ujemne */
+const chatPos = (frame, inst) => {
+  const rowsOf = () => [...frame.querySelectorAll(".body [data-mid]")], boxOf = (r) => { let p = r && r.parentElement; while (p && p !== frame && !/column-reverse/.test(p.style.flexDirection)) p = p.parentElement; return p === frame ? null : p; };
+  const end = (R) => { const r = R[R.length - 1], b = r && r.querySelector("button"); return r ? r.dataset.mid + "|" + ((b && b.getAttribute("aria-label")) || "") : ""; };
+  const R = rowsOf(), box = boxOf(R[0]); if (!box) return null;
+  const y = (r, b) => r.offsetTop - b.offsetTop - b.scrollTop, st = box.scrollTop, was = inst._sel || 0, sel = inst.state.sel || 0, last = end(R);
+  const seen = (r) => { const t = y(r, box); return t + r.offsetHeight > 0 && t < box.clientHeight; }, pick = (id) => id && R.find((r) => r.dataset.mid === String(id) && seen(r));
+  const a = pick(sel) || pick(was) || R.find((r) => seen(r) && y(r, box) >= 0) || R.find(seen), id = a && a.dataset.mid, top = a && y(a, box);
+  return () => {
+    const N = rowsOf(), b = boxOf(N[0]); if (!b) return;
+    const mine = end(N) !== last && N.length > R.length && /\bpr-m\b/.test(N[N.length - 1].className);
+    if (mine || (st > -2 && sel === was)) { b.scrollTop = 0; return; }
+    const n = id && N.find((r) => r.dataset.mid === id); if (!n) { b.scrollTop = st; return; }
+    b.scrollTop += y(n, b) - top;
+    /* menu otwarte przy samym dole: podjezdza tylko tyle, zeby bylo je widac */
+    if (sel && sel !== was && id === String(sel)) { const over = y(n, b) + n.offsetHeight + 4 - b.clientHeight; if (over > 0) b.scrollTop += over; }
+  };
+};
 export async function show(name) {
-  name = planTab(name); const my = ++token;
+  name = planTab(name); navNote(); const my = ++token;
   const AC = window.IQ.ac;
   if (AC && AC.locked(name)) { current = { state: {}, setState() {}, __render() { if (!AC.locked(name)) show(name); } }; AC.lock(frame, name); return; }
   let pg;
@@ -549,6 +581,7 @@ export async function show(name) {
     }
     const top = frame.firstElementChild;
     const scrolls = top ? [...top.querySelectorAll("*")].filter((x) => x.scrollTop > 0).map((x) => [x.className, x.scrollTop]) : [];
+    const chat = frame._inst === inst ? chatPos(frame, inst) : null;
     /* okno, ktore juz bylo na ekranie, nie wjezdza drugi raz (mryganie); krecace sie kolko kreci sie dalej */
     const anim = () => [...frame.querySelectorAll('[style*="animation"]')].map((e) => [e, e.style.animationName, e.style.animationIterationCount]), was = new Set(anim().map((a) => a[1]));
     const frag = document.createDocumentFragment();
@@ -562,6 +595,7 @@ export async function show(name) {
     forms(frame, name); demoBar(frame, name); try { window.IQ.plan.mount(frame, inst); } catch {} try { window.IQ.look.mount(frame, name); } catch {} try { window.IQ.prj.mount(frame); } catch {} try { window.IQ.wheel.mount(frame, name); } catch (e) { console.warn("kolo", e); } try { window.IQ.gry && window.IQ.gry.mount(frame, name); } catch (e) { console.warn("gry", e); } try { window.IQ.tp.mount(frame); } catch (e) { console.warn("godziny", e); } try { window.IQ.board.mount(frame); } catch (e) { console.warn("tablica", e); } try { window.IQ.day.mount(frame); } catch (e) { console.warn("dzien", e); } try { window.IQ.dzis && window.IQ.dzis.mount(frame, name); } catch (e) { console.warn("kafle", e); } try { window.IQ.fab.mount(frame, name); } catch (e) { console.warn("przycisk", e); } try { AC.apply(frame, name); } catch (e) { console.warn("dostep", e); }
     try { const t = window.IQ.chat.total(); frame.querySelectorAll(".tabs .ud").forEach((d) => { d.style.display = t > 0 ? "" : "none"; }); } catch {}
     for (const [cls, st] of scrolls) { const el = cls && frame.querySelector("." + String(cls).trim().split(/\s+/).join(".")); if (el) el.scrollTop = st; }
+    inst._sel = inst.state.sel || 0; if (chat) chat();
     if (idx >= 0) {
       const el = frame.querySelectorAll("input,textarea,select")[idx];
       if (el) { el.focus(); try { el.setSelectionRange(ss, se); } catch {} }
@@ -974,7 +1008,7 @@ function shSheet(cfg) {
     const f = (a) => a.filter((x) => !q || x.n.toLowerCase().includes(q.toLowerCase()));
     const row = (x) => `<button data-k="${shEsc(x.k)}" style="flex:none;border:1px solid ${sel.has(x.k) ? "#2F6FED" : "#DDE3EE"};background:${sel.has(x.k) ? "#2F6FED" : "#fff"};color:${sel.has(x.k) ? "#fff" : "#14213D"};border-radius:99px;min-height:30px;padding:0 11px;font:700 12px 'Plus Jakarta Sans',sans-serif;white-space:nowrap">${x.g ? "# " : ""}${shEsc(x.n)}</button>`;
     const prev = cfg.img ? `<img src="${shEsc(cfg.img)}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">` : "";
-    const pop = !cfg.preview && !cfg.caption && !cfg.sites;
+    const pop = !cfg.full && !cfg.preview && !cfg.caption && !cfg.sites;
     if (pop) {
       ov.style.cssText = "position:absolute;left:0;right:0;top:0;bottom:0;z-index:300;background:rgba(20,33,61,.12);font-family:'Plus Jakarta Sans',sans-serif";
       const fr = host.getBoundingClientRect(), an = host.querySelector(cfg.anchor || '[aria-label="Wyślij do kilku osób"]'), ar = an ? an.getBoundingClientRect() : null;
@@ -1004,6 +1038,9 @@ window.IQ.share = {
   close() { const o = document.getElementById("iqShare"); if (o) o.remove(); },
   extras() { return SH.x.slice(); },
   pick(cb) { shSheet({ title: "Wyślij też do", sel: SH.x, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz odbiorców", done: (ks) => { SH.x = ks; cb && cb(); } }); },
+  /* wybor odbiorcow (osoby i grupy razem) bez ruszania listy "Wyslij tez do" */
+  choose(o) { shSheet({ full: true, title: o.title, sel: o.sel, ok: (n) => n ? "Gotowe (" + n + ")" : "Wybierz odbiorców", done: (ks) => o.done(ks) }); },
+  label: (k) => (k.startsWith("G:") ? "grupa " + chNameOf(k) : k),
   clear() { SH.x = []; },
   shrink: shShrink,
   flush(m, cur) { const ks = SH.x.filter((k) => k !== cur); if (m.img) { SH.x.forEach((k) => { const g = SH_SITES.find((n) => "G:" + n === k); if (g) { try { const P = chJ("iqSitePhotos", []); P.push({ site: g, img: m.img, text: m.text || "", by: shMe(), ts: Date.now() }); chS("iqSitePhotos", P.slice(-60)); } catch {} } }); } ks.forEach((k) => window.IQ.chat.send(k, { text: m.text || "", sticker: m.sticker, stickers: m.stickers, img: m.img })); if (SH.x.length) { SH.x = []; } return ks.length; },
