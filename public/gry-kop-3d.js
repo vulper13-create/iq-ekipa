@@ -6,7 +6,7 @@ export async function scena(G) {
   const FOT = await fotki(T);
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true });
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
-  const sc = new T.Scene(), cam = new T.PerspectiveCamera(50, 1.8, 0.08, 320); sc.fog = new T.Fog("#C9DBEE", 45, 190);
+  const sc = new T.Scene(), cam = new T.PerspectiveCamera(50, 1.8, 0.08, 460); sc.fog = new T.Fog("#C9DBEE", 45, 190);
   let ziarno = 7; const rnd = () => ((ziarno = (ziarno * 16807) % 2147483647) / 2147483647);
   sc.add(new T.HemisphereLight("#E6EDF4", "#7A6A5A", 2.1)); const sun = new T.DirectionalLight("#FFF3E0", 2.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 70 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.035; sc.add(sun, sun.target);
   /* niebo: gradient z jasnym horyzontem */
@@ -98,9 +98,9 @@ export async function scena(G) {
       kop.position.set(o.x, o.y, o.z); kop.rotation.set(0, o.a, 0); kop.rotateZ(o.pz || 0); kop.rotateX(o.px || 0); if (o.run) kop.position.y += Math.sin(o.t * 70) * 0.0025; gora.rotation.y = o.s; wys.rotation.z = o.b; ram.rotation.z = o.st; lyz.rotation.z = o.bk; jedz(o.gl, o.gp); silowniki(); ziemiaL.visible = o.v > 0.02; const f = 0.35 + 0.65 * Math.min(1, o.v); ziemiaL.scale.set(0.86 + 0.1 * f, f, 1); ziemiaL.position.set(0.05, (1 - f) * 0.42, 0);
       
       bag2.draw(o); [[lud, o.L], [lud2, o.L2]].forEach(([l, w]) => { l.position.set(w.x, w.y || 0, w.z); l.rotation.y = w.a; const kr3 = w.go ? Math.sin(o.t * 9) * 0.6 : 0; l.userData.n.forEach((q, i) => { q.rotation.x = i ? kr3 : -kr3; }); l.userData.r.forEach((q, i) => { q.rotation.x = w.go ? (i ? -kr3 : kr3) : w.rece ? -0.95 + i * Math.sin(o.t * 1.3) * 0.1 : 0; q.rotation.z = w.mach && i ? 2.6 + Math.sin(o.t * 8) * 0.35 : i ? 0.08 : -0.08; }); });
-      czastki(dt); const a = o.a + o.s, F = (r, y, s, q = a) => [o.x + Math.cos(q) * r + Math.sin(q) * s, y, o.z - Math.sin(q) * r + Math.cos(q) * s]; let fov = 50; if (tryb !== o.kam) { tryb = o.kam; snap = true; } const wK = o.kam === "kab"; kabina.visible = !wK; wn.visible = wK; wn.userData.krok(o);
-      if (o.kam === "menu") { const q = 0.85 + Math.sin(o.t * 0.12) * 0.45; tp2.set(o.x + 9.5 + Math.sin(o.t * 0.1), 2.3, 1.6 + Math.sin(o.t * 0.13) * 1.1); tl.set(o.x + 0.5, 1.7, 0); fov = 50; }
-      else if (o.kam === "kab") { /* oczy blisko szyby: drazki z kabiny wypadaja pod kolkami na ekranie, a dzwignie jazdy pod suwakami */ tp2.set(...F(-0.13, o.y + 2.42, -0.53)); tl.set(...F(4 + o.cp * 2, 1.05 + o.y - o.cp * 2.5, -0.53 + o.cy * 3)); fov = 74; }
+      czastki(dt); const a = o.a + o.s, F = (r, y, s, q = a) => [o.x + Math.cos(q) * r + Math.sin(q) * s, y, o.z - Math.sin(q) * r + Math.cos(q) * s]; let fov = 50; cam.up.set(0, 1, 0); if (tryb !== o.kam) { tryb = o.kam; snap = true; } const wK = o.kam === "kab"; kabina.visible = !wK; wn.visible = wK; wn.userData.krok(o);
+      if (o.kam === "menu") { const q = 0.85 + Math.sin(o.t * 0.12) * 0.45; tp2.set(o.x + 9.5 + Math.sin(o.t * 0.1), 2.3, o.z + 1.6 + Math.sin(o.t * 0.13) * 1.1); tl.set(o.x + 0.5, 1.7, o.z); fov = 50; }
+      else if (o.kam === "kab") { /* oczy blisko szyby: drazki z kabiny wypadaja pod kolkami na ekranie, a dzwignie jazdy pod suwakami */ /* kamera siedzi w kabinie, wiec przechyla sie razem z nia na wybojach */ gora.updateWorldMatrix(true, false); gora.localToWorld(tp2.set(-0.13, 1.44, -0.53)); gora.localToWorld(tl.set(4 + o.cp * 2, 0.07 - o.cp * 2.5, -0.53 + o.cy * 3)); cam.up.set(0, 1, 0).transformDirection(gora.matrixWorld); fov = 74; }
       else if (o.les) { const q = o.a + o.cy, u = o.kam === "bok" ? 1 : 0; tp2.set(...F(-6.4 + u * 2.6, 3.7 + o.cp * 3 + o.y * 0.6, 1.5 + u * 2.3, q)); tl.set(...F(4, 0.8 + o.y * 0.5, 0, q)); fov = 56; }
       else if (o.kam === "bok") { const q = a + o.cy; tp2.set(...F(4.1, 3.5 + o.cp * 4, 6.6, q)); tl.set(...F(3.7, 0.2, 0, q)); fov = 52; if (o.hak) { tp2.set(...F(4.1, 3.4 + o.cp * 4, 9.2, q)); tl.set(...F(3.4, 2.1, 0, q)); } }
       else if (o.hak) { const q = a + o.cy; tp2.set(...F(-5.4, 6.2 + o.cp * 4, 6.2, q)); tl.set(...F(3.4, 1.9, -0.3)); fov = 56; }
