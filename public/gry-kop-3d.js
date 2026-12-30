@@ -1,5 +1,5 @@
 // Koparka: scena 3D. Wszystko budowane z bryl w kodzie (bez plikow graficznych); stan gry (teren, katy ramienia) przychodzi z gry-kop.js.
-import { bagno, fotki } from "./gry-kop-bagno.js?v=266";
+import { bagno, fotki } from "./gry-kop-bagno.js?v=267";
 const PI = Math.PI;
 export async function scena(G) {
   const T = await import("./vendor/three/three.module.min.js");
