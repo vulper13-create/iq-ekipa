@@ -2,7 +2,7 @@
 const PI = Math.PI;
 /* tekstury wyciete ze zdjec ekipy: torf, sloma, las, trzciny, beton, deska */
 export async function fotki(T) {
-  const L = new T.TextureLoader(), N = ["torf", "sloma", "las", "trzciny", "beton", "deska"], F = {}; (await Promise.all(N.map((n) => L.loadAsync("casino/bagno-" + n + ".webp?v=268")))).forEach((t, i) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; F[N[i]] = t; }); [F.torf, F.beton].forEach((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; });
+  const L = new T.TextureLoader(), N = ["torf", "sloma", "las", "trzciny", "beton", "deska"], F = {}; (await Promise.all(N.map((n) => L.loadAsync("casino/bagno-" + n + ".webp?v=269")))).forEach((t, i) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; F[N[i]] = t; }); [F.torf, F.beton].forEach((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; });
   /* relief torfu liczony z jasnosci zdjecia */
   const S = 512, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d", { willReadFrequently: true }); g.filter = "blur(1px)"; g.drawImage(F.torf.image, 0, 0, S, S); const d = g.getImageData(0, 0, S, S), a = d.data, h = new Float32Array(S * S); for (let i = 0; i < S * S; i++) h[i] = (a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2]) / 150; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, dx = h[y * S + ((x + 1) % S)] - h[y * S + ((x + S - 1) % S)], dy = h[((y + 1) % S) * S + x] - h[((y + S - 1) % S) * S + x], l = Math.hypot(dx, dy, 1); a[i * 4] = 128 - (dx / l) * 127; a[i * 4 + 1] = 128 + (dy / l) * 127; a[i * 4 + 2] = 128 + 127 / l; } g.putImageData(d, 0, 0); F.torfN = new T.CanvasTexture(c); F.torfN.wrapS = F.torfN.wrapT = T.RepeatWrapping; F.torfN.anisotropy = 4; korony(T, F); return F;
 }

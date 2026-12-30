@@ -1,7 +1,7 @@
 // AI na planie: pytania o rzut (serwer worker/index.js) i narzedzia liczone dokladnie z linii PDF (plan-geo.js), a nie zgadywane przez AI.
-import * as G from "./plan-geo.js?v=268";
-import * as Y from "./symbols.js?v=268";
-import * as AG from "./plan-agent.js?v=268";
+import * as G from "./plan-geo.js?v=269";
+import * as Y from "./symbols.js?v=269";
+import * as AG from "./plan-agent.js?v=269";
 const F = "'Plus Jakarta Sans',sans-serif", K0 = 0.39, Q = () => window.IQ, VIO = "#7C3AED";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const LU = (v, d = 1) => window.IQ.un.len(v, d), fx = (v, d = 1) => v.toFixed(d).replace(".", ","), f1 = (v) => v.toFixed(1), fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -48,7 +48,7 @@ const stop = (self) => { self._ai = null; self.setState({ tool: "pan" }); };
 const prjOf = (PL) => (PL.p && PL.p.px ? Q().prj.all().find((x) => x.id === PL.p.px.m) : null), pomLines = (m) => m.pages.flatMap((g, i) => (g.cats.includes("pom") ? (m.txt[i] || "").split(" \n ") : []));
 const known = (m) => { const K = new Set(); if (m) { m.sockets.forEach((s) => { const q = /^\s*(\d{1,4}[a-z]?)(?=\s|$)/.exec(fold(s.room)); if (q) K.add(q[1]); }); pomLines(m).forEach((l) => { const q = /^\s*(\d{1,4}[a-z]?)\s+[a-z]/.exec(l); if (q) K.add(q[1]); }); } return K; };
 /* Powierzchnia pokoju, w ktorym jest punkt (albo wszystkich opisanych w ramce). Kolejno: opis na rzucie, wykaz pomieszczen, odczyt AI z obrazu; pomiar ze scian sluzy do sprawdzenia. */
-async function roomInfo(self, D, p, B) {
+async function roomInfo(self, D, p, B, noAi) {
   const PL = self._aic.PL, mpu = PL.mpu, lim = mpu ? 6 / mpu : 60, m = prjOf(PL), K = known(m), w = mpu ? G.walls(D.S, p, mpu, D.T) : null, wm = w ? (w.x1 - w.x0) * (w.y1 - w.y0) * mpu * mpu : 0, box = wm > 1 && wm < 600 ? w : null;
   const lb = (q, R, st) => { const l = G.label(D.T, q, R, K, st); return { ...l, t: [l.no && "sala " + l.no, l.name].filter(Boolean).join(", ") }; };
   if (B) { const L = G.areas(D.T, lim).filter((q) => q.x >= B.x0 && q.x <= B.x1 && q.y >= B.y0 && q.y <= B.y1); if (L.length > 1) return { many: L.map((q) => ({ v: q.v, ...lb(q, lim * 0.45, true) })) }; }
@@ -58,7 +58,7 @@ async function roomInfo(self, D, p, B) {
   if (A) return Object.assign(out, lb(A, lim * 0.45, true), { v: A.v, from: "opis na rzucie", at: A });
   const T = box ? D.T.filter(ins) : D.T; Object.assign(out, G.label(T, p, box ? 1e4 : lim * 0.6, K, false));
   if (out.no && m) { const re = new RegExp("^\\s*" + fold(out.no) + "\\s"); for (const l of pomLines(m)) { const n = re.test(l) ? l.match(/\d{1,4}[.,]\d{1,2}/g) : null; if (n && n.length === 1) { out.v = num(n[0]); out.from = "wykaz pomieszczeń w projekcie"; return out; } } }
-  try { const j = await see(self, box, p); if (j && num(j.m2) >= 0.5) { out.v = num(j.m2); out.from = "napis na rysunku, odczytany przez AI"; out.ai = true; if (!out.no && /^[A-Z]?\d{1,4}[a-z]?$/i.test(String(j.nr || "").trim())) out.no = String(j.nr).trim(); if (typeof j.nazwa === "string" && j.nazwa.trim()) out.name = j.nazwa.trim().slice(0, 40); } } catch (e) { out.err = e.message; }
+  if (!noAi) try { const j = await see(self, box, p); if (j && num(j.m2) >= 0.5) { out.v = num(j.m2); out.from = "napis na rysunku, odczytany przez AI"; out.ai = true; if (!out.no && /^[A-Z]?\d{1,4}[a-z]?$/i.test(String(j.nr || "").trim())) out.no = String(j.nr).trim(); if (typeof j.nazwa === "string" && j.nazwa.trim()) out.name = j.nazwa.trim().slice(0, 40); } } catch (e) { out.err = e.message; }
   return out;
 }
 const num = (t) => parseFloat(String(t == null ? "" : t).replace(",", ".")) || 0;
@@ -70,8 +70,8 @@ async function see(self, box, p) {
 /* gniazda i kabel w pokoju: z tabeli projektu (po numerze sali), a gdy jej nie ma, z opisow na rzucie */
 const pl = (n, a, b, c) => n + " " + (n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c), gnz = (n) => pl(n, "gniazdo", "gniazda", "gniazd"), prt = (n) => pl(n, "port", "porty", "portów");
 async function count(self, p, B) {
-  const D = await data(self._aic.PL.p), mpu = self._aic.PL.mpu, m = prjOf(self._aic.PL), out = [], r = B ? null : await roomInfo(self, D, p);
-  let box = B || (r && r.box), nos = r && r.no ? [r.no] : []; if (B) { const K = known(m); nos = [...new Set(D.T.filter((t) => t.x >= B.x0 && t.x <= B.x1 && t.y >= B.y0 && t.y <= B.y1 && K.has(fold(t.s))).map((t) => t.s.trim()))]; if (!nos.length) { const q = await roomInfo(self, D, p); if (q.no) nos = [q.no]; } }
+  const D = await data(self._aic.PL.p), mpu = self._aic.PL.mpu, m = prjOf(self._aic.PL), out = [], r = B ? null : await roomInfo(self, D, p, null, true);
+  let box = B || (r && r.box), nos = r && r.no ? [r.no] : []; if (B) { const K = known(m); nos = [...new Set(D.T.filter((t) => t.x >= B.x0 && t.x <= B.x1 && t.y >= B.y0 && t.y <= B.y1 && K.has(fold(t.s))).map((t) => t.s.trim()))]; if (!nos.length) { const q = await roomInfo(self, D, p, null, true); if (q.no) nos = [q.no]; } }
   for (const no of m ? nos : []) { const L = m.sockets.filter((s) => (fold(s.room) + " ").startsWith(fold(no) + " ")); if (!L.length) continue; const w = L.filter((s) => s.use === "AP").length, all = Math.round(L.reduce((a, s) => a + (+s.len || 0), 0)); out.push(no + ": " + [L.length > w && gnz(L.length - w), w && w + " Wi-Fi", all && all + " m kabla"].filter(Boolean).join(", ")); }
   if (out.length) return out.join("\n"); if (!box) { const R = mpu ? 4 / mpu : 35; box = { x0: p.x - R, x1: p.x + R, y0: p.y - R, y1: p.y + R }; }
   const I0 = G.inside(D.T, box), P0 = I0.T.filter((s) => /\/\d+-\d+$/.test(s.replace(/\s+/g, ""))); return P0.length ? gnz(P0.length) + ", " + prt(G.ports(P0)) : "";
@@ -208,9 +208,9 @@ function answer(self, c, A, o) {
   }
   if (o.aiD) { o.aiC = MARK; o.aiF = MARK_BG; }
   if (N.run) return o; o.anMax = N.t.length > 120 ? 190 : 104; o.anTx = N.t; o.anBg = N.err ? "#9B1C26" : "#14213D";
-  o.anHits = N.list ? N.list.map((t) => ({ t: t.t, a: "Pokaż tylko: " + t.k, go: () => menu(self, "obwod", t) })) : (N.hits || []).map((t) => ({ t: t.s, a: "Pokaż na planie: " + t.s, go: () => fly(self, t) })); o.anHasH = o.anHits.length > 0;
+  o.anHits = N.list ? N.list.map((t) => ({ t: t.t, a: (t.sala ? "Karta sali " : "Pokaż tylko: ") + t.k, go: () => menu(self, t.sala ? "sala" : "obwod", t) })) : (N.hits || []).map((t) => ({ t: t.s, a: "Pokaż na planie: " + t.s, go: () => fly(self, t) })); o.anHasH = o.anHits.length > 0;
   o.anAsk = () => menu(self); o.anSv = !N.err && !N.hits && !N.list; o.anSave = () => { const id = c.notes.reduce((a, k) => Math.max(a, k.id), 0) + 1; self._ai = null; self.setState({ notes: c.notes.concat([{ id, sh: c.sheet, x: u.x, y: u.y, text: N.t.slice(0, 700) }]), openNote: id, hist: c.hist.concat([{ k: "n", id }]), tool: "pan" }); };
-  (N.btns || []).forEach((k) => o.anHits.push(k === "schemat" ? { t: "Schemat", a: "Pokaż schemat połączenia", go: () => Y.open(N.sch, N.t.split("\n")[0]) } : k === "lista" ? { t: "Lista", a: "Otwórz listę obwodów", go: () => listOf(self) } : k === "obwody" ? { t: "Obwody", a: "Pokaż obwody", go: () => menu(self, "obwody") } : { t: "Wskaż symbol", a: "Policz takie same symbole", go: () => start(self, { mode: "punkt", act: "symbol" }) })); if (N.act === "pokoj" && !/m²$/.test(N.t)) o.anHits.push({ t: "Po rogach", a: "Zmierz po rogach", go: () => start(self, { mode: "pokoj" }) }); o.anHasH = o.anHits.length > 0; return o;
+  (N.btns || []).forEach((k) => o.anHits.push(k === "sale" ? { t: "Inna sala", a: "Pokaż listę sal", go: () => menu(self, "sale") } : k === "schemat" ? { t: "Schemat", a: "Pokaż schemat połączenia", go: () => Y.open(N.sch, N.t.split("\n")[0]) } : k === "lista" ? { t: "Lista", a: "Otwórz listę obwodów", go: () => listOf(self) } : k === "obwody" ? { t: "Obwody", a: "Pokaż obwody", go: () => menu(self, "obwody") } : { t: "Wskaż symbol", a: "Policz takie same symbole", go: () => start(self, { mode: "punkt", act: "symbol" }) })); if (N.act === "sala" && N.err) o.anHits.push({ t: "Lista sal", a: "Pokaż listę sal", go: () => menu(self, "sale") }); if (N.act === "pokoj" && !/m²$/.test(N.t)) o.anHits.push({ t: "Po rogach", a: "Zmierz po rogach", go: () => start(self, { mode: "pokoj" }) }); o.anHasH = o.anHits.length > 0; return o;
 }
 /* dane dla ekranu */
 function ui(self, c) {
@@ -236,7 +236,7 @@ function ui(self, c) {
     if (!A.B) { o.aiT = "Przeciągnij palcem po planie, żeby zaznaczyć obszar."; o.aiS = "Dwoma palcami przesuniesz i powiększysz plan."; }
     else { const B = A.B, I = A.I; o.aiD = rd(B); o.aiC = MARK; o.aiF = MARK_BG; o.aiT = "Miejsce zaznaczone. O co chcesz zapytać?"; o.aiS = I.G.length ? "Oznaczenia w ramce: " + I.G.slice(0, 3).map((q) => q[0].replace(/#/g, "…") + " (" + q[1] + ")").join(", ") : I.T.length ? "Napisów w ramce: " + I.T.length : "Brak napisów w ramce."; o.aiBt.push(b("Zapytaj o ten obszar", () => menu(self), true), b("Zaznacz od nowa", () => { A.B = null; A.p = null; A.mode = "punkt"; upd(self); })); }
   } else if (A.mode === "punkt") {
-    if (!A.p) { o.aiT = A.act === "licz" ? "Dotknij pokoju lub gniazda" : A.act === "symbol" ? "Dotknij symbolu" : A.act === "pokoj" ? "Dotknij pokoju" : A.act === "co" ? "Dotknij symbolu lub opisu, wytłumaczę go" : "Dotknij punktu albo przeciągnij palcem po obszarze"; if (!A.act) o.aiS = "Dwoma palcami przesuniesz i powiększysz plan."; }
+    if (!A.p) { o.aiT = A.act === "licz" ? "Dotknij pokoju lub gniazda" : A.act === "symbol" ? "Dotknij symbolu" : A.act === "pokoj" || A.act === "sala" || A.act === "obwody" ? "Dotknij pokoju" : A.act === "co" ? "Dotknij symbolu lub opisu, wytłumaczę go" : "Dotknij punktu albo przeciągnij palcem po obszarze"; if (!A.act) o.aiS = "Dwoma palcami przesuniesz i powiększysz plan."; }
     else { o.aiPts = pts([A.p]); o.aiT = A.near[0] && A.near[0].d < (mpu ? 4 / mpu : 40) ? "Miejsce wskazane, najbliżej: " + A.near[0].s : "Miejsce wskazane. O co chcesz zapytać?"; o.aiS = "Inne miejsce: dotknij jeszcze raz albo przeciągnij palcem."; o.aiBt.push(b("Zapytaj o to miejsce", () => menu(self), true)); }
   } else {
     const R = A.W.length ? place(A, mpu) : null; o.aiPts = pts(A.W.flat().concat(A.pend ? [A.pend] : [])); o.aiD = A.W.map(src).join("");
@@ -315,13 +315,42 @@ async function useTool(self, o, K) {
   if (o.tool === "policz_symbol") { if (!spot || spot.B) throw new Error("trzeba najpierw dotknąć jednego symbolu na planie (Punkt)"); const r = await symbols(self, spot.p, c.view.s); return { t: "Taki sam symbol: " + r.t, marks: r.marks }; }
   throw new Error("Nie ma takiego narzędzia.");
 }
+/* karta sali: wszystko, co da sie policzyc o pokoju, bez AI */
+async function card(self, no, x) {
+  const D = await data(self._aic.PL.p), mpu = MP(self); if (!D.T.length && !D.S.length) throw new Error("Ten plan to obraz. Liczenie działa na PDF z CAD.");
+  let r, w; if (no) { const b = roomBox(D, no, mpu); r = await roomInfo(self, D, b.t, null, true); w = b.w; r.no = r.no || no; } else { r = await roomInfo(self, D, x.p, null, true); no = fold(r.no || ""); w = r.box; if (!no && !w) throw new Error("Nie rozpoznałem pokoju. Dotknij bliżej środka."); }
+  let g = ""; try { g = no ? (await useTool(self, { tool: "policz_gniazda", sala: no }, null)).t : await count(self, x.p, w); } catch {}
+  return { t: [[r.no ? "Sala " + r.no : "Pokój", r.name].filter(Boolean).join(", "), r.v || r.wm ? "Metraż: " + roomSay({ ...r, no: "" }) : "Metraż: nieopisany", g || "Brak opisanych gniazd."].join("\n").replaceAll(", sala " + no, ""), marks: w ? [w] : undefined, fit: !!w, btns: ["obwody", "sale"] };
+}
+async function roomList(self, x) {
+  const D = await data(self._aic.PL.p), S = known(prjOf(self._aic.PL)), seen = new Set(), L = D.T.filter((t) => S.has(key(t)) && !seen.has(key(t)) && seen.add(key(t))).map((t) => t.s.trim()).sort((a, b) => a.localeCompare(b, "pl", { numeric: true }));
+  if (!L.length) throw new Error("Nie rozpoznałem numerów sal. Dotknij pokoju przyciskiem „Sala”."); return { t: "Sale na rzucie: " + L.length, list: L.slice(0, 80).map((n) => ({ t: n, k: n, sala: fold(n) })) };
+}
 function menu(self, act, arg) {
   const c = self._aic; if (!act && self._ai && self._ai.auto && self._ai.ans && !self._ai.ans.run) stop(self); /* pytanie bez wskazania: nastepne tez jest o caly plan */ if (self._ai && self._ai.ans && !self._ai.ans.run) { self._ai.ans = null; self.setState({ tool: "ai" }); } if (c.PL.none) return Q().toast("Najpierw wczytaj plan."); const key = c.PL.p ? c.PL.p.id : "demo" + c.sheet, log = talk.get(key) || []; talk.set(key, log);
-  const K = mark(self), S = Q().L.sheet("AI do planu", c.label, null); S.x.textContent = "Zamknij"; const G3 = el("div", "display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:none"), run = (o) => { S.close(true); start(self, o); }, pill = (k, t, d, n, go, on) => { const b = el("button", `min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px solid ${on ? VIO : "#DDD3FB"};background:${on ? VIO : "#F6F2FF"};color:${on ? "#fff" : "#14213D"};border-radius:14px;min-height:56px;padding:0 2px;font:700 11.5px/1.2 ${F};cursor:pointer`); b.setAttribute("aria-label", t); b.title = t; b.innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${on ? "#fff" : VIO}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d.replace(/(\.\d)00/g, "$1").replace(/currentColor/g, on ? "#fff" : VIO)}</svg>`; b.append(el("span", "", n)); b.addEventListener("click", go); G3.append(b); };
-  [["pokoj", "Powierzchnia pokoju", '<path d="M3 9V3h6M21 15v6h-6"/><text x="12" y="16" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" font-weight="800" fill="currentColor" stroke="none">m²</text>'], ["co", "Oznaczenia: co znaczy ten symbol lub skrót", '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.500a2.700 2.700 0 1 1 4 2.400c-.9.500-1.300 1-1.300 1.900M12 16.800h.01"/>'], ["znajdz", "Znajdź salę lub gniazdo na planie", '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>']].forEach(([k, t, d]) => pill(k, t, d, { pokoj: "Metraż", co: "Oznaczenia", znajdz: "Szukaj" }[k], () => tool(k)));
-  [["punkt", "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", "Wskaż punkt albo obszar", "Punkt"]].forEach(([k, d, t, n]) => pill(k, t, `<path d="${d}"/>`, n, () => run({ mode: k }), !!K)); pill("xl", window.IQ.xl.get(c.PL.site) ? "Lista obwodów z Excela" : "Wczytaj listę obwodów z Excela", '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 9v12"/>', window.IQ.xl.get(c.PL.site) ? "Obwody" : "Excel", () => { S.close(true); listOf(self); });
+  const K = mark(self), S = Q().L.sheet("Zapytaj o plan", c.label, null); S.x.textContent = "Zamknij"; const G3 = el("div", "display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain"), run = (o) => { S.close(true); start(self, o); }, pill = (k, t, d, n, go, on) => { const b = el("button", `min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px solid ${on ? VIO : "#DDD3FB"};background:${on ? VIO : "#F6F2FF"};color:${on ? "#fff" : "#14213D"};border-radius:14px;min-height:56px;padding:0 2px;font:700 11.5px/1.2 ${F};cursor:pointer`); b.setAttribute("aria-label", t); b.title = t; b.innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${on ? "#fff" : VIO}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d.replace(/(\.\d)00(?!\d)/g, "$1").replace(/currentColor/g, on ? "#fff" : VIO)}</svg>`; b.append(el("span", "", n)); b.addEventListener("click", go); G3.append(b); };
+  const XL = window.IQ.xl.get(c.PL.site), head = (t) => G3.append(el("div", `grid-column:1/-1;font:800 12px/1.2 ${F};color:#4A5568;padding:3px 2px 0`, t)), P = (d) => `<path d="${d}"/>`;
+  head(K ? "Wskazane miejsce" : "Dotknij pokoju lub symbolu");
+  pill("sala", "Karta sali: metraż, gniazda, porty, kabel i obwody", P("M4 21V4h11v17M4 21h16M15 8h5v13M11 12.500h.01"), "Sala", () => tool("sala"));
+  pill("licz", "Ile gniazd i kabla jest w pokoju", '<circle cx="12" cy="12" r="9"/>' + P("M9 12h.01M15 12h.01M12 7v1.500"), "Gniazda", () => tool("licz"));
+  pill("obwody", "Jakie obwody są w pokoju", P("M13 2L5 13.500h6L10 22l9-12h-6.500z"), "Obwody", () => tool("obwody"));
+  pill("pokoj", "Powierzchnia pokoju", '<path d="M3 9V3h6M21 15v6h-6"/><text x="12" y="16" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" font-weight="800" fill="currentColor" stroke="none">m²</text>', "Metraż", () => tool("pokoj"));
+  pill("symbol", "Policz takie same symbole", '<rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/>' + P("M14 17.500l2.500 2.500L21 15"), "Symbole", () => tool("symbol"));
+  pill("co", "Oznaczenia: co znaczy ten symbol lub skrót", '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.500a2.700 2.700 0 1 1 4 2.400c-.9.500-1.300 1-1.300 1.900M12 16.800h.01"/>', "Co to?", () => tool("co"));
+  pill("trasa", "Długość trasy kabla", '<circle cx="5" cy="19" r="2.500"/><circle cx="19" cy="5" r="2.500"/>' + P("M7.500 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h7.500"), "Kabel", () => tool("trasa"));
+  pill("punkt", "Wskaż punkt albo obszar", P("M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"), "Obszar", () => run({ mode: "punkt" }), !!K);
+  head("Cały rzut");
+  pill("caly", "Ile gniazd jest na całym rzucie i w projekcie", P("M18 5H6l7 7-7 7h12"), "Suma", () => tool("caly"));
+  pill("wobw", "Wszystkie obwody na rzucie", P("M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11"), "Lista obw.", () => tool("wobw"));
+  pill("sale", "Lista sal na rzucie", '<rect x="3" y="4" width="18" height="16" rx="2"/>' + P("M12 4v16M3 12h9M12 14h9"), "Lista sal", () => tool("sale"));
+  pill("znajdz", "Znajdź salę, gniazdo lub napis na planie", '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', "Szukaj", () => tool("znajdz"));
+  head("Pomoc przy robocie");
+  pill("rozm", "Rozmieść gniazda przy ścianie", P("M3 20h18M12 4v8M8 8h8") + '<rect x="4" y="15" width="4" height="5"/><rect x="16" y="15" width="4" height="5"/>', "Rozmieść", () => run({ mode: "gniazda" }));
+  pill("schem", "Schematy połączeń: łączniki, gniazdo 230 V", P("M3 12h5l8-5M16 12h5") + '<circle cx="8" cy="12" r="1.500"/><circle cx="16" cy="12" r="1.500"/>', "Schematy", () => { S.close(true); Y.open("schod", ""); });
+  pill("rj", "Kolejność żył RJ45, układ A i B", '<rect x="4" y="4" width="16" height="16" rx="2"/>' + P("M8 4v6M12 4v6M16 4v6M9 20v-4h6v4"), "RJ45", () => { S.close(true); Y.open("rj45b", ""); });
+  pill("xl", XL ? "Lista obwodów z Excela" : "Wczytaj listę obwodów z Excela", '<rect x="4" y="3" width="16" height="18" rx="2.500"/><path d="M4 9h16M4 15h16M10 9v12"/>', "Excel", () => { S.close(true); listOf(self); });
   const chip = K ? el("div", `display:flex;align-items:center;gap:8px;background:#F0ECFF;border:2px solid ${VIO};border-radius:14px;padding:6px 6px 6px 12px;font:800 13px ${F};color:#14213D;flex:none`) : null; let KK = K; if (chip) { const x = el("button", `border:0;border-radius:10px;width:36px;height:34px;background:#fff;color:#14213D;font:800 14px ${F};cursor:pointer`, "✕"); x.setAttribute("aria-label", "Usuń zaznaczenie"); chip.append(el("span", "flex:1", "Pytasz o: " + K.t), x); x.addEventListener("click", () => { KK = null; chip.remove(); stop(self); idle(); }); }
-  const PH = "Np. gniazda w sali 225", L = el("div", "display:flex;flex-direction:column;gap:5px;flex:0 1 auto;min-height:0;max-height:34vh;overflow-y:auto;overscroll-behavior:contain"), I = el("textarea", `flex:1;min-width:0;box-sizing:border-box;height:44px;resize:none;border:1px solid #C9D2E3;border-radius:22px;padding:10px 15px;font:600 16px/1.35 ${F};color:#14213D;background:#fff`), go = el("button", `flex:none;border:0;border-radius:99px;min-height:44px;padding:0 16px;font:800 13px ${F};background:#14213D;color:#fff;cursor:pointer`, "Zapytaj"), R = el("div", "display:flex;gap:8px;flex:none"); I.placeholder = K ? "Np. co to jest?" : PH; I.maxLength = 500; I.setAttribute("aria-label", "Pytanie do AI o plan"); R.append(I, go); L.setAttribute("aria-live", "polite");
+  const PH = "Własne pytanie do AI", L = el("div", "display:flex;flex-direction:column;gap:5px;flex:0 1 auto;min-height:0;max-height:34vh;overflow-y:auto;overscroll-behavior:contain"), I = el("textarea", `flex:1;min-width:0;box-sizing:border-box;height:44px;resize:none;border:1px solid #C9D2E3;border-radius:22px;padding:10px 15px;font:600 16px/1.35 ${F};color:#14213D;background:#fff`), go = el("button", `flex:none;border:0;border-radius:99px;min-height:44px;padding:0 16px;font:800 13px ${F};background:#14213D;color:#fff;cursor:pointer`, "Zapytaj"), R = el("div", "display:flex;gap:8px;flex:none"); I.placeholder = K ? "Np. co to jest?" : PH; I.maxLength = 500; I.setAttribute("aria-label", "Pytanie do AI o plan"); R.append(I, go); L.setAttribute("aria-live", "polite");
   const draw = () => { L.replaceChildren(...log.map((m) => el("div", `flex:none;border-radius:18px;padding:6px 13px;font:600 13px/1.4 ${F};white-space:pre-wrap;overflow-wrap:anywhere;max-width:86%;${m.me ? "background:#D9FDD3;color:#14213D;align-self:flex-end" : "align-self:flex-start;background:" + (m.err ? "#FBE4E6;color:#9B1C26" : "#F0ECFF;color:#14213D")}`, m.t)).flatMap((e, i) => { const h = log[i].hits; if (!h) return [e]; const w = el("div", "display:flex;flex-wrap:wrap;gap:6px;flex:none"); h.forEach((t) => { const b = el("button", `border:2px solid ${VIO};background:#fff;color:#14213D;border-radius:12px;min-height:42px;padding:0 12px;font:800 13px ${F};cursor:pointer`, t.s); b.setAttribute("aria-label", "Pokaż na planie: " + t.s); b.addEventListener("click", () => { S.close(true); fly(self, t); }); w.append(b); }); return [e, w]; })); L.scrollTop = L.scrollHeight; };
   /* menu otwiera sie czyste; wczesniejsze pytania sa pod ikona historii */
   L.style.display = "none"; if (log.length) { const h = el("button", "flex:none;border:0;border-radius:99px;width:40px;height:40px;padding:0;margin-left:auto;margin-right:8px;display:grid;place-items:center;cursor:pointer;background:#E3E8F2;color:#14213D"); h.setAttribute("aria-label", "Historia pytań"); h.title = "Historia pytań"; h.setAttribute("aria-expanded", "false"); h.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12a8.500 8.500 0 1 0 2.600-6.100L3.500 8.500M3.500 4v4.500H8M12 7.500V12l3 2"/></svg>'; h.addEventListener("click", () => { const on = L.style.display === "none"; L.style.display = on ? "flex" : "none"; h.setAttribute("aria-expanded", String(on)); h.style.background = on ? VIO : "#E3E8F2"; h.style.color = on ? "#fff" : "#14213D"; if (on) L.scrollTop = L.scrollHeight; }); S.x.before(h); }
@@ -338,6 +367,10 @@ function menu(self, act, arg) {
   const DO = {
     pokoj: (q) => say(q || "Jaka jest powierzchnia tego pokoju?", "pokoj", async () => { const x = spot(), v = await roomInfo(self, await data(c.PL.p), x.p, x.B); return { t: roomSay(v), box: v.box, err: !v.many && !v.v && !v.wm }; }),
     licz: (q) => { const x = spot(); say(q || "Ile jest tu gniazd i kabla?", "licz", async () => { /* dotkniety symbol: licze takie same; puste miejsce: caly pokoj */ if (!x.B && !q && c.PL.p.px) { const D = await data(c.PL.p), b = kolor(D, MP(self)).some((z) => x.p.x >= z.x0 && x.p.x <= z.x1 && x.p.y >= z.y0 && x.p.y <= z.y1); if (b) return symbols(self, x.p, c.view.s); } const t = await count(self, x.p, x.B); return { t: t || "Brak gniazd.", btns: t ? ["obwody"] : ["symbol"] }; }); },
+    sala: (q, o) => { const x = spot(), n = o && o.sala; say(q || (n ? "Karta sali " + n : "Karta pokoju"), "sala", () => card(self, n, x)); },
+    sale: () => { const x = spot(); say("Lista sal", "sale", () => roomList(self, x)); },
+    caly: () => say("Ile gniazd jest na całym rzucie?", "caly", async () => ({ ...(await useTool(self, { tool: "policz_gniazda", sala: "" }, null)), marks: undefined, btns: ["obwody", "sale"] })),
+    wobw: () => say("Wszystkie obwody", "wobw", () => circuitList(self, null, { x0: -1e4, x1: 1e4, y0: -1e4, y1: 1e4 })),
     symbol: () => { const x = spot(); say("Policz takie symbole", "symbol", () => symbols(self, x.p, c.view.s)); },
     obwody: () => { const x = spot(); say("Pokaż obwody", "obwody", () => circuitList(self, x.p, x.B)); },
     wskaz: (q) => { const x = spot(); say(q, "wskaz", () => point(self, q, x)); },
@@ -351,16 +384,17 @@ function menu(self, act, arg) {
     znajdz: () => { find = true; go.textContent = "Szukaj"; I.value = ""; I.placeholder = "Co znaleźć? Np. 225 albo GPD/3/15"; I.focus(); }
   };
   /* ikona: z zaznaczeniem odpowiada od razu, bez niego najpierw prosi o dotkniecie planu */
-  const tool = (k) => { if (k !== "znajdz") idle(); if (k === "trasa") return run({ mode: k }); if (k === "znajdz") return DO.znajdz(); if (!c.PL.p) return k === "pokoj" ? run({ mode: k }) : Q().toast("To działa na wczytanych planach."); if (KK) return DO[k](); if (k === "pokoj") return run({ mode: "metraz" }); run({ mode: "punkt", act: k }); };
+  const tool = (k) => { if (k !== "znajdz") idle(); if (k === "trasa") return run({ mode: k }); if (k === "znajdz") return DO.znajdz(); if (!c.PL.p) return k === "pokoj" ? run({ mode: k }) : Q().toast("To działa na wczytanych planach."); if (["caly", "wobw", "sale"].includes(k)) return DO[k](); if (KK) return DO[k](); if (k === "pokoj") return run({ mode: "metraz" }); run({ mode: "punkt", act: k }); };
   const send = () => {
     const q = I.value.trim(); if (!q) { I.focus(); return; }
     if (find) { idle(); return say("Znajdź: " + q, "znajdz", () => seek(self, q)); }
     { const f = fold(q); if ((KK && (WIRE.test(f) || WHAT.test(f)) && !/obwod|powierzch|metr/.test(f)) || (WIRE.test(f) && Y.word(f))) return DO.co(q); }
+    { const n = /^\s*(?:sal\w*|pokoj\w*)?\s*(\d{1,4}[a-z]?)\s*\??\s*$/.exec(fold(q)); if (n && c.PL.p && c.PL.p.px && known(prjOf(c.PL)).has(n[1])) return DO.sala(q, { sala: n[1] }); } /* sam numer sali: karta, bez AI */
     const o = free(q) ? null : parse(q); if (o && c.PL.p && DO[o.mode]) return DO[o.mode](q, o); if (o && o.mode !== "licz") return run(o);
     say(q, "", () => ask(self, q, KK, log.slice(0, -2)));
   };
   go.addEventListener("click", send); I.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
-  S.b.style.overflowY = "hidden"; S.b.append(G3, L, ...(chip ? [chip] : []), R, el("div", `font:600 11px/1.35 ${F};color:#4A5568;flex:none`, "AI może się mylić, przed pracą sprawdź brak napięcia. Pytanie, tekst projektu i wycinek planu trafiają do Cloudflare.")); draw(); if (act && DO[act]) DO[act]("", arg);
+  S.b.style.overflowY = "hidden"; S.b.append(G3, L, ...(chip ? [chip] : []), R, el("div", `font:600 11px/1.35 ${F};color:#4A5568;flex:none`, "Przyciski liczy telefon. Limit AI zużywa własne pytanie oraz „Co to?” i „Metraż”, gdy rysunku nie da się odczytać. AI może się mylić, przed pracą sprawdź brak napięcia. Dla AI pytanie, tekst projektu i wycinek planu trafiają do Cloudflare.")); draw(); if (act && DO[act]) DO[act]("", arg);
 }
 window.IQ.geo = G;
-window.IQ.pai = { data, ui, tap, parse, box, framed, _t: { ask, useTool, free }, rd: (P) => rd(rect(P)) };
+window.IQ.pai = { data, ui, tap, parse, box, framed, _t: { ask, useTool, free, card, roomList, menu }, rd: (P) => rd(rect(P)) };

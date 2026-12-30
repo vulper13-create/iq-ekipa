@@ -1,8 +1,8 @@
 // Koparka: kopanie w blocie w 3D. Etapy: zjazd z przyczepki, lesna sciezka, 2 slupy, row miedzy nimi, robotnicy klada kabel, zasypanie. Tu jest logika i napisy na ekranie, scena jest w gry-kop-3d.js i gry-kop-bagno.js.
-import { ustaw } from "./gry-ust.js?v=268";
-import { scena } from "./gry-kop-3d.js?v=268";
-import { tx, line } from "./gry-rys.js?v=268";
-import { DR } from "./gry-kop-droga.js?v=268";
+import { ustaw } from "./gry-ust.js?v=269";
+import { scena } from "./gry-kop-3d.js?v=269";
+import { tx, line } from "./gry-rys.js?v=269";
+import { DR } from "./gry-kop-droga.js?v=269";
 export const styl = { o: "linear-gradient(90deg,rgba(24,30,42,.72),rgba(24,30,42,.38))", k: "background:#fff;border:0;border-radius:18px;box-shadow:0 16px 44px rgba(10,14,24,.45);color:#232A38", b: "border:0;box-shadow:none;border-radius:12px", g: "background:#FFB515;color:#20252F", z: "background:#EDF0F5;color:#232A38", c: "background:#2F6FC0;color:#fff", w: "background:#FBE4E1;color:#B3261B" };
 export const full = true, land = true;
 const UST = ustaw("iqKopUst", { ste: "lat", kam: "tyl", pdp: 0 }, [["ste", "Sterowanie", [["lat", "Łatwe"], ["iso", "Jak w koparce (ISO)"]], null, { lat: "Lewy drążek: obrót i zasięg. Prawy: łyżka w górę i w dół oraz zagarnianie i wysyp. Komputer sam składa wysięgnik z ramieniem.", iso: "Lewy drążek: obrót kabiny i ramię. Prawy: wysięgnik (od siebie opuszcza, do siebie podnosi) i łyżka." }], ["kam", "Widok na początku", [["tyl", "Zza koparki"], ["bok", "Z boku"], ["kab", "Z kabiny"]]], ["pdp", "Podpowiedzi na ekranie", [[1, "Tak"], [0, "Nie"]]]]);
@@ -156,4 +156,4 @@ export function make(S, api) {
 }
 /* teren, ktory widzi scena 3D (wspolny dla kolejnych gier, zeby nie budowac calego placu od nowa) */
 const G0 = { NX, NZ, CE, X0, Z0, KIN };
-export function cover(g, W, H) { g.fillStyle = "#A9C6E6"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => { const k = max(W / i.width, H / i.height); g.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); }; i.src = "casino/kop.webp?v=268"; }
+export function cover(g, W, H) { g.fillStyle = "#A9C6E6"; g.fillRect(0, 0, W, H); const i = new Image(); i.onload = () => { const k = max(W / i.width, H / i.height); g.drawImage(i, (W - i.width * k) / 2, (H - i.height * k) / 2, i.width * k, i.height * k); }; i.src = "casino/kop.webp?v=269"; }
