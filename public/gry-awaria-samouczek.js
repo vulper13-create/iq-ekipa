@@ -8,8 +8,8 @@ export const CO = [
   { t: "Telefon", x: "Tu wpadają oferty zleceń. Czerwona liczba mówi, ile ich czeka.", s: "[data-ik=tel]" },
   { t: "Moje zlecenia", x: "Zlecenia, które już masz: ile zostało czasu i jakiego materiału brakuje.", s: "[data-ik=lista]" },
   { t: "Rozwój", x: "Następna dzielnica, sklepy do otwarcia i spis, gdzie kupić materiał.", s: "[data-ik=box]" },
-  { t: "Ekwipunek", x: "Torba z materiałem i ubrania. Ubrania i sprzęt zakładasz tylko w bazie.", s: "[data-ik=bag]" },
-  { t: "Mapa i pojazd", x: "Dotknij mapy, a bohater tam pójdzie. Dwoma palcami przybliżasz. Przycisk z głową bohatera wraca do niego, a obok masz pojazd i Ubera do domu.", s: "[data-sam=dol]" }
+  { t: "Ekwipunek", x: "Torba z materiałem i ubrania. Więcej miejsca dają lepsze torby i bagażniki dużych aut.", s: "[data-ik=bag]" },
+  { t: "Mapa i pojazd", x: "Dotknij ulicy, a bohater tam pójdzie. Zlecenia i sklepy najpierw podejrzysz. Dwoma palcami przybliżasz. Przycisk z głową bohatera wraca do niego, a obok masz pojazd i Ubera do domu.", s: "[data-sam=dol]" }
 ];
 /* po pierwszej naprawie: na co zwracac uwage */
 export const UWAGA = [
@@ -18,7 +18,7 @@ export const UWAGA = [
   { t: "Pilnuj czasu", x: "Od przyjęcia zlecenia leci zegar. Spóźnienie to kara i gorsza relacja z wykonawcą, a dobra relacja daje więcej zleceń i lepszą zapłatę.", s: "[data-ik=lista]" },
   { t: "Jedz i śpij na czas", x: "Jedzenie kupisz w Żabce, też na drogę. Śpi się w domu za miastem: droga jest długa, Uber jest szybszy, ale drogi.", s: "[data-sily]" },
   { t: "Uważaj na korki", x: "W centrum auto stoi w korku, a pieszy prawie nie zwalnia. Pojazd zmienisz tylko w bazie.", s: "[data-sam=dol]" },
-  { t: "Zdobywaj doświadczenie", x: "Każda naprawa przybliża Cię do nowej dzielnicy. Dalej są lepiej płatne zlecenia i nowe materiały.", s: "[data-ik=box]" },
+  { t: "Zdobywaj renomę", x: "Dobre naprawy budują Twoją renomę na mieście, a z nią odkrywają się dzielnice. Spóźnienia ją psują.", s: "[data-ik=box]" },
   { t: "To wszystko, powodzenia!", x: "W Statystykach masz zadania z nagrodami. Tam też powtórzysz samouczek.", s: "[data-ik=stat]", b: "Gram dalej" }
 ];
 export const PROW = 20, RADY = 30, KON = 99;
@@ -35,9 +35,9 @@ const krok = (G, h) => {
   if (G.st === "jedzie") { const d = G.dest; return d && d.k === "job" ? { k: "jk", n: 5, t: "W drodze do klienta", x: "Na miejscu naprawa zacznie się sama." } : d && d.k === "poi" ? { k: "jh", n: 4, t: "W drodze do hurtowni", x: "Materiał szykuje się już teraz. Niebieska linia pokazuje trasę, a cel możesz zmienić w każdej chwili." } : { k: "ji", t: "W drodze", x: "Gdy dojdziesz, wrócimy do zlecenia." }; }
   if (G.st !== "stoi") return null;
   if (br && G.here && G.here.k === "poi" && G.wait(a).some((w) => w.h === G.here.i)) return { k: "lad", n: 4, t: "Hurtownia szykuje towar", x: "Poczekaj tu, aż paski się zapełnią. Gotowe rzeczy bierzesz od razu." };
-  const nw = q("[data-naw]"); if (nw) return br ? { k: "zam", n: 3, t: "Brakuje materiału", x: G.naw && G.naw.zam ? "Dotknij tej podpowiedzi: zamówi brakujący materiał i poprowadzi do hurtowni." : "Dotknij tej podpowiedzi, a pojedziesz do hurtowni.", e: nw } : { k: "kli", n: 5, t: "Masz wszystko!", x: "Dotknij podpowiedzi, żeby pojechać do klienta. Możesz też dotknąć jego znacznika na mapie.", e: nw };
+  const nw = q("[data-naw]"); if (nw) return br ? { k: "zam", n: 3, t: "Brakuje materiału", x: G.naw && G.naw.zam ? "Dotknij tej podpowiedzi: zamówi brakujący materiał i poprowadzi do hurtowni." : "Dotknij tej podpowiedzi, a pojedziesz do hurtowni.", e: nw } : { k: "kli", n: 5, t: "Masz wszystko!", x: "Dotknij podpowiedzi, żeby pojechać do klienta. Możesz też dotknąć jego znacznika na mapie i wybrać Jedź.", e: nw };
   if (x && (G.tab || (c && c.k !== "moje"))) return { k: "zamk", n: br ? 3 : 5, t: br ? "Zamknij okno" : "Materiał spakowany", x: br ? "Zamknij je i wróć do swojego zlecenia." : "Masz już wszystko. Zamknij okno i jedź do klienta.", e: x };
-  if (c && c.k === "moje") return { k: "moje", n: br ? 3 : 5, t: br ? "Zamów materiał" : "Masz wszystko!", x: br ? "Dotknij przycisku na dole karty, a potem jedź do hurtowni." : "Dotknij klienta na mapie, żeby tam pojechać.", e: br ? ost("[data-zlec]") : null };
+  if (c && c.k === "moje") return { k: "moje", n: br ? 3 : 5, t: br ? "Zamów materiał" : "Masz wszystko!", x: br ? "Dotknij przycisku na dole karty, a potem jedź do hurtowni." : "Dotknij przycisku Jedź do klienta.", e: br ? ost("[data-zlec]") : q("[data-jedz2]") };
   return { k: "li", n: br ? 3 : 5, t: "Twoje zlecenie", x: "Otwórz Moje zlecenia i wybierz to, które przyjąłeś.", e: c && c.k === "lista" ? ost("[data-wiersz]") : q("[data-ik=lista]") };
 };
 export function samouczek(host, el, F, S) {

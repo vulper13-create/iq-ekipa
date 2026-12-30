@@ -1,5 +1,5 @@
 // Okienko poprawiania wpisu godzin: data, od, do, budowa. Uzywane w podgladzie tekstu i na liscie wpisow dnia.
-import { el, btn } from "./zdrowie.js?v=269";
+import { el, btn } from "./zdrowie.js?v=270";
 const Q = () => window.IQ, F = "'Plus Jakarta Sans',sans-serif", p2 = (n) => String(n).padStart(2, "0"), hm = (m) => (m == null || !(m >= 0) ? "" : p2(Math.floor((m % 1440) / 60)) + ":" + p2(m % 60)), mn = (v) => { const m = /^(\d{1,2}):(\d{2})/.exec(v); return m ? +m[1] * 60 + +m[2] : null; };
 /* maly szary olowek */
 export const olowek = (lab, go) => { const b = btn("", "flex:none;width:40px;min-height:40px;padding:0;background:none;display:grid;place-items:center", go, lab); b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7688" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/><path d="M14.5 6l3.5 3.5"/></svg>'; return b; };
