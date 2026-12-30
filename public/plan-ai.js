@@ -1,6 +1,7 @@
 // AI na planie: pytania o rzut (serwer worker/index.js) i narzedzia liczone dokladnie z linii PDF (plan-geo.js), a nie zgadywane przez AI.
-import * as G from "./plan-geo.js?v=267";
-import * as Y from "./symbols.js?v=267";
+import * as G from "./plan-geo.js?v=268";
+import * as Y from "./symbols.js?v=268";
+import * as AG from "./plan-agent.js?v=268";
 const F = "'Plus Jakarta Sans',sans-serif", K0 = 0.39, Q = () => window.IQ, VIO = "#7C3AED";
 const el = (t, css, x) => { const e = document.createElement(t); e.style.cssText = css; if (x != null) e.textContent = x; return e; };
 const LU = (v, d = 1) => window.IQ.un.len(v, d), fx = (v, d = 1) => v.toFixed(d).replace(".", ","), f1 = (v) => v.toFixed(1), fold = (s) => String(s).toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -32,6 +33,8 @@ function parse(q) {
   if (/(powie?r?z?ch|metraz|\bm2\b|m²|metrow kwadrat|kwadratow)/.test(f + (/m²/i.test(q) ? " m²" : ""))) return { mode: "pokoj" };
   return null;
 }
+/* krotkie polecenia ("pokaz obwod 20a") kod wykonuje od razu; pelne pytania, takze o konkretna sale, idzie rozumiec AI */
+export const free = (q) => { const o = parse(q), f = fold(q); if (!o || o.mode === "gniazda") return false; if (o.mode !== "wskaz" && /(sal\w*|pokoj\w*|pomieszcz\w*)\s+(nr\s+)?\d/.test(f)) return true; return o.mode !== "trasa" && f.split(/\s+/).filter(Boolean).length > 7; };
 /* ---- stan narzedzia: self._ai (nie trafia do zapisu planu) ---- */
 const upd = (self) => { try { self.setState({ _r: Date.now() }); } catch {} };
 async function start(self, o) {
@@ -204,9 +207,9 @@ function answer(self, c, A, o) {
     o.aiD = Z.map((q) => rr(q, 5 * px)).join(""); o.aiPts = [];
   }
   if (o.aiD) { o.aiC = MARK; o.aiF = MARK_BG; }
-  if (N.run) return o; o.anMax = 104; o.anTx = N.t; o.anBg = N.err ? "#9B1C26" : "#14213D";
+  if (N.run) return o; o.anMax = N.t.length > 120 ? 190 : 104; o.anTx = N.t; o.anBg = N.err ? "#9B1C26" : "#14213D";
   o.anHits = N.list ? N.list.map((t) => ({ t: t.t, a: "Pokaż tylko: " + t.k, go: () => menu(self, "obwod", t) })) : (N.hits || []).map((t) => ({ t: t.s, a: "Pokaż na planie: " + t.s, go: () => fly(self, t) })); o.anHasH = o.anHits.length > 0;
-  o.anAsk = () => menu(self); o.anSv = !N.err && !N.hits && !N.list; o.anSave = () => { const id = c.notes.reduce((a, k) => Math.max(a, k.id), 0) + 1; self._ai = null; self.setState({ notes: c.notes.concat([{ id, sh: c.sheet, x: u.x, y: u.y, text: N.t.slice(0, 400) }]), openNote: id, hist: c.hist.concat([{ k: "n", id }]), tool: "pan" }); };
+  o.anAsk = () => menu(self); o.anSv = !N.err && !N.hits && !N.list; o.anSave = () => { const id = c.notes.reduce((a, k) => Math.max(a, k.id), 0) + 1; self._ai = null; self.setState({ notes: c.notes.concat([{ id, sh: c.sheet, x: u.x, y: u.y, text: N.t.slice(0, 700) }]), openNote: id, hist: c.hist.concat([{ k: "n", id }]), tool: "pan" }); };
   (N.btns || []).forEach((k) => o.anHits.push(k === "schemat" ? { t: "Schemat", a: "Pokaż schemat połączenia", go: () => Y.open(N.sch, N.t.split("\n")[0]) } : k === "lista" ? { t: "Lista", a: "Otwórz listę obwodów", go: () => listOf(self) } : k === "obwody" ? { t: "Obwody", a: "Pokaż obwody", go: () => menu(self, "obwody") } : { t: "Wskaż symbol", a: "Policz takie same symbole", go: () => start(self, { mode: "punkt", act: "symbol" }) })); if (N.act === "pokoj" && !/m²$/.test(N.t)) o.anHits.push({ t: "Po rogach", a: "Zmierz po rogach", go: () => start(self, { mode: "pokoj" }) }); o.anHasH = o.anHits.length > 0; return o;
 }
 /* dane dla ekranu */
@@ -256,25 +259,64 @@ async function call(o) {
 }
 async function context(self) {
   const c = self._aic, p = c.PL.p, out = { rzut: c.label, budowa: c.PL.site, skala_i_miara: c.PL.mpu ? (c.PL.r && c.PL.r.cal) || "ustawiona" : "brak" }; if (!p || !p.px) return out;
-  const D = await data(p), m = mid(c), m0 = Q().prj.all().find((x) => x.id === p.px.m); let n = 0; const T = []; for (const t of D.T.slice().sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))) { if ((n += t.s.length + 3) > 3500) break; T.push(t.s); }
+  const D = await data(p), m = mid(c), m0 = Q().prj.all().find((x) => x.id === p.px.m); let n = 0; const T = []; for (const t of D.T.slice().sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))) { if ((n += t.s.length + 3) > 2000) break; T.push(t.s); }
   const lim = c.PL.mpu ? 6 / c.PL.mpu : 60, r = G.room(D.T, m, lim, known(m0)); out.pokoj_na_srodku_ekranu = [r.no, r.name, r.v ? r.v + " m²" : ""].filter(Boolean).join(", "); out.napisy_na_rzucie_od_srodka_ekranu = T.join(" | "); out._m = m0; out._no = r.no; return out;
 }
-async function ask(self, q, K) {
+async function ask(self, q, K, log) {
   const X0 = await context(self), Z = {}, c0 = self._aic; let img = "", W0 = [];
   if (K) { const A = K.A, mpu = c0.PL.mpu; if (A.B) { Z.pytanie_dotyczy = "obszaru zaznaczonego ramką"; Z.napisy_w_obszarze = A.I.T.slice(0, 250).join(" | ").slice(0, 4000); if (A.I.G.length) Z.policzone_oznaczenia_w_obszarze = Object.fromEntries(A.I.G.slice(0, 12)); W0 = A.I.T; } else { const N = near(A, A.p, 12); Z.pytanie_dotyczy = "miejsca wskazanego na rzucie (na obrazie czerwone kółko)"; Z.napisy_najblizej_miejsca = N.map((t) => t.s + (mpu ? " (" + fx(t.d * mpu) + " m)" : "")); W0 = N.slice(0, 4).map((t) => t.s); } try { img = await crop(self, A); } catch (e) { console.warn("wycinek", e); } delete X0.napisy_na_rzucie_od_srodka_ekranu; delete X0.pokoj_na_srodku_ekranu; const p0 = A.B ? { x: (A.B.x0 + A.B.x1) / 2, y: (A.B.y0 + A.B.y1) / 2 } : A.p, l0 = G.room(A.D.T, p0, mpu ? 6 / mpu : 60, known(X0._m)); X0._no = l0.no; if (l0.v) Z.pokoj_w_tym_miejscu = [l0.no, l0.name, l0.v + " m²"].filter(Boolean).join(", "); }
   const xl = window.IQ.xl && window.IQ.xl.ctx(c0.PL.site, q); if (xl) Z.lista_obwodow_z_excela = xl;
   if (K && c0.PL.p && c0.PL.p.px) { const s = await symHere(self, { B: K.A.B, p: K.A.p }).catch(() => null); if (s) Z.rozpoznane_symbole = s.t; }
   const X = { ...Z, ...X0 }, m = X._m, no = X._no; delete X._m; delete X._no;
   if (m) {
-    const W = [...new Set(fold(q).split(/[^a-z0-9_./-]+/).filter((w) => w.length > 3 || /\d/.test(w)))], rooms = [...new Set([no].concat(W.filter((w) => /^\d{1,4}[a-z]?$/.test(w))))].filter(Boolean);
+    const W = words(q), rooms = [...new Set([no].concat(W.filter((w) => /^\d{1,4}[a-z]?$/.test(w))))].filter(Boolean);
     const so = m.sockets.filter((s) => rooms.includes(fold(s.room)) || W.includes(fold(s.id)) || W0.some((t) => fold(t) === fold(s.id))).slice(0, 40).map((s) => [s.id, "sala " + s.room, s.pd, s.use, s.len + " m"].join(", ")); if (so.length) X.gniazda_z_tabeli = so; else X.gniazd_w_projekcie = m.sockets.length;
-    const L = []; m.pages.forEach((g, i) => { if (g.hid || g.p === self._aic.PL.p.px.n) return; (m.txt[i] || "").split(" \n ").forEach((l) => { const k = W.filter((w) => l.includes(w.length > 5 ? w.slice(0, -2) : w)).length; if (k) L.push([k, "str. " + g.p + ": " + l.slice(0, 220)]); }); }); L.sort((a, b) => b[0] - a[0]); let n = 0; X.fragmenty_projektu = L.map((l) => l[1]).filter((l) => (n += l.length) < 3500);
+    const L = pages(self, m, W, 1500); if (L.length) X.fragmenty_projektu = L;
   }
-  const j = await call({ q, ctx: X, img: img || undefined }); if (!K && c0.PL.p && c0.PL.p.px) { const D = await data(c0.PL.p), L = [...new Set(codes(D, j.t).flatMap((n) => D.T.filter((t) => key(t) === n || inPort(key(t), n))))]; if (L.length && L.length < 80) return { t: j.t, marks: marksOf(D, MP(self), L).M, fit: true }; }
-  return j.t + (K && !j.img ? " (bez obrazu)" : "");
+  const j = await AG.run({ q, ctx: X, img, log: log || [], call, tool: (o) => useTool(self, o, K) });
+  if (!j.marks && !K && c0.PL.p && c0.PL.p.px) { const D = await data(c0.PL.p), L = [...new Set(codes(D, j.t).flatMap((n) => D.T.filter((t) => key(t) === n || inPort(key(t), n))))]; if (L.length && L.length < 80) return { t: j.t, marks: marksOf(D, MP(self), L).M, fit: true }; }
+  const t = j.t + (img && !j.seen ? " (bez obrazu)" : ""); return j.marks ? { t, marks: j.marks, fit: true } : t;
+}
+const words = (q) => [...new Set(fold(q).split(/[^a-z0-9_./-]+/).filter((w) => w.length > 3 || /\d/.test(w)))];
+/* linie z innych stron projektu, w ktorych sa slowa z pytania */
+function pages(self, m, W, max) {
+  const L = []; m.pages.forEach((g, i) => { if (g.hid || g.p === self._aic.PL.p.px.n) return; (m.txt[i] || "").split(" \n ").forEach((l) => { const k = W.filter((w) => l.includes(w.length > 5 ? w.slice(0, -2) : w)).length; if (k) L.push([k, "str. " + g.p + ": " + l.slice(0, 220)]); }); }); L.sort((a, b) => b[0] - a[0]); let n = 0; return L.map((l) => l[1]).filter((l) => (n += l.length) < max);
+}
+/* ---- narzedzia, ktore wybiera AI; liczy je kod, nie model ---- */
+const roomNo = (t) => (/\d+[a-z]?/.exec(fold(t)) || [""])[0];
+function roomBox(D, no, mpu) { const T = D.T.filter((t) => key(t) === no); if (!T.length) throw new Error("Brak sali " + no + " na tym rzucie."); for (const t of T) { const w = G.walls(D.S, t, mpu, D.T); if (w) return { t, w, sure: true }; } const R = 4 / mpu, t = T[0]; return { t, w: { x0: t.x - R, x1: t.x + R, y0: t.y - R, y1: t.y + R }, sure: false }; }
+/* opisy gniazd i obwodow, ktorych symbol lezy w ramce; opis bywa za sciana */
+const within = (D, mpu, L, w) => { const B = kolor(D, mpu); return L.filter((t) => { const o = G.owner(B, t, 1.6 / mpu), X = o ? (o.x0 + o.x1) / 2 : t.x, Y = o ? (o.y0 + o.y1) / 2 : t.y; return X >= w.x0 && X <= w.x1 && Y >= w.y0 && Y <= w.y1; }); };
+const tab = (L) => { const w = L.filter((s) => s.use === "AP").length, all = Math.round(L.reduce((a, s) => a + (+s.len || 0), 0)); return [gnz(L.length - w), w && w + " Wi-Fi", all && all + " m kabla"].filter(Boolean).join(", "); };
+async function useTool(self, o, K) {
+  const c = self._aic, PL = c.PL, m = prjOf(PL), mpu = MP(self), D = await data(PL.p), no = roomNo(o.sala), sel = K && K.A, spot = sel ? { B: sel.B, p: sel.B ? { x: (sel.B.x0 + sel.B.x1) / 2, y: (sel.B.y0 + sel.B.y1) / 2 } : sel.o || sel.p } : null;
+  if (o.tool === "lista_z_excela") { const L = window.IQ.xl && window.IQ.xl.ctx(PL.site, o.tekst || o.nr); return { t: L ? L.slice(0, 25).join("\n") : "Nie wczytano listy obwodów z Excela." }; }
+  if (o.tool === "projekt") { const L = m ? pages(self, m, words(o.tekst), 1700) : []; return { t: L.join("\n") || "Nic takiego w projekcie." }; }
+  if (!D.T.length && !D.S.length) throw new Error("ten plan to obraz, nie PDF z CAD, więc kod nic z niego nie policzy");
+  if (o.tool === "policz_gniazda") {
+    const LB = D.T.filter((t) => /\/\d+-\d+$/.test(key(t)));
+    if (!no && spot) { const t = await count(self, spot.p, spot.B); return { t: t || "Brak opisanych gniazd w tym miejscu." }; }
+    if (!no) return { t: [m && m.sockets.length && "Tabela, cały projekt: " + tab(m.sockets), "Ten rzut: " + (LB.length ? gnz(marksOf(D, mpu, LB).used.length || LB.length) + " sieciowych z opisem portów, " + prt(G.ports(LB.map((t) => t.s))) : "brak gniazd z opisem portów")].filter(Boolean).join("\n") };
+    const out = [], so = m ? m.sockets.filter((s) => (fold(s.room) + " ").startsWith(no + " ")) : []; if (so.length) out.push("Tabela projektu, sala " + no + ": " + tab(so)); let R = null; try { R = roomBox(D, no, mpu); } catch (e) { if (!so.length) throw e; } let M = [];
+    if (R) { const L = within(D, mpu, LB, R.w), q = marksOf(D, mpu, L); M = q.M; const rough = R.sure ? "" : " (granice sali niepewne)"; if (L.length) out.push("Rzut, sala " + no + rough + ": " + gnz(q.used.length || L.length) + ", " + prt(G.ports(L.map((t) => t.s)))); const C0 = G.circuits(D.T).filter((x) => x.kind !== "panel"), C = (C0.length ? C0 : G.shorts(D.T)).map((x) => [x.k, within(D, mpu, x.L, R.w).length]).filter((x) => x[1]); if (C.length) out.push("Opisy obwodów w sali" + rough + ": " + C.slice(0, 30).map((x) => x[0] + " ×" + x[1]).join(", ")); }
+    return { t: out.join("\n") || "Brak opisanych gniazd w sali " + no + ".", marks: M };
+  }
+  if (o.tool === "pokaz_obwod") { const k = (o.nr || o.tekst).replace(/^\s*(obw\S*|panel\w*)\s+/i, "").replace(/^nr\.?\s*/i, ""); if (!k) throw new Error("brak numeru obwodu"); const r = await circuit(self, k, ""); return { t: r.t + (r.list ? "\n" + r.list.map((x) => x.t).join(", ") : ""), marks: r.marks }; }
+  if (o.tool === "lista_obwodow") { const r = no ? await circuitList(self, null, roomBox(D, no, mpu).w) : spot ? await circuitList(self, spot.p, spot.B) : await circuitList(self, null, { x0: -1e4, x1: 1e4, y0: -1e4, y1: 1e4 }); return { t: (no && /ca/.test(r.t) ? "W sali " + no + " nie ma opisów obwodów. " : "") + r.t + " (nazwa · ile opisów) " + r.list.map((x) => x.t).join(", ") }; }
+  if (o.tool === "metraz") {
+    const N = [...new Set((fold(o.sala).match(/\d+[a-z]?/g) || []))].slice(0, 8); if (!N.length) { if (!spot) throw new Error("brak numeru sali"); return { t: roomSay(await roomInfo(self, D, spot.p, spot.B)) }; }
+    const out = []; let sum = 0; for (const n of N) { try { const r = await roomInfo(self, D, roomBox(D, n, mpu).t, null), v = r.v || r.wm; sum += v || 0; out.push("Sala " + n + ": " + (v ? (r.v ? "" : "ok. ") + m2t(rv(r)) + " (" + (r.from || "pomiar ze ścian") + ")" : "nie odczytano")); } catch (e) { out.push(e.message); } } if (N.length > 1) out.push("Razem: " + m2t(sum)); return { t: out.join("\n") };
+  }
+  if (o.tool === "znajdz") { const q = o.tekst || o.sala || o.nr; if (!q) throw new Error("brak tekstu"); const r = await seek(self, q), H = r.hits || []; return { t: typeof r === "string" ? r : r.t + " " + H.map((h) => h.s).join(", "), marks: H.map((h) => ({ x0: h.x - 0.8 / mpu, x1: h.x + 0.8 / mpu, y0: h.y - 0.4 / mpu, y1: h.y + 0.4 / mpu })) }; }
+  if (o.tool === "lista_sal") {
+    const S = known(m), at = no ? roomBox(D, no, mpu).t : spot ? spot.p : null, seen = new Set(), L = D.T.filter((t) => S.has(key(t)) && !seen.has(key(t)) && seen.add(key(t))).map((t) => ({ no: t.s.trim(), d: at ? Math.hypot(t.x - at.x, t.y - at.y) * mpu : 0, name: G.label(D.T, t, 3 / mpu, S, true).name })).filter((x) => fold(x.no) !== no); if (at) L.sort((a, b) => a.d - b.d);
+    return { t: L.length ? (at ? "Od najbliższej: " : "") + L.slice(0, at ? 8 : 60).map((x) => x.no + (x.name ? " " + x.name : "") + (at && PL.mpu ? " (" + fx(x.d) + " m)" : "")).join(", ") : "Nie rozpoznałem numerów sal." };
+  }
+  if (o.tool === "policz_symbol") { if (!spot || spot.B) throw new Error("trzeba najpierw dotknąć jednego symbolu na planie (Punkt)"); const r = await symbols(self, spot.p, c.view.s); return { t: "Taki sam symbol: " + r.t, marks: r.marks }; }
+  throw new Error("Nie ma takiego narzędzia.");
 }
 function menu(self, act, arg) {
-  const c = self._aic; if (self._ai && self._ai.ans && !self._ai.ans.run) { self._ai.ans = null; self.setState({ tool: "ai" }); } if (c.PL.none) return Q().toast("Najpierw wczytaj plan."); const key = c.PL.p ? c.PL.p.id : "demo" + c.sheet, log = talk.get(key) || []; talk.set(key, log);
+  const c = self._aic; if (!act && self._ai && self._ai.auto && self._ai.ans && !self._ai.ans.run) stop(self); /* pytanie bez wskazania: nastepne tez jest o caly plan */ if (self._ai && self._ai.ans && !self._ai.ans.run) { self._ai.ans = null; self.setState({ tool: "ai" }); } if (c.PL.none) return Q().toast("Najpierw wczytaj plan."); const key = c.PL.p ? c.PL.p.id : "demo" + c.sheet, log = talk.get(key) || []; talk.set(key, log);
   const K = mark(self), S = Q().L.sheet("AI do planu", c.label, null); S.x.textContent = "Zamknij"; const G3 = el("div", "display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:none"), run = (o) => { S.close(true); start(self, o); }, pill = (k, t, d, n, go, on) => { const b = el("button", `min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px solid ${on ? VIO : "#DDD3FB"};background:${on ? VIO : "#F6F2FF"};color:${on ? "#fff" : "#14213D"};border-radius:14px;min-height:56px;padding:0 2px;font:700 11.5px/1.2 ${F};cursor:pointer`); b.setAttribute("aria-label", t); b.title = t; b.innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="${on ? "#fff" : VIO}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d.replace(/(\.\d)00/g, "$1").replace(/currentColor/g, on ? "#fff" : VIO)}</svg>`; b.append(el("span", "", n)); b.addEventListener("click", go); G3.append(b); };
   [["pokoj", "Powierzchnia pokoju", '<path d="M3 9V3h6M21 15v6h-6"/><text x="12" y="16" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" font-weight="800" fill="currentColor" stroke="none">m²</text>'], ["co", "Oznaczenia: co znaczy ten symbol lub skrót", '<circle cx="12" cy="12" r="9"/><path d="M9.300 9.500a2.700 2.700 0 1 1 4 2.400c-.9.500-1.300 1-1.300 1.900M12 16.800h.01"/>'], ["znajdz", "Znajdź salę lub gniazdo na planie", '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>']].forEach(([k, t, d]) => pill(k, t, d, { pokoj: "Metraż", co: "Oznaczenia", znajdz: "Szukaj" }[k], () => tool(k)));
   [["punkt", "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z", "Wskaż punkt albo obszar", "Punkt"]].forEach(([k, d, t, n]) => pill(k, t, `<path d="${d}"/>`, n, () => run({ mode: k }), !!K)); pill("xl", window.IQ.xl.get(c.PL.site) ? "Lista obwodów z Excela" : "Wczytaj listę obwodów z Excela", '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 9h16M4 15h16M10 9v12"/>', window.IQ.xl.get(c.PL.site) ? "Obwody" : "Excel", () => { S.close(true); listOf(self); });
@@ -286,7 +328,7 @@ function menu(self, act, arg) {
   let find = false; const idle = () => { find = false; go.textContent = "Zapytaj"; I.placeholder = KK ? "Np. co to jest?" : PH; };
   /* menu znika, praca i odpowiedz sa na planie; rozmowa zostaje w menu */
   const say = async (q, act, fn) => {
-    const a = { t: "…" }; log.push({ me: true, t: q }, a); if (log.length > 20) log.splice(0, log.length - 20); const N = { run: true, act }, A = KK ? KK.A : { mode: "punkt", sheet: c.sheet, P: [], W: [], D: { S: [], T: [] }, p: mid(c), near: [], busy: false, msg: "" };
+    const a = { t: "…" }; log.push({ me: true, t: q }, a); if (log.length > 20) log.splice(0, log.length - 20); const N = { run: true, act }, A = KK ? KK.A : { mode: "punkt", sheet: c.sheet, P: [], W: [], D: { S: [], T: [] }, p: mid(c), near: [], busy: false, msg: "", auto: true };
     A.ans = N; self._ai = A; S.close(true); self._live = null; self.setState({ tool: "ai", pend: null, sel: null }); let R;
     try { if (!KK && c.PL.p) { try { A.D = await data(c.PL.p); A.near = near(A, A.p, 3); } catch (e) { console.warn("plan", e); } } const x = await fn(); R = typeof x === "string" ? { t: x } : x; } catch (e) { console.warn("ai plan", e); R = { t: e.message || "Nie udało się.", err: true }; }
     Object.assign(a, { t: R.t, err: R.err, hits: R.hits }); if (self._ai !== A || A.ans !== N) return; if (R.hits && R.hits.length === 1) return fly(self, R.hits[0]); A.ans = { ...R, act }; if (R.fit && R.marks.length) return show(self, A, R.marks); upd(self);
@@ -314,11 +356,11 @@ function menu(self, act, arg) {
     const q = I.value.trim(); if (!q) { I.focus(); return; }
     if (find) { idle(); return say("Znajdź: " + q, "znajdz", () => seek(self, q)); }
     { const f = fold(q); if ((KK && (WIRE.test(f) || WHAT.test(f)) && !/obwod|powierzch|metr/.test(f)) || (WIRE.test(f) && Y.word(f))) return DO.co(q); }
-    const o = parse(q); if (o && c.PL.p && DO[o.mode]) return DO[o.mode](q, o); if (o && o.mode !== "licz") return run(o);
-    say(q, "", () => ask(self, q, KK));
+    const o = free(q) ? null : parse(q); if (o && c.PL.p && DO[o.mode]) return DO[o.mode](q, o); if (o && o.mode !== "licz") return run(o);
+    say(q, "", () => ask(self, q, KK, log.slice(0, -2)));
   };
   go.addEventListener("click", send); I.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
   S.b.style.overflowY = "hidden"; S.b.append(G3, L, ...(chip ? [chip] : []), R, el("div", `font:600 11px/1.35 ${F};color:#4A5568;flex:none`, "AI może się mylić, przed pracą sprawdź brak napięcia. Pytanie, tekst projektu i wycinek planu trafiają do Cloudflare.")); draw(); if (act && DO[act]) DO[act]("", arg);
 }
 window.IQ.geo = G;
-window.IQ.pai = { data, ui, tap, parse, box, framed, rd: (P) => rd(rect(P)) };
+window.IQ.pai = { data, ui, tap, parse, box, framed, _t: { ask, useTool, free }, rd: (P) => rd(rect(P)) };
